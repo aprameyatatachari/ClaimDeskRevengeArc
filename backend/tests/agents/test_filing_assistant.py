@@ -104,7 +104,10 @@ def test_a_confirmed_claim_is_filed_on_the_signed_in_policy(client: TestClient) 
     filed = client.get(f"/api/customer/claims/{claim_id}").json()
     assert filed["policy_no"] == "MP-1006"
     assert "PHOTOS" in filed["documents"]["missing"]
-    assert body["tool_calls"][0]["result"]["claim_id"] == claim_id
+    result = body["tool_calls"][0]["result"]
+    assert result["claim_id"] == claim_id
+    assert "PHOTOS" not in result["still_needed"]
+    assert len(result["still_needed"]) == len(filed["documents"]["missing"])
 
 
 def test_one_chat_files_one_claim(client: TestClient) -> None:

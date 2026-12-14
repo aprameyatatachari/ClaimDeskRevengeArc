@@ -129,17 +129,19 @@ class FilingTools:
         if record is None:
             raise LookupError(f"claim {filed.claim_id} vanished after filing")
         detail = views.customer_claim_detail(self._connection, record)
-        return {
+        summary = {
             key: detail[key]
             for key in (
                 "claim_id",
                 "status_label",
                 "next_action",
-                "documents",
                 "estimated_payable_inr",
                 "needs_ncb_decision",
             )
         }
+        # Names, not codes, so the reply to the customer reads naturally.
+        missing = detail["documents"]["missing"]
+        return summary | {"still_needed": [DOCUMENT_NAMES.get(doc, doc) for doc in missing]}
 
     def tools(self) -> list[Tool]:
         estimate_lines = {
