@@ -18,9 +18,17 @@ import type { OpsClaim } from '../types'
 const NO_CHANGE = 'none'
 const ALL_DOCUMENTS = ['RC', 'DRIVING_LICENCE', 'REPAIR_ESTIMATE', 'PHOTOS', 'FIR', 'BOTH_KEYS']
 
+type Props = {
+  claim: OpsClaim
+  /** A form filled in ahead of time, for example from the copilot's recommendation. */
+  initialForm?: ActionForm
+  /** Called with what was saved, before the panel resets. */
+  onSaved?: (saved: ActionForm) => void
+}
+
 /** Change status, approve an amount, ask for documents, message the customer or note internally. */
-export function ActionPanel({ claim }: { claim: OpsClaim }) {
-  const [form, setForm] = useState<ActionForm>(EMPTY_FORM)
+export function ActionPanel({ claim, initialForm, onSaved }: Props) {
+  const [form, setForm] = useState<ActionForm>(initialForm ?? EMPTY_FORM)
   const [showProblems, setShowProblems] = useState(false)
   const queryClient = useQueryClient()
   const update = (changes: Partial<ActionForm>) =>
@@ -33,6 +41,7 @@ export function ActionPanel({ claim }: { claim: OpsClaim }) {
   const save = useMutation({
     mutationFn: () => updateOpsClaim(claim.claim_id, toOpsUpdate(form)),
     onSuccess: (updated) => {
+      onSaved?.(form)
       queryClient.setQueryData(opsClaimKey(claim.claim_id), updated)
       void queryClient.invalidateQueries({ queryKey: ['queue'] })
       setForm(EMPTY_FORM)
