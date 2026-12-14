@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = BACKEND_ROOT.parent
 TRUE_VALUES = {"1", "true", "yes", "on"}
 DEFAULT_SLA_INTERVAL_SECONDS = 15 * 60
 DEFAULT_MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -93,10 +94,10 @@ def load_settings() -> Settings:
         "CLAIMDESK_CORS_ORIGINS", "http://localhost:3000,http://localhost:3001"
     )
     return Settings(
-        database_path=Path(
-            os.environ.get("CLAIMDESK_DATABASE_PATH", BACKEND_ROOT / "var" / "claimdesk.sqlite3")
+        database_path=_read_path(
+            "CLAIMDESK_DATABASE_PATH", BACKEND_ROOT / "var" / "claimdesk.sqlite3"
         ),
-        data_dir=Path(os.environ.get("CLAIMDESK_DATA_DIR", BACKEND_ROOT / "data")),
+        data_dir=_read_path("CLAIMDESK_DATA_DIR", BACKEND_ROOT / "data"),
         demo_mode=_read_bool("CLAIMDESK_DEMO_MODE", default=True),
         # A per-process secret is fine for a local demo: sessions end on restart.
         session_secret=os.environ.get("CLAIMDESK_SESSION_SECRET") or secrets.token_urlsafe(32),
@@ -111,6 +112,19 @@ def load_settings() -> Settings:
         llm_model=os.environ.get("CLAIMDESK_LLM_MODEL") or DEFAULT_LLM_MODEL,
         llm_timeout_seconds=_read_int("CLAIMDESK_LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS),
     )
+
+
+def _read_path(name: str, default: Path) -> Path:
+    """A path from the environment; a relative one is taken from the repo root.
+
+    The API may start from the repo root or from backend/, so a relative path must
+    not depend on the working directory. .env.example writes paths like backend/data.
+    """
+    raw = os.environ.get(name)
+    if not raw:
+        return default
+    path = Path(raw)
+    return path if path.is_absolute() else REPO_ROOT / path
 
 
 @lru_cache(maxsize=1)
