@@ -18,11 +18,19 @@ npm start
 
 On Windows you can instead double-click **`start.bat`** (or run `.\start.bat` from the repo folder). It does the same thing in one window. It also checks that Node.js and uv are installed, prints the three addresses and opens both apps in your browser once they are up. Press Ctrl+C in that window to stop everything. Set `CLAIMDESK_NO_BROWSER=1` to skip opening the browser. The database is created and seeded on first start. Backend settings are documented in [`backend/.env.example`](backend/.env.example); the defaults work as they are.
 
-| Part | URL | Code |
-| --- | --- | --- |
-| Customer app | http://localhost:3000 | [`customer/`](customer) |
-| Ops app | http://localhost:3001 | [`ops/`](ops) |
-| Backend API | http://localhost:8000 (OpenAPI at `/docs`) | [`backend/`](backend) |
+To turn on the AI agents (the ops reviewer copilot and the customer filing assistant), put a Gemini API key from Google AI Studio in `backend/.env`:
+
+```bash
+CLAIMDESK_LLM_API_KEY=your-gemini-key
+```
+
+Without a key everything else works and both apps hide the agents. Any OpenAI-compatible endpoint works too: set `CLAIMDESK_LLM_BASE_URL` and `CLAIMDESK_LLM_MODEL`.
+
+| Part         | URL                                        | Code                    |
+| ------------ | ------------------------------------------ | ----------------------- |
+| Customer app | http://localhost:3000                      | [`customer/`](customer) |
+| Ops app      | http://localhost:3001                      | [`ops/`](ops)           |
+| Backend API  | http://localhost:8000 (OpenAPI at `/docs`) | [`backend/`](backend)   |
 
 To sign in to the customer app, tap one of the demo policies on the sign-in screen, for example `MP-1006` / `KA-03-LM-4321`.
 
@@ -40,14 +48,20 @@ flowchart LR
     R["Routes<br/>contract · customer · ops · admin"]
     E["Rules engine<br/>payout · flags · triage R1–R8 · SLA S1–S3<br/>(pure functions)"]
     J["SLA job<br/>every 15 min + on demand"]
-    DB[("SQLite<br/>claims · events · outbox · photos")]
+    A["Agents<br/>reviewer copilot · filing assistant<br/>tool loop"]
+    DB[("SQLite<br/>claims · events · outbox · photos<br/>agent conversations")]
   end
+  LLM["Gemini<br/>OpenAI-compatible API"]
   C -- "/api via Vite proxy<br/>signed session cookie" --> R
   O -- "/api via Vite proxy" --> R
   R --> E
   J --> E
   R --> DB
   J --> DB
+  R --> A
+  A -- "tools: claim, policy, history,<br/>payout, flags, rules, file claim" --> E
+  A --> DB
+  A -- "chat completions + tool calls" --> LLM
   S["shared/<br/>tokens · formatting · API types"] -.-> C
   S -.-> O
 ```
@@ -64,23 +78,33 @@ Base URL: `http://localhost:8000`. All bodies are JSON unless noted. Times are I
 ### Contract (judging) endpoints
 
 #### `POST /api/claims`
+
 - **What it does:** files one claim and runs triage on it.
 - **Request body:** a claim shaped like an entry in `practice_claims.json`: `claim_id` (optional; generated as `CL-NNNN` if missing, 409 if it already exists), `policy_no`, `reg_no` (optional, checked if sent), `claim_type` (`accident` | `theft` | `flood` | `glass`), `incident_date`, `reported_at` (optional, defaults to now), `garage_id` (optional for theft only), `description`, `declarations {driver_had_valid_licence, alcohol_involved, commercial_use, cause}`, `documents_submitted[]`, `estimate[] {item, part_type, amount_inr}`.
 - **Response (201):** `claim_id, status, flags, estimated_payable_inr, missing_documents, notifications, matched_rule, reason`.
 - **Example:** posting practice claim `PC-1` (MP-1006, plastic bumper ₹7,000, paint ₹3,000, labour ₹2,000, all documents) returns
   ```json
-  {"claim_id":"PC-1","status":"FAST_TRACK_APPROVED","flags":[],"estimated_payable_inr":6750,
-   "missing_documents":[],"notifications":["ACK","APPROVED"],"matched_rule":"R7",
-   "reason":"R7: Payout ₹6,750 <= ₹25,000, network garage: fast track."}
+  {
+    "claim_id": "PC-1",
+    "status": "FAST_TRACK_APPROVED",
+    "flags": [],
+    "estimated_payable_inr": 6750,
+    "missing_documents": [],
+    "notifications": ["ACK", "APPROVED"],
+    "matched_rule": "R7",
+    "reason": "R7: Payout ₹6,750 <= ₹25,000, network garage: fast track."
+  }
   ```
 
 #### `POST /api/admin/reset`
+
 - **What it does:** deletes everything and reloads the seed claims. Demo mode only (403 otherwise).
 - **Request body:** none.
 - **Response:** `{"ok": true, "claims": 13}`.
 - **Example:** `curl -X POST localhost:8000/api/admin/reset`
 
 #### `POST /api/admin/run-sla`
+
 - **What it does:** runs reminders (S1), auto-close (S2) and breach alerts (S3) once, as of `now`. Demo mode only.
 - **Request body:** `{"now": "2026-12-12T18:00:00"}`, or `{}` for the current time.
 - **Response:** `{"now": "...", "actions": [{"claim_id", "action", "reason"}]}`, sorted by claim.
@@ -89,12 +113,15 @@ Base URL: `http://localhost:8000`. All bodies are JSON unless noted. Times are I
 ### Reference data
 
 #### `GET /api/health`
+
 - **What it does:** liveness check. **Response:** `{"status": "ok"}`.
 
 #### `GET /api/garages`
+
 - **What it does:** every garage. **Response:** `[{"garage_id": "G-01", "name": "Silk Board Motors", "city": "Bengaluru", "network": true}, ...]`.
 
 #### `GET /api/meta`
+
 - **What it does:** the vocabulary forms and filters need.
 - **Response:** `{"claim_types": [...], "required_documents": {"accident": ["RC","DRIVING_LICENCE","REPAIR_ESTIMATE","PHOTOS"], ...}, "document_names": {...}, "part_types": [...], "statuses": [...]}`.
 
@@ -103,65 +130,80 @@ Base URL: `http://localhost:8000`. All bodies are JSON unless noted. Times are I
 These need the `claimdesk_session` cookie from `POST /api/customer/session`, which is signed and lasts two hours. Without it they return 401. A customer can only see claims on their own policy; other claim IDs return 404.
 
 #### `POST /api/customer/session`
+
 - **What it does:** signs in with the policy number and registration number. Spaces, dashes and letter case in the registration don't matter.
 - **Request body:** `{"policy_no": "MP-1006", "reg_no": "KA-03-LM-4321"}`.
 - **Response:** `{"policy": {policy_no, holder_first_name, city, vehicle, idv_inr, start_date, end_date, zero_dep_addon, ncb_percent, base_od_premium_inr}, "ncb_at_stake_inr": 4000}` and sets the cookie. 401 if the numbers don't match.
 
 #### `GET /api/customer/session`
+
 - **What it does:** returns the signed-in policy, in the same shape as sign-in. 401 if nobody is signed in.
 
 #### `DELETE /api/customer/session`
+
 - **What it does:** signs out. **Response:** 204.
 
 #### `GET /api/customer/claims`
+
 - **What it does:** lists the policy's claims, newest first.
 - **Response:** `[{claim_id, claim_type, incident_date, reported_at, status, status_label, estimated_payable_inr, approved_amount_inr, garage, next_action {owner, title, detail, due_at}, ...}]`. `status` is a customer status (`needs_documents`, `under_review`, `decision_needed`, `approved`, `settled`, `rejected`, `closed`, `withdrawn`). Internal states such as `REJECT_RECOMMENDED` show as `under_review`, and the amounts are null while a claim is under review.
 
 #### `POST /api/customer/estimate-preview`
+
 - **What it does:** prices an estimate while the customer types. Nothing is saved.
 - **Request body:** `{"claim_type": "accident", "incident_date": "2026-12-12", "estimate": [{"item": "Front bumper", "part_type": "metal", "amount_inr": 12000}]}`.
 - **Response:** `{"payout": {method, car_age_months, zero_dep_applied, lines[], gross_estimate_inr, after_depreciation_inr, deductible_inr, idv_inr, capped_at_idv, payout_inr}, "ncb_at_stake_inr": 4000, "ncb_advisory": false, "policy_active": true}`.
 
 #### `POST /api/customer/claims`
+
 - **What it does:** files a claim and its photos in one request, so nothing is half-saved. **Multipart form.**
 - **Request body:** field `claim` holds the claim as a JSON string, in the same shape as `POST /api/claims` but without `claim_id`, `policy_no` or `reported_at`. Zero or more `files` fields carry JPEG, PNG or WebP photos (at most 10, 5 MB each). `PHOTOS` counts as submitted only when a photo is actually uploaded. Optional `ncb_acknowledged` (default `false`): `true` means the customer was warned before sending that the payout is less than the NCB at stake and chose to claim anyway, so triage skips the NCB advisory.
 - **Response (201):** the claim detail (see below).
 - **Example:** `curl -b cookies.txt -F 'claim={"claim_type":"glass",...}' -F files=@crack.jpg localhost:8000/api/customer/claims`
 
 #### `GET /api/customer/claims/{claim_id}`
+
 - **What it does:** returns one claim with everything the customer may see.
 - **Response:** the summary fields plus `documents {required, submitted, missing}`, `estimate[]`, `payout` (null while under review), `photos[] {photo_id, filename, url, ...}`, `timeline[] {at, event_type, message}`, `messages[] {at, template, message}`, `can_upload`, `can_withdraw`, `needs_ncb_decision`.
 
 #### `POST /api/customer/claims/{claim_id}/photos`
+
 - **What it does:** adds photos to an open claim. **Multipart** `files`. **Response:** the claim detail. When this completes the documents, the claim is triaged again (D4.2).
 
 #### `POST /api/customer/claims/{claim_id}/documents`
+
 - **What it does:** marks paper documents as sent. **Request body:** `{"documents": ["REPAIR_ESTIMATE"]}`. **Response:** the claim detail.
 
 #### `POST /api/customer/claims/{claim_id}/ncb-decision`
+
 - **What it does:** answers the NCB advisory. `proceed` re-runs triage without R6, and `withdraw` closes the claim as `WITHDRAWN`. **Request body:** `{"choice": "proceed" | "withdraw"}`. **Response:** the claim detail. 409 if the claim isn't waiting on that choice.
 
 #### `POST /api/customer/claims/{claim_id}/withdraw`
+
 - **What it does:** withdraws an open claim. **Response:** the claim detail. 409 if the claim is already closed.
 
 #### `GET /api/customer/claims/{claim_id}/photos/{photo_id}`
+
 - **What it does:** returns the photo bytes with their content type.
 
 ### Ops endpoints
 
-The ops app is an internal tool with no sign-in in this demo; see *What isn't done*.
+The ops app is an internal tool with no sign-in in this demo; see _What isn't done_.
 
 #### `GET /api/ops/claims`
+
 - **What it does:** the work queue.
 - **Query:** `view` = `all` (default) | `needs_action` | `sla_risk` | `docs_pending` | `senior_review` | `decision_needed` | `closed` | `all`. Optional filters: `q` (claim, policy, name or registration), `status`, `claim_type`, `flag`, `network` (`true`/`false`). Sort with `sort` = `reported_at` | `status_updated_at` | `estimated_payable_inr` | `incident_date` and `order` = `asc` | `desc`.
 - **Response:** `{"claims": [{claim_id, status, flags, missing_documents, holder_first_name, city, make_model, reg_no, garage, next_action_owner, matched_rule, reason, sla {state, hours_in_status, deadline}, ...}], "counts": {"needs_action": 2, ...}, "total": 2, "generated_at": "..."}`.
 - **Example:** `curl 'localhost:8000/api/ops/claims?view=sla_risk&sort=status_updated_at'`
 
 #### `GET /api/ops/claims/{claim_id}`
+
 - **What it does:** returns the full claim for review.
 - **Response:** the queue row plus `policy`, `declarations`, `documents`, `estimate`, `decision {status, flags, matched_rule, reason, payout, rule_trace[]}`, `photos`, `history[] {at, actor, event_type, from_status, to_status, public_message, internal_note}`, `notifications[]`, `reminders_sent`, `idv_used_this_year_inr`, `allowed_transitions[]`, `customer_view`.
 
 #### `PATCH /api/ops/claims/{claim_id}`
+
 - **What it does:** changes status, approves an amount, asks for documents, messages the customer or adds a note. Any mix of these is allowed.
 - **Request body:** `{"status"?, "approved_amount_inr"?, "requested_documents"?, "public_message"?, "internal_note"?}`.
 - **Rules:**
@@ -173,12 +215,15 @@ The ops app is an internal tool with no sign-in in this demo; see *What isn't do
 - **Example:** `{"status": "APPROVED", "approved_amount_inr": 21600, "public_message": "Approved after the survey."}`
 
 #### `GET /api/ops/claims/{claim_id}/photos/{photo_id}`
+
 - **What it does:** returns the photo bytes, for ops.
 
 #### `GET /api/ops/notifications?limit=100`
+
 - **What it does:** returns the global outbox, newest first (`limit` 1–500). **Response:** `[{notification_id, claim_id, at, recipient: "customer" | "ops_lead", template, message}]`.
 
 #### `GET /api/ops/analytics`
+
 - **What it does:** returns the ops lead's numbers. **Response:**
   - `load`: totals, open claims, intake today and in the last 7 days, and counts by status and type.
   - `automation`: straight-through and fast-track rates, and the average fast-track payout.
@@ -190,9 +235,46 @@ The ops app is an internal tool with no sign-in in this demo; see *What isn't do
   - `intake`: claims per day for the last 30 days.
   - `ncb_advisory`, `document_chase`: how those two flows are going.
 
-## Level 3 option chosen: neither (cut on purpose)
+### Agent endpoints
 
-I cut Level 3 to put the time into a complete Level 1 and 2: the customer app, the ops desk, the analytics page and tested rules. The reasoning is in [`DECISION_LOG.md`](DECISION_LOG.md).
+Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed model call returns 502 and changes nothing.
+
+#### `GET /api/agents/status`
+
+- **What it does:** says whether the agents are on. **Response:** `{"enabled": true, "model": "gemini-3.8-flash"}`.
+
+#### `POST /api/ops/claims/{claim_id}/copilot`
+
+- **What it does:** the reviewer copilot investigates a claim in `MANUAL_REVIEW` or `SENIOR_REVIEW` and proposes a decision. The claim does not change.
+- **Request body:** `{"instruction": "optional note for the copilot"}`.
+- **Response:** `{conversation_id, claim_id, recommendation, outcome, transcript[], tool_calls[], updated_at}`. `recommendation` is `{decision, status, approved_amount_inr, requested_documents[], reasons[], clause_refs[], customer_message, internal_note}` or null. 409 if the claim isn't in review.
+- **Example:** `curl -X POST localhost:8000/api/ops/claims/CL-0115/copilot -H 'Content-Type: application/json' -d '{}'`
+
+#### `GET /api/ops/claims/{claim_id}/copilot`
+
+- **What it does:** the latest review of the claim, or `null`.
+
+#### `POST /api/ops/copilot/{conversation_id}/messages`
+
+- **What it does:** asks the copilot a follow-up. **Request body:** `{"message": "Why the FIR?"}`. **Response:** the review, as above.
+
+#### `POST /api/ops/copilot/{conversation_id}/outcome`
+
+- **What it does:** records what the reviewer did with the recommendation. **Request body:** `{"outcome": "applied" | "edited" | "dismissed"}`. **Response:** the review. 409 if there is no recommendation or it already has an outcome.
+
+#### `POST /api/customer/assistant/messages`
+
+- **What it does:** one message to the filing assistant, scoped to the signed-in policy. Omit `conversation_id` to start a chat.
+- **Request body:** `{"conversation_id": null, "message": "Someone hit my rear bumper last night"}`.
+- **Response:** `{conversation_id, reply, tool_calls[], filed_claim_id}`. Each tool call is `{name, arguments, result, ok}`.
+- **Example:** `curl -b cookies.txt -X POST localhost:8000/api/customer/assistant/messages -H 'Content-Type: application/json' -d '{"message":"My windscreen cracked"}'`
+
+## Level 3 option chosen: both agents
+
+- **3B, reviewer copilot (ops).** On a claim in review, the copilot calls `get_claim`, `get_policy`, `get_claim_history`, `calculate_payout`, `check_flags` and `get_rules`, then `submit_recommendation` with a decision, reasons, clause ids (M-6, R5, D3.2) and a draft customer message. The reviewer can use it to fill the action panel, edit it, or dismiss it. Nothing changes until they press the action panel's own button. The audit trail records the proposal and what the reviewer did with it.
+- **3A, filing assistant (customer).** The customer describes the incident in their own words. The assistant asks for what's missing (including the three declarations, which it never assumes), estimates the payout, warns when claiming costs more than the no-claim bonus, shows a summary, and calls `file_claim` only after the customer says yes. It files through the same service as the claim form. Photos still go on the claim page.
+- **Guardrails.** Both act only through their tools and never touch the database directly. Every tool call is stored with the conversation and shown in the UI. Neither can approve money or reject a claim: the copilot only proposes, and a filed claim goes through the normal rules engine. Tool errors go back to the model so it can correct itself or tell the person; a model failure changes nothing.
+- **Model.** Gemini through its OpenAI-compatible endpoint, called with a small `httpx` loop rather than an SDK, so any compatible gateway works. Assistant messages are stored unchanged because Gemini validates the thought signatures on tool calls in the next request.
 
 ## Features
 
@@ -206,7 +288,8 @@ The researched customer and ops feature list, with what is built and what is lef
   - photo upload with previews
   - a claim page that says whose turn it is and by when
   - adding missing documents later
-  - the NCB advisor's choice between claiming and keeping the bonus
+  - the NCB advisor's choice between claiming and keeping the bonus, and a warning before sending when claiming costs more than it pays
+  - a filing assistant: describe what happened in your own words and it files the claim after you confirm
   - timeline and messages, withdraw, and plain-language tips for IDV, NCB, deductible and depreciation
 - **Ops:**
   - saved views with counts, filters and search
@@ -216,16 +299,17 @@ The researched customer and ops feature list, with what is built and what is lef
   - payout maths with NCB, zero-dep and IDV-used context
   - guarded status changes, public messages versus internal notes, and per-claim and global outboxes
   - Run SLA and Reset demo buttons
+  - a reviewer copilot that proposes a decision with clause references and a draft message, with every tool call visible
 - **Analytics:** load, SLA aging and breaches, automation rates, cycle time, money, rules, flags, garages, intake, the NCB advisor and the document chase.
 
 ## What's done, what isn't
 
 - [x] Level 1: filing, triage rules R1–R8, payout, SLA S1–S3, the customer and ops apps
 - [x] Level 2: `python docs/check_practice.py http://localhost:8000` gives **7/7**
-- [ ] Level 3: cut on purpose (see above)
+- [x] Level 3: both agents (see above)
 - [x] Tests:
-  - backend: 132 pytest tests (engine, API, SLA)
-  - frontend: 45 Vitest + Testing Library tests across `shared`, `customer` and `ops`
+  - backend: 165 pytest tests (engine, API, SLA, agents with a scripted model)
+  - frontend: 81 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
 - [ ] **Ops sign-in.** The ops app has no authentication. Before real use it needs SSO and roles (reviewer, senior reviewer, lead).
 - [ ] **Real messaging.** Messages go to an outbox table; nothing is sent by SMS, email or WhatsApp.

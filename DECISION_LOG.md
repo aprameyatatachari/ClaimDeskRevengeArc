@@ -10,3 +10,6 @@ One line per real choice, with the time (IST): "HH:MM: I chose X over Y because 
 - 19:15: I chose to send ₹0 payouts to manual review over fast-tracking them because approving nothing tells the customer nothing.
 - 19:15: I chose to let the customer decide on NCB advisory claims (proceed or withdraw) over leaving them in limbo because the rules give the customer the choice but do not say what happens next.
 - 19:15: I chose to cut Level 3 over a rushed agent because the brief says a polished Level 1 plus a correct Level 2 beats a rushed attempt at all three.
+- 14 Dec 2026, 23:20: After the contest, I built both Level 3 agents on Gemini. I chose a plain `httpx` call to Gemini's OpenAI-compatible endpoint over an SDK, because it keeps the provider switchable and passes Gemini's thought signatures back untouched.
+- 14 Dec 2026, 23:20: I chose to let the reviewer copilot only propose, through one `submit_recommendation` tool that a person applies, edits or dismisses, over letting it change a claim, because money and rejections stay with people.
+- 14 Dec 2026, 23:20: I chose to make the filing assistant file through the same claim service as the form, and only with `customer_confirmed` set, over a separate agent write path, because the same validation and triage then apply to both.
