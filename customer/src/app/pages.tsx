@@ -1,0 +1,15 @@
+import { lazy } from 'react'
+
+// Each page is its own chunk, so sign-in doesn't download the claim form.
+export const SignInPage = lazy(() =>
+  import('@/features/session/components/SignInPage').then((m) => ({ default: m.SignInPage })),
+)
+export const MyClaimsPage = lazy(() =>
+  import('@/features/claims/components/MyClaimsPage').then((m) => ({ default: m.MyClaimsPage })),
+)
+export const ClaimPage = lazy(() =>
+  import('@/features/claims/components/ClaimPage').then((m) => ({ default: m.ClaimPage })),
+)
+export const FileClaimPage = lazy(() =>
+  import('@/features/filing/components/FileClaimPage').then((m) => ({ default: m.FileClaimPage })),
+)

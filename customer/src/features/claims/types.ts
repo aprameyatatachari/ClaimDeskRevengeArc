@@ -1,0 +1,52 @@
+import type {
+  ClaimType,
+  Documents,
+  EstimateLine,
+  Garage,
+  NextAction,
+  Payout,
+  Photo,
+} from '@claimdesk/shared/api-types'
+
+/** The customer's view of a status: never reveals internal review states. */
+export type CustomerStatusKey =
+  | 'needs_documents'
+  | 'under_review'
+  | 'decision_needed'
+  | 'approved'
+  | 'settled'
+  | 'rejected'
+  | 'closed'
+  | 'withdrawn'
+
+export type ClaimSummary = {
+  claim_id: string
+  policy_no: string
+  claim_type: ClaimType
+  incident_date: string
+  reported_at: string
+  description: string
+  estimated_payable_inr: number | null
+  approved_amount_inr: number | null
+  ncb_at_stake_inr: number
+  status_updated_at: string
+  status: CustomerStatusKey
+  status_label: string
+  garage: Garage | null
+  next_action: NextAction
+}
+
+export type TimelineEntry = { at: string; event_type: string; message: string }
+export type InboxMessage = { at: string; template: string; message: string }
+
+export type ClaimDetail = ClaimSummary & {
+  documents: Documents
+  estimate: EstimateLine[]
+  payout: Payout | null
+  photos: Photo[]
+  timeline: TimelineEntry[]
+  messages: InboxMessage[]
+  can_upload: boolean
+  can_withdraw: boolean
+  needs_ncb_decision: boolean
+}

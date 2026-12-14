@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { ArrowLeft, ArrowRight, LoaderCircle, Send } from 'lucide-react'
+import { formatInr } from '@claimdesk/shared/format'
+
+import { Button } from '@/shared/ui/button'
+import { PayoutReceipt } from '@/features/claims/components/PayoutReceipt'
+import { claimKeys } from '@/features/claims/api'
+import type { Session } from '@/features/session/api'
+import { cn } from '@/shared/lib/utils'
+
+import { fetchGarages, fetchMeta, fileClaim } from '../api'
+import { STEP_TITLES, STEPS, stepProblems, type StepId } from '../draft'
+import { useDraft } from '../use-draft'
+import { useEstimatePreview } from '../use-estimate-preview'
+import { DocumentsStep } from './DocumentsStep'
+import { EstimateStep } from './EstimateStep'
+import { GarageStep } from './GarageStep'
+import { ReviewStep } from './ReviewStep'
+import { WhatHappenedStep } from './WhatHappenedStep'
+
+function todayIso(): string {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+}
+
+type Props = { session: Session }
+
+/** The guided claim form: five short steps with the payout visible the whole way. */
+export function FileClaimPage({ session }: Props) {
+  const policy = session.policy
+  const { draft, update, discard, hasSavedDraft } = useDraft(policy.policy_no)
+  const [step, setStep] = useState<StepId>('what')
+  const [photos, setPhotos] = useState<File[]>([])
+  const [showProblems, setShowProblems] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const today = todayIso()
+
+  const meta = useQuery({ queryKey: ['meta'], queryFn: fetchMeta, staleTime: Infinity })
+  const garages = useQuery({ queryKey: ['garages'], queryFn: fetchGarages, staleTime: Infinity })
+  const preview = useEstimatePreview(draft)
+  const required = draft.claimType ? (meta.data?.required_documents[draft.claimType] ?? []) : []
+
+  const submit = useMutation({
+    mutationFn: () => fileClaim(draft, photos),
+    onSuccess: (claim) => {
+      discard()
+      void queryClient.invalidateQueries({ queryKey: claimKeys.all })
+      navigate(`/claims/${claim.claim_id}`, { state: { justFiled: true } })
+    },
+  })
+
+  const index = STEPS.indexOf(step)
+  const problems = stepProblems(step, draft, today)
+
+  useEffect(() => {
+    heading.current?.focus()
+  }, [step])
+
+  const goTo = (next: StepId) => {
+    setShowProblems(false)
+    setStep(next)
+    window.scrollTo({ top: 0 })
+  }
+  const next = () => {
+    if (problems.length > 0) return setShowProblems(true)
+    goTo(STEPS[index + 1])
+  }
+
+  const payout = preview.data?.payout
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-32 md:pb-16">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-bold">
+          Step {index + 1} of {STEPS.length}
+        </p>
+        {hasSavedDraft && step === 'what' ? (
+          <p className="text-graphite text-sm">
+            We kept what you typed last time.{' '}
+            <button type="button" className="font-bold underline" onClick={discard}>
+              Start over
+            </button>
+          </p>
+        ) : (
+          <p className="text-graphite text-xs">Saved on this device as you type</p>
+        )}
+      </div>
+      <ol aria-label="Progress" className="mt-2 grid grid-cols-5 gap-1">
+        {STEPS.map((id, i) => (
+          <li key={id} className={cn('h-2', i <= index ? 'bg-ink' : 'bg-paper-3')}>
+            <span className="sr-only">
+              {STEP_TITLES[id]} {i < index ? '(done)' : i === index ? '(current)' : ''}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-8 grid gap-10 md:grid-cols-[1fr_22rem] lg:grid-cols-[1fr_24rem]">
+        <section aria-labelledby="step-title">
+          <h1
+            id="step-title"
+            ref={heading}
+            tabIndex={-1}
+            className="text-headline font-black outline-none"
+          >
+            {STEP_TITLES[step]}
+          </h1>
+          <div className="mt-6">
+            {step === 'what' ? (
+              <WhatHappenedStep
+                draft={draft}
+                update={update}
+                requiredDocuments={meta.data?.required_documents}
+                today={today}
+              />
+            ) : null}
+            {step === 'garage' ? (
+              <GarageStep draft={draft} update={update} homeCity={policy.city} />
+            ) : null}
+            {step === 'estimate' ? <EstimateStep draft={draft} update={update} /> : null}
+            {step === 'documents' ? (
+              <DocumentsStep
+                draft={draft}
+                update={update}
+                required={required}
+                photos={photos}
+                onPhotosChange={setPhotos}
+              />
+            ) : null}
+            {step === 'review' ? (
+              <ReviewStep
+                draft={draft}
+                garage={garages.data?.find((garage) => garage.garage_id === draft.garageId)}
+                required={required}
+                photoCount={photos.length}
+                onEdit={goTo}
+              />
+            ) : null}
+          </div>
+
+          {showProblems && problems.length > 0 ? (
+            <div role="alert" className="border-alarm bg-alarm-soft mt-6 border-2 p-4 text-sm">
+              <p className="text-alarm font-bold">Before you go on:</p>
+              <ul className="mt-1 list-inside list-disc">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {submit.isError ? (
+            <div role="alert" className="border-alarm bg-alarm-soft mt-6 border-2 p-4 text-sm">
+              <p className="text-alarm font-bold">We couldn't file your claim</p>
+              <p>{submit.error.message} Your answers are still here.</p>
+            </div>
+          ) : null}
+
+          <div className="border-ink bg-paper fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t-2 p-3 md:static md:mt-10 md:border-0 md:p-0">
+            {index > 0 ? (
+              <Button
+                variant="outline"
+                className="border-ink h-12 border-2 px-4 font-bold"
+                onClick={() => goTo(STEPS[index - 1])}
+              >
+                <ArrowLeft aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Back</span>
+              </Button>
+            ) : null}
+            <p className="flex-1 text-sm md:hidden" aria-hidden="true">
+              {payout ? (
+                <>
+                  You could get{' '}
+                  <span className="tabular font-black">{formatInr(payout.payout_inr)}</span>
+                </>
+              ) : null}
+            </p>
+            {step === 'review' ? (
+              <Button
+                className="h-12 px-6 text-base font-bold"
+                disabled={submit.isPending}
+                onClick={() => submit.mutate()}
+              >
+                {submit.isPending ? (
+                  <LoaderCircle aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <Send aria-hidden="true" />
+                )}
+                Send my claim
+              </Button>
+            ) : (
+              <Button className="h-12 px-6 text-base font-bold" onClick={next}>
+                Continue
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        </section>
+
+        <aside
+          aria-label="Payout estimate"
+          className="hidden self-start md:sticky md:top-6 md:block"
+        >
+          {payout ? (
+            <PayoutReceipt payout={payout} ncbAtStakeInr={preview.data?.ncb_at_stake_inr} />
+          ) : (
+            <div className="border-ink text-graphite border-2 border-dashed p-5 text-sm">
+              Choose what happened and when, and your payout estimate appears here.
+            </div>
+          )}
+          {preview.data && !preview.data.policy_active ? (
+            <p className="border-alarm text-alarm mt-3 border-2 p-3 text-sm font-semibold">
+              That date is outside your policy period ({policy.start_date} to {policy.end_date}). A
+              claim for it won't be payable.
+            </p>
+          ) : null}
+          <p className="text-graphite mt-3 text-xs">
+            An estimate from the policy rules. The final amount is confirmed after review.
+          </p>
+        </aside>
+      </div>
+      {step === 'review' && payout ? (
+        <div className="mt-8 md:hidden">
+          <PayoutReceipt payout={payout} ncbAtStakeInr={preview.data?.ncb_at_stake_inr} />
+        </div>
+      ) : null}
+    </div>
+  )
+}

@@ -1,0 +1,149 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { ArrowRight, Plus } from 'lucide-react'
+import { CLAIM_TYPE_LABELS, formatDate, formatInr } from '@claimdesk/shared/format'
+
+import { Button } from '@/shared/ui/button'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { PageMessage } from '@/shared/components/PageMessage'
+import { Term } from '@/shared/components/Term'
+import type { Session } from '@/features/session/api'
+
+import { claimKeys, fetchMyClaims } from '../api'
+import type { ClaimSummary } from '../types'
+import { StatusStamp } from './StatusStamp'
+
+function ClaimRow({ claim }: { claim: ClaimSummary }) {
+  const amount = claim.approved_amount_inr ?? claim.estimated_payable_inr
+  const yourMove = claim.next_action.owner === 'customer'
+  return (
+    <li>
+      <Link
+        to={`/claims/${claim.claim_id}`}
+        className="group hover:bg-paper-2 grid gap-x-4 gap-y-2 py-5 transition-colors duration-150 sm:grid-cols-[1fr_auto] sm:px-3"
+      >
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusStamp status={claim.status} label={claim.status_label} />
+            <span className="text-graphite text-sm">
+              {claim.claim_id} · {formatDate(claim.incident_date)}
+            </span>
+          </div>
+          <p className="mt-2 text-xl font-extrabold tracking-tight">
+            {CLAIM_TYPE_LABELS[claim.claim_type]}
+          </p>
+          <p className="mt-1 text-sm">
+            {yourMove ? (
+              <span className="marker-text font-bold">{claim.next_action.title}</span>
+            ) : (
+              claim.next_action.title
+            )}
+          </p>
+        </div>
+        <div className="flex items-center gap-4 sm:justify-end">
+          {amount !== null ? (
+            <span className="tabular text-2xl font-black">{formatInr(amount)}</span>
+          ) : null}
+          <ArrowRight
+            aria-hidden="true"
+            className="size-5 transition-transform duration-150 group-hover:translate-x-1"
+          />
+        </div>
+      </Link>
+    </li>
+  )
+}
+
+/** Home after sign-in: your policy at a glance and every claim on it. */
+export function MyClaimsPage({ session }: { session: Session }) {
+  const claims = useQuery({ queryKey: claimKeys.all, queryFn: fetchMyClaims })
+  const { policy } = session
+  const open = (claims.data ?? []).filter(
+    (claim) => !['settled', 'rejected', 'closed', 'withdrawn'].includes(claim.status),
+  )
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h1 className="text-headline md:text-display font-black">
+            Hi {policy.holder_first_name}.
+          </h1>
+          <p className="text-graphite mt-2 text-lg">
+            {open.length === 0
+              ? 'No open claims. We hope it stays that way.'
+              : `${open.length} open claim${open.length === 1 ? '' : 's'}. Here's where each one stands.`}
+          </p>
+        </div>
+        <Button asChild size="lg" className="h-12 px-5 text-base font-bold">
+          <Link to="/claims/new">
+            <Plus aria-hidden="true" />
+            Start a claim
+          </Link>
+        </Button>
+      </div>
+
+      <dl className="border-ink bg-hairline mt-8 grid grid-cols-2 gap-px border-2 sm:grid-cols-4">
+        {[
+          ['Car', `${policy.vehicle.make_model}`, policy.vehicle.reg_no],
+          ['Covered up to', formatInr(policy.idv_inr), 'IDV'],
+          ['Renewal discount', `${policy.ncb_percent}%`, 'NCB'],
+          [
+            'Zero-dep add-on',
+            policy.zero_dep_addon ? 'Yes' : 'No',
+            `Until ${formatDate(policy.end_date)}`,
+          ],
+        ].map(([label, value, note]) => (
+          <div key={label} className="bg-paper p-4">
+            <dt className="text-graphite text-xs font-bold tracking-[0.06em] uppercase">{label}</dt>
+            <dd className="mt-1 text-lg font-extrabold">{value}</dd>
+            <dd className="text-graphite text-xs">
+              {note === 'IDV' ? (
+                <Term term="IDV" />
+              ) : note === 'NCB' ? (
+                <Term term="NCB">No-claim bonus</Term>
+              ) : (
+                note
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <section aria-labelledby="claims-title" className="mt-12">
+        <h2 id="claims-title" className="text-2xl font-black tracking-tight">
+          Your claims
+        </h2>
+        {claims.isPending ? (
+          <div className="mt-4 space-y-3">
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+          </div>
+        ) : claims.isError ? (
+          <div className="mt-4">
+            <PageMessage
+              title="We couldn't load your claims"
+              detail={claims.error.message}
+              actionLabel="Try again"
+              onAction={() => void claims.refetch()}
+            />
+          </div>
+        ) : claims.data.length === 0 ? (
+          <div className="border-ink mt-4 border-2 border-dashed p-6">
+            <p className="font-bold">Nothing filed on this policy yet.</p>
+            <p className="text-graphite mt-1 text-sm">
+              When you start a claim it appears here, with what happens next and what we need from
+              you.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-ink border-ink mt-4 divide-y-2 border-y-2">
+            {claims.data.map((claim) => (
+              <ClaimRow key={claim.claim_id} claim={claim} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}
