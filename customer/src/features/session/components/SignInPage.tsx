@@ -32,11 +32,11 @@ export function SignInPage() {
       <section aria-labelledby="hero-title">
         <h1
           id="hero-title"
-          className="text-[2.75rem] leading-[0.95] font-black tracking-[-0.04em] md:text-display"
+          className="md:text-display text-[2.75rem] leading-[0.95] font-black tracking-[-0.04em]"
         >
           Bad day on the road? <span className="marker-text">Let's sort the claim.</span>
         </h1>
-        <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-graphite">
+        <p className="text-graphite mt-5 max-w-[46ch] text-lg leading-relaxed">
           File in a few short steps, see what you'll get before you send it, and follow every step
           after. No phone queues.
         </p>
@@ -44,12 +44,14 @@ export function SignInPage() {
 
       <section
         aria-labelledby="signin-title"
-        className="self-start border-2 border-ink p-5 md:sticky md:top-8 md:row-span-2 md:p-8"
+        className="border-ink self-start border-2 p-5 md:sticky md:top-8 md:row-span-2 md:p-8"
       >
         <h2 id="signin-title" className="text-2xl font-black tracking-[-0.03em]">
           Find your policy
         </h2>
-        <p className="mt-1 mb-6 text-sm text-graphite">No password needed. We match both numbers.</p>
+        <p className="text-graphite mt-1 mb-6 text-sm">
+          No password needed. We match both numbers.
+        </p>
         <SignInForm />
       </section>
 
@@ -57,13 +59,13 @@ export function SignInPage() {
         <h2 id="first-steps-title" className="text-xl font-black tracking-tight">
           Right after an accident
         </h2>
-        <ol className="mt-3 divide-y-2 divide-ink border-y-2 border-ink">
+        <ol className="divide-ink border-ink mt-3 divide-y-2 border-y-2">
           {FIRST_STEPS.map((step) => (
             <li key={step.title} className="flex gap-4 py-4">
               <step.icon aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <div>
                 <p className="font-bold">{step.title}</p>
-                <p className="text-sm text-graphite">{step.text}</p>
+                <p className="text-graphite text-sm">{step.text}</p>
               </div>
             </li>
           ))}
