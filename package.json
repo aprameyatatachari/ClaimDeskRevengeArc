@@ -4,20 +4,22 @@
   "description": "ClaimDesk: motor claims for customers and ops. Customer app, ops app and shared frontend code.",
   "workspaces": [
     "shared",
-    "customer"
+    "customer",
+    "ops"
   ],
   "scripts": {
     "setup": "npm install && uv --directory backend sync",
-    "dev": "concurrently -k -n api,customer -c yellow,cyan \"npm:dev:api\" \"npm:dev:customer\"",
+    "dev": "concurrently -k -n api,customer,ops -c yellow,cyan,magenta \"npm:dev:api\" \"npm:dev:customer\" \"npm:dev:ops\"",
     "dev:api": "uv --directory backend run uvicorn app.main:app --host 0.0.0.0 --port 8000",
     "dev:customer": "npm --workspace customer run dev",
     "start": "npm run setup && npm run dev",
     "lint": "npm run lint --workspaces --if-present",
-    "format": "prettier --write \"{customer,shared}/src/**/*.{ts,tsx,css}\"",
-    "format:check": "prettier --check \"{customer,shared}/src/**/*.{ts,tsx,css}\"",
+    "format": "prettier --write \"{customer,ops,shared}/src/**/*.{ts,tsx,css}\"",
+    "format:check": "prettier --check \"{customer,ops,shared}/src/**/*.{ts,tsx,css}\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "dev:ops": "npm --workspace ops run dev"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

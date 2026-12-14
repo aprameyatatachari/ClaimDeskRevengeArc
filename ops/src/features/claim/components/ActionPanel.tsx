@@ -1,0 +1,183 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { documentLabel, formatInr } from '@claimdesk/shared/format'
+import { LoaderCircle } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Button } from '@/shared/ui/button'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Textarea } from '@/shared/ui/textarea'
+
+import { actionProblems, EMPTY_FORM, toOpsUpdate, type ActionForm } from '../action-form'
+import { opsClaimKey, updateOpsClaim } from '../api'
+import type { OpsClaim } from '../types'
+
+const NO_CHANGE = 'none'
+const ALL_DOCUMENTS = ['RC', 'DRIVING_LICENCE', 'REPAIR_ESTIMATE', 'PHOTOS', 'FIR', 'BOTH_KEYS']
+
+/** Change status, approve an amount, ask for documents, message the customer or note internally. */
+export function ActionPanel({ claim }: { claim: OpsClaim }) {
+  const [form, setForm] = useState<ActionForm>(EMPTY_FORM)
+  const [showProblems, setShowProblems] = useState(false)
+  const queryClient = useQueryClient()
+  const update = (changes: Partial<ActionForm>) =>
+    setForm((current) => ({ ...current, ...changes }))
+  const problems = actionProblems(form, {
+    estimateInr: claim.estimated_payable_inr,
+    idvInr: claim.policy.idv_inr,
+  })
+
+  const save = useMutation({
+    mutationFn: () => updateOpsClaim(claim.claim_id, toOpsUpdate(form)),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(opsClaimKey(claim.claim_id), updated)
+      void queryClient.invalidateQueries({ queryKey: ['queue'] })
+      setForm(EMPTY_FORM)
+      setShowProblems(false)
+      toast.success(form.status ? `${claim.claim_id} moved to ${updated.status}` : 'Saved')
+    },
+  })
+
+  const submit = () => {
+    if (problems.length > 0) return setShowProblems(true)
+    save.mutate()
+  }
+
+  const transitions = claim.allowed_transitions
+  return (
+    <section aria-labelledby="action-title" className="border-ink border-2">
+      <h2
+        id="action-title"
+        className="border-ink bg-paper-2 border-b-2 px-4 py-2 text-sm font-black"
+      >
+        Take action
+      </h2>
+      <div className="space-y-4 p-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="new-status">Move to</Label>
+          {transitions.length === 0 ? (
+            <p className="text-graphite text-sm">
+              {claim.status === 'CUSTOMER_CONFIRMATION_PENDING'
+                ? 'The customer is choosing between claiming and keeping their NCB. You can message them.'
+                : `${claim.status} is final. You can still add a note.`}
+            </p>
+          ) : (
+            <Select
+              value={form.status || NO_CHANGE}
+              onValueChange={(value) => update({ status: value === NO_CHANGE ? '' : value })}
+            >
+              <SelectTrigger id="new-status" className="border-ink h-9 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CHANGE}>Keep {claim.status}</SelectItem>
+                {transitions.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        {form.status === 'APPROVED' ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="amount">Approved amount (₹)</Label>
+            <Input
+              id="amount"
+              inputMode="numeric"
+              className="tabular border-ink h-9"
+              placeholder={String(claim.estimated_payable_inr)}
+              value={form.approvedAmount}
+              onChange={(event) =>
+                update({ approvedAmount: event.target.value.replace(/[^\d.]/g, '') })
+              }
+            />
+            <p className="text-graphite text-xs">
+              Engine estimate {formatInr(claim.estimated_payable_inr)} · IDV{' '}
+              {formatInr(claim.policy.idv_inr)}
+            </p>
+          </div>
+        ) : null}
+
+        {form.status === 'DOCS_PENDING' ? (
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-semibold">Documents to request</legend>
+            {ALL_DOCUMENTS.map((doc) => (
+              <Label
+                key={doc}
+                htmlFor={`req-${doc}`}
+                className="flex items-center gap-2 font-normal"
+              >
+                <Checkbox
+                  id={`req-${doc}`}
+                  checked={form.requestedDocuments.includes(doc)}
+                  onCheckedChange={(checked) =>
+                    update({
+                      requestedDocuments:
+                        checked === true
+                          ? [...form.requestedDocuments, doc]
+                          : form.requestedDocuments.filter((d) => d !== doc),
+                    })
+                  }
+                />
+                {documentLabel(doc)}
+              </Label>
+            ))}
+          </fieldset>
+        ) : null}
+
+        <div className="space-y-1.5">
+          <Label htmlFor="public-message">
+            {form.status === 'REJECTED'
+              ? 'Reason for the customer (required)'
+              : 'Message to the customer'}
+          </Label>
+          <Textarea
+            id="public-message"
+            rows={3}
+            className="border-ink"
+            value={form.publicMessage}
+            onChange={(event) => update({ publicMessage: event.target.value })}
+          />
+          <p className="text-graphite text-xs">Shown on their claim page and sent to them.</p>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="internal-note">Internal note</Label>
+          <Textarea
+            id="internal-note"
+            rows={2}
+            className="border-ink bg-paper-2"
+            value={form.internalNote}
+            onChange={(event) => update({ internalNote: event.target.value })}
+          />
+          <p className="text-graphite text-xs">Only ops can see this.</p>
+        </div>
+
+        {showProblems && problems.length > 0 ? (
+          <ul
+            role="alert"
+            className="border-alarm bg-alarm-soft text-alarm list-inside list-disc border p-3 text-sm"
+          >
+            {problems.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        ) : null}
+        {save.isError ? (
+          <p role="alert" className="border-alarm bg-alarm-soft text-alarm border p-3 text-sm">
+            {save.error.message}
+          </p>
+        ) : null}
+        <Button className="h-10 w-full font-bold" disabled={save.isPending} onClick={submit}>
+          {save.isPending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
+          {form.status ? `Move to ${form.status}` : 'Save'}
+        </Button>
+      </div>
+    </section>
+  )
+}

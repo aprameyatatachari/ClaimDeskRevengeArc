@@ -1,0 +1,58 @@
+import type { Decision, Documents, EstimateLine, Photo, Policy } from '@claimdesk/shared/api-types'
+
+import type { QueueRow } from '@/features/queue/types'
+
+export type HistoryEvent = {
+  event_id: number
+  at: string
+  actor: string
+  event_type: string
+  from_status: string | null
+  to_status: string | null
+  public_message: string | null
+  internal_note: string | null
+}
+
+export type OutboxMessage = {
+  at: string
+  recipient: 'customer' | 'ops_lead'
+  template: string
+  message: string
+  claim_id?: string
+  notification_id?: number
+}
+
+export type OpsClaim = QueueRow & {
+  policy: Policy
+  declarations: {
+    driver_had_valid_licence: boolean
+    alcohol_involved: boolean
+    commercial_use: boolean
+    cause: string
+  }
+  documents: Documents
+  estimate: EstimateLine[]
+  decision: Decision
+  photos: Photo[]
+  history: HistoryEvent[]
+  notifications: OutboxMessage[]
+  reminders_sent: number
+  last_reminder_at: string | null
+  ncb_choice: string | null
+  source: string
+  idv_used_this_year_inr: number
+  allowed_transitions: string[]
+  customer_view: {
+    status: string
+    status_label: string
+    next_action: { title: string; detail: string }
+  }
+}
+
+export type OpsUpdate = {
+  status?: string
+  approved_amount_inr?: number
+  requested_documents?: string[]
+  public_message?: string
+  internal_note?: string
+}

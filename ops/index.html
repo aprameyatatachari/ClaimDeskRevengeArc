@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="ClaimDesk ops desk: triage, review and settle motor claims." />
+    <title>ClaimDesk · Ops desk</title>
+  </head>
+  <body>
+    <!--
+      THESIS: The ops desk is the same printed sheet as the customer app, set dense: a queue
+      that says which claim needs a person now, and one page per claim with the engine's reasons.
+      Refuses the category default of a sidebar of icon tiles and KPI cards over a grey table.
+      OWN-WORLD: White paper, ink 2px rules, square corners, Figtree. Marker yellow = ops must act;
+      sky = waiting on someone else / selected row; alarm red only for SLA breaches.
+      STORY: An ops person opens the Needs action view, works oldest first with j/k/Enter, reads
+      the rule trace and payout, and acts in one panel; the lead watches SLA and automation.
+      FIRST VIEWPORT: Top bar (wordmark, Queue/Analytics/Outbox, demo controls), saved-view tabs
+      with counts, filters, then the queue table filling the width.
+      FORM: Operate. Brief-pinned world (fineacts.co); no concept roll.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+    -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

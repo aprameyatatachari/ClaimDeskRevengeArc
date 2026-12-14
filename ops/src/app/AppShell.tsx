@@ -1,0 +1,57 @@
+import { NavLink, Outlet } from 'react-router'
+
+import { Wordmark } from '@/shared/components/Wordmark'
+import { cn } from '@/shared/lib/utils'
+import { Toaster } from '@/shared/ui/sonner'
+import { DemoControls } from '@/features/demo/components/DemoControls'
+
+const NAV = [
+  { to: '/', label: 'Queue', end: true },
+  { to: '/analytics', label: 'Analytics', end: false },
+  { to: '/outbox', label: 'Outbox', end: false },
+]
+
+export function AppShell() {
+  return (
+    <div className="min-h-dvh">
+      <a
+        href="#main"
+        className="focus:bg-marker sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:p-2"
+      >
+        Skip to content
+      </a>
+      <header className="border-ink bg-paper sticky top-0 z-20 border-b-2">
+        <div className="flex h-14 items-center gap-6 px-6">
+          <span className="flex items-baseline gap-2">
+            <Wordmark className="text-lg" />
+            <span className="text-graphite text-sm font-bold">Ops desk</span>
+          </span>
+          <nav aria-label="Main" className="flex h-full">
+            {NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center border-b-4 px-3 pt-1 text-sm font-bold',
+                    isActive ? 'border-ink' : 'text-graphite hover:text-ink border-transparent',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto">
+            <DemoControls />
+          </div>
+        </div>
+      </header>
+      <main id="main">
+        <Outlet />
+      </main>
+      <Toaster position="bottom-right" />
+    </div>
+  )
+}
