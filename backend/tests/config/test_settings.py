@@ -42,3 +42,39 @@ def test_paths_default_to_the_backend_folder(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.delenv("CLAIMDESK_DATA_DIR", raising=False)
 
     assert load_settings().data_dir == BACKEND_ROOT / "data"
+
+
+LLM_KEY_NAMES = ("CLAIMDESK_LLM_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY")
+
+
+@pytest.fixture
+def no_llm_keys(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    for name in LLM_KEY_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    return monkeypatch
+
+
+def test_agents_are_off_without_a_key(no_llm_keys: pytest.MonkeyPatch) -> None:
+    assert load_settings().llm_api_key is None
+
+
+def test_reads_the_key_names_google_documents(no_llm_keys: pytest.MonkeyPatch) -> None:
+    no_llm_keys.setenv("GEMINI_API_KEY", "gemini-key")
+    assert load_settings().llm_api_key == "gemini-key"
+
+    no_llm_keys.setenv("GOOGLE_API_KEY", "google-key")
+    assert load_settings().llm_api_key == "google-key"
+
+
+def test_our_own_key_name_wins(no_llm_keys: pytest.MonkeyPatch) -> None:
+    no_llm_keys.setenv("GOOGLE_API_KEY", "google-key")
+    no_llm_keys.setenv("CLAIMDESK_LLM_API_KEY", "our-key")
+
+    assert load_settings().llm_api_key == "our-key"
+
+
+def test_a_blank_key_counts_as_no_key(no_llm_keys: pytest.MonkeyPatch) -> None:
+    no_llm_keys.setenv("CLAIMDESK_LLM_API_KEY", "  ")
+    no_llm_keys.setenv("GEMINI_API_KEY", "gemini-key")
+
+    assert load_settings().llm_api_key == "gemini-key"

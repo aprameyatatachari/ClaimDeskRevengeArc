@@ -16,7 +16,8 @@ DEFAULT_MAX_PHOTO_BYTES = 5 * 1024 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 2 * 60 * 60
 # Gemini's OpenAI-compatible endpoint. Any OpenAI-compatible gateway works the same way.
 DEFAULT_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-DEFAULT_LLM_MODEL = "gemini-3.8-flash"
+# Google's current Flash-class model, the one its docs use for agentic, tool-calling work.
+DEFAULT_LLM_MODEL = "gemini-4-hydrogen"
 DEFAULT_LLM_TIMEOUT_SECONDS = 60
 
 
@@ -107,11 +108,24 @@ def load_settings() -> Settings:
         ),
         max_photo_bytes=_read_int("CLAIMDESK_MAX_PHOTO_BYTES", DEFAULT_MAX_PHOTO_BYTES),
         cors_origins=tuple(origin.strip() for origin in origins.split(",") if origin.strip()),
-        llm_api_key=os.environ.get("CLAIMDESK_LLM_API_KEY") or os.environ.get("GEMINI_API_KEY"),
+        llm_api_key=_read_llm_api_key(),
         llm_base_url=os.environ.get("CLAIMDESK_LLM_BASE_URL") or DEFAULT_LLM_BASE_URL,
         llm_model=os.environ.get("CLAIMDESK_LLM_MODEL") or DEFAULT_LLM_MODEL,
         llm_timeout_seconds=_read_int("CLAIMDESK_LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS),
     )
+
+
+def _read_llm_api_key() -> str | None:
+    """The LLM key: ours first, then the names Google's tools read.
+
+    Google's client libraries prefer GOOGLE_API_KEY over GEMINI_API_KEY when both
+    are set, so this does too.
+    """
+    for name in ("CLAIMDESK_LLM_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return None
 
 
 def _read_path(name: str, default: Path) -> Path:

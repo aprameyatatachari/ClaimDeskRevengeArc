@@ -241,7 +241,7 @@ Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed 
 
 #### `GET /api/agents/status`
 
-- **What it does:** says whether the agents are on. **Response:** `{"enabled": true, "model": "gemini-3.8-flash"}`.
+- **What it does:** says whether the agents are on. **Response:** `{"enabled": true, "model": "gemini-4-hydrogen"}`.
 
 #### `POST /api/ops/claims/{claim_id}/copilot`
 
@@ -308,7 +308,7 @@ The researched customer and ops feature list, with what is built and what is lef
 - [x] Level 2: `python docs/check_practice.py http://localhost:8000` gives **7/7**
 - [x] Level 3: both agents (see above)
 - [x] Tests:
-  - backend: 165 pytest tests (engine, API, SLA, agents with a scripted model)
+  - backend: 172 pytest tests (engine, API, SLA, agents with a scripted model)
   - frontend: 81 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
 - [ ] **Ops sign-in.** The ops app has no authentication. Before real use it needs SSO and roles (reviewer, senior reviewer, lead).
