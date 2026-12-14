@@ -51,6 +51,14 @@ export const DEFAULT_CAUSE: Record<ClaimType, string> = {
 export const STEPS = ['what', 'garage', 'estimate', 'documents', 'review'] as const
 export type StepId = (typeof STEPS)[number]
 
+/**
+ * The steps for this kind of claim. A stolen car isn't going to a garage, so theft claims skip
+ * the garage step entirely.
+ */
+export function stepsFor(claimType: ClaimType | null): readonly StepId[] {
+  return claimType === 'theft' ? STEPS.filter((step) => step !== 'garage') : STEPS
+}
+
 export const STEP_TITLES: Record<StepId, string> = {
   what: 'What happened',
   garage: 'Garage',
@@ -74,8 +82,7 @@ export function stepProblems(step: StepId, draft: ClaimDraft, today: string): st
     )
       problems.push('Answer the three questions about the driver and the car.')
   }
-  if (step === 'garage' && draft.claimType !== 'theft' && !draft.garageId)
-    problems.push('Choose the garage repairing your car.')
+  if (step === 'garage' && !draft.garageId) problems.push('Choose the garage repairing your car.')
   if (step === 'estimate' && draft.claimType !== 'theft') {
     if (draft.estimate.some((line) => !line.item.trim() || !(line.amount_inr > 0)))
       problems.push('Every estimate line needs a part name and an amount above ₹0.')
@@ -88,7 +95,8 @@ export function toClaimPayload(draft: ClaimDraft) {
   return {
     claim_type: draft.claimType,
     incident_date: draft.incidentDate,
-    garage_id: draft.garageId,
+    // A garage picked before switching to theft must not be sent with the claim.
+    garage_id: draft.claimType === 'theft' ? null : draft.garageId,
     description: draft.description.trim(),
     declarations: {
       driver_had_valid_licence: draft.hadValidLicence ?? false,

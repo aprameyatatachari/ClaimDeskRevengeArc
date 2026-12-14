@@ -11,7 +11,7 @@ import type { Session } from '@/features/session/api'
 import { cn } from '@/shared/lib/utils'
 
 import { fetchGarages, fetchMeta, fileClaim } from '../api'
-import { STEP_TITLES, STEPS, stepProblems, type StepId } from '../draft'
+import { STEP_TITLES, stepProblems, stepsFor, type StepId } from '../draft'
 import { useDraft } from '../use-draft'
 import type { ClaimDetail } from '@/features/claims/types'
 import { PostingAnimation } from './PostingAnimation'
@@ -57,7 +57,8 @@ export function FileClaimPage({ session }: Props) {
     },
   })
 
-  const index = STEPS.indexOf(step)
+  const steps = stepsFor(draft.claimType)
+  const index = steps.indexOf(step)
   const problems = stepProblems(step, draft, today)
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export function FileClaimPage({ session }: Props) {
   }
   const next = () => {
     if (problems.length > 0) return setShowProblems(true)
-    goTo(STEPS[index + 1])
+    goTo(steps[index + 1])
   }
 
   const payout = preview.data?.payout
@@ -85,7 +86,7 @@ export function FileClaimPage({ session }: Props) {
       ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-bold">
-          Step {index + 1} of {STEPS.length}
+          Step {index + 1} of {steps.length}
         </p>
         {hasSavedDraft && step === 'what' ? (
           <p className="text-graphite text-sm">
@@ -98,8 +99,8 @@ export function FileClaimPage({ session }: Props) {
           <p className="text-graphite text-xs">Saved on this device as you type</p>
         )}
       </div>
-      <ol aria-label="Progress" className="mt-2 grid grid-cols-5 gap-1">
-        {STEPS.map((id, i) => (
+      <ol aria-label="Progress" className="mt-2 grid auto-cols-fr grid-flow-col gap-1">
+        {steps.map((id, i) => (
           <li key={id} className={cn('h-2', i <= index ? 'bg-ink' : 'bg-paper-3')}>
             <span className="sr-only">
               {STEP_TITLES[id]} {i < index ? '(done)' : i === index ? '(current)' : ''}
@@ -173,7 +174,7 @@ export function FileClaimPage({ session }: Props) {
               <Button
                 variant="outline"
                 className="border-ink h-12 border-2 px-4 font-bold"
-                onClick={() => goTo(STEPS[index - 1])}
+                onClick={() => goTo(steps[index - 1])}
               >
                 <ArrowLeft aria-hidden="true" />
                 <span className="sr-only sm:not-sr-only">Back</span>

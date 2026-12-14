@@ -45,12 +45,6 @@ export function GarageStep({ draft, update, homeCity }: Props) {
 
   return (
     <div className="space-y-6">
-      {draft.claimType === 'theft' ? (
-        <p className="bg-sky p-3 text-sm font-semibold">
-          For a stolen car you can skip this step. If parts were stolen and a garage is fixing the
-          car, choose it.
-        </p>
-      ) : null}
       <p className="text-graphite text-sm">
         <Term term="cashless">Cashless</Term> garages bill us directly, so you pay only the
         deductible and anything not covered.
@@ -96,15 +90,6 @@ export function GarageStep({ draft, update, homeCity }: Props) {
           </Label>
         ))}
       </RadioGroup>
-      {draft.claimType === 'theft' && draft.garageId ? (
-        <button
-          type="button"
-          className="text-sm font-bold underline"
-          onClick={() => update({ garageId: null })}
-        >
-          Clear garage
-        </button>
-      ) : null}
     </div>
   )
 }

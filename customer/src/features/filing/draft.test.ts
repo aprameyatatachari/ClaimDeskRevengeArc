@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EMPTY_DRAFT, stepProblems, toClaimPayload, type ClaimDraft } from './draft'
+import { EMPTY_DRAFT, stepProblems, stepsFor, toClaimPayload, type ClaimDraft } from './draft'
 
 const TODAY = '2026-12-14'
 
@@ -33,11 +33,24 @@ describe('stepProblems', () => {
     ])
   })
 
-  it('needs a garage for repairs but not for theft', () => {
-    expect(stepProblems('garage', makeDraft({ garageId: null }), TODAY)).toHaveLength(1)
-    expect(
-      stepProblems('garage', makeDraft({ claimType: 'theft', garageId: null }), TODAY),
-    ).toEqual([])
+  it('needs a garage on the garage step', () => {
+    expect(stepProblems('garage', makeDraft({ garageId: null }), TODAY)).toEqual([
+      'Choose the garage repairing your car.',
+    ])
+  })
+
+  it('has no garage step for a stolen car', () => {
+    expect(stepsFor('theft')).toEqual(['what', 'estimate', 'documents', 'review'])
+  })
+
+  it('keeps the garage step for repairs, and before a type is chosen', () => {
+    expect(stepsFor('accident')).toContain('garage')
+    expect(stepsFor(null)).toContain('garage')
+  })
+
+  it('never sends a garage with a theft claim', () => {
+    const payload = toClaimPayload(makeDraft({ claimType: 'theft', garageId: 'G-01' }))
+    expect(payload.garage_id).toBeNull()
   })
 
   it('allows an empty estimate but not a half-filled line', () => {

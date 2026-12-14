@@ -54,12 +54,14 @@ export function ReviewStep({ draft, garage, required, photoCount, onEdit }: Prop
         />
         <Row label="When" value={formatDate(draft.incidentDate)} step="what" onEdit={onEdit} />
         <Row label="Cause" value={cause} step="what" onEdit={onEdit} />
-        <Row
-          label="Garage"
-          value={garage ? `${garage.name}, ${garage.city}` : 'None chosen'}
-          step="garage"
-          onEdit={onEdit}
-        />
+        {draft.claimType === 'theft' ? null : (
+          <Row
+            label="Garage"
+            value={garage ? `${garage.name}, ${garage.city}` : 'None chosen'}
+            step="garage"
+            onEdit={onEdit}
+          />
+        )}
         <Row
           label="Photos"
           value={photoCount ? `${photoCount} attached` : 'None yet'}
