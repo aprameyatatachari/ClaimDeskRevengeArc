@@ -1,0 +1,89 @@
+import type { Payout, Policy } from '@claimdesk/shared/api-types'
+
+import type { ClaimDetail } from '@/features/claims/types'
+
+export function makePolicy(overrides: Partial<Policy> = {}): Policy {
+  return {
+    policy_no: 'MP-1006',
+    holder_first_name: 'Neha',
+    city: 'Bengaluru',
+    vehicle: {
+      make_model: 'Maruti Baleno',
+      reg_no: 'KA-03-LM-4321',
+      first_registration_date: '2022-03-10',
+    },
+    idv_inr: 560000,
+    start_date: '2026-04-01',
+    end_date: '2027-03-31',
+    zero_dep_addon: false,
+    ncb_percent: 35,
+    base_od_premium_inr: 22000,
+    ...overrides,
+  }
+}
+
+export function makePayout(overrides: Partial<Payout> = {}): Payout {
+  return {
+    method: 'lines',
+    car_age_months: 57,
+    zero_dep_applied: false,
+    approved_claims_this_year: 0,
+    lines: [
+      {
+        item: 'Rear bumper',
+        part_type: 'plastic',
+        amount_inr: 9000,
+        depreciation_percent: 50,
+        after_depreciation_inr: 4500,
+      },
+      {
+        item: 'Labour',
+        part_type: 'labour',
+        amount_inr: 3250,
+        depreciation_percent: 0,
+        after_depreciation_inr: 3250,
+      },
+    ],
+    gross_estimate_inr: 12250,
+    after_depreciation_inr: 7750,
+    deductible_inr: 1000,
+    idv_inr: 560000,
+    capped_at_idv: false,
+    payout_inr: 6750,
+    ...overrides,
+  }
+}
+
+export function makeClaim(overrides: Partial<ClaimDetail> = {}): ClaimDetail {
+  return {
+    claim_id: 'CL-0201',
+    policy_no: 'MP-1006',
+    claim_type: 'accident',
+    incident_date: '2026-12-12',
+    reported_at: '2026-12-13T10:00:00',
+    description: '',
+    estimated_payable_inr: 6750,
+    approved_amount_inr: null,
+    ncb_at_stake_inr: 7700,
+    status_updated_at: '2026-12-13T10:00:00',
+    status: 'decision_needed',
+    status_label: 'Your decision needed',
+    garage: { garage_id: 'G-01', name: 'Speedy Motors', city: 'Bengaluru', network: true },
+    next_action: {
+      owner: 'customer',
+      title: 'Choose: claim or keep your bonus',
+      detail: '',
+      due_at: null,
+    },
+    documents: { required: ['RC'], submitted: ['RC'], missing: [] },
+    estimate: [],
+    payout: makePayout(),
+    photos: [],
+    timeline: [],
+    messages: [],
+    can_upload: true,
+    can_withdraw: true,
+    needs_ncb_decision: true,
+    ...overrides,
+  }
+}

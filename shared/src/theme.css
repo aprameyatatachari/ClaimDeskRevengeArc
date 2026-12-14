@@ -1,0 +1,168 @@
+/*
+ * ClaimDesk design tokens, shared by the customer and ops apps.
+ *
+ * World: printed campaign poster (after fineacts.co). White paper, ink-black type and
+ * rules, square corners. Two highlighters carry meaning, never decoration:
+ *   marker (yellow) = something YOU need to do now
+ *   sky (blue)      = we are on it / selected
+ * Light only: customers file in daylight on a phone; ops work in bright offices.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --ink: #0b0b0b;
+  --paper: #ffffff;
+  --paper-2: #f3f3ee;
+  --paper-3: #e7e7df;
+  --graphite: #4d4d47;
+  --rule: #0b0b0b;
+  --hairline: #d6d6cd;
+  --marker: #ffff50;
+  --marker-deep: #f2e600;
+  --sky: #b8e4ff;
+  --sky-deep: #6fc3f7;
+  --sky-ink: #063a5c;
+  --mint: #c9f2d6;
+  --mint-ink: #0b5a2f;
+  --alarm: #b42318;
+  --alarm-soft: #fde4e1;
+
+  --radius: 0rem;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: var(--graphite);
+  --accent: var(--marker);
+  --accent-foreground: var(--ink);
+  --destructive: var(--alarm);
+  --border: var(--hairline);
+  --input: var(--ink);
+  --ring: var(--ink);
+  --chart-1: var(--ink);
+  --chart-2: var(--sky-deep);
+  --chart-3: #d4c300;
+  --chart-4: #8a8a80;
+  --chart-5: var(--mint-ink);
+  --sidebar: var(--paper-2);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--paper);
+  --sidebar-accent: var(--sky);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--hairline);
+  --sidebar-ring: var(--ink);
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-graphite: var(--graphite);
+  --color-rule: var(--rule);
+  --color-hairline: var(--hairline);
+  --color-marker: var(--marker);
+  --color-marker-deep: var(--marker-deep);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-sky-ink: var(--sky-ink);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-alarm: var(--alarm);
+  --color-alarm-soft: var(--alarm-soft);
+
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+
+  --text-display: 3.5rem;
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.035em;
+  --text-headline: 2.25rem;
+  --text-headline--line-height: 1;
+  --text-headline--letter-spacing: -0.03em;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings:
+      'ss01',
+      'tnum' 0;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--ink);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A highlighter stroke behind inline text: the customer's next step. */
+@utility marker-text {
+  background: linear-gradient(
+    transparent 12%,
+    var(--marker) 12%,
+    var(--marker) 88%,
+    transparent 88%
+  );
+  box-decoration-break: clone;
+  padding-inline: 0.15em;
+}

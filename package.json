@@ -1,0 +1,27 @@
+{
+  "name": "claimdesk",
+  "private": true,
+  "description": "ClaimDesk: motor claims for customers and ops. Customer app, ops app and shared frontend code.",
+  "workspaces": [
+    "shared",
+    "customer"
+  ],
+  "scripts": {
+    "setup": "npm install && uv --directory backend sync",
+    "dev": "concurrently -k -n api,customer -c yellow,cyan \"npm:dev:api\" \"npm:dev:customer\"",
+    "dev:api": "uv --directory backend run uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "dev:customer": "npm --workspace customer run dev",
+    "start": "npm run setup && npm run dev",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write \"{customer,shared}/src/**/*.{ts,tsx,css}\"",
+    "format:check": "prettier --check \"{customer,shared}/src/**/*.{ts,tsx,css}\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}
