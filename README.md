@@ -1,0 +1,231 @@
+# ClaimDesk: motor claims that show the money before you file
+
+ClaimDesk handles own-damage motor insurance claims from both sides. Customers file a claim in five short steps and see their payout worked out line by line before they send it. Ops staff get a queue that shows which claims need a person, each claim's rule trace, and an analytics page for SLA health and automation.
+
+All policies, garages and claims are synthetic demo data.
+
+## Run it (3 commands or fewer)
+
+You need Node.js 20.19+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/aprameyatatachari/ClaimDeskRevengeArc.git
+cd ClaimDeskRevengeArc
+npm start
+```
+
+`npm start` installs the frontend workspace and the Python environment, then runs all three services. The database is created and seeded on first start. Backend settings are documented in [`backend/.env.example`](backend/.env.example); the defaults work as they are.
+
+| Part | URL | Code |
+| --- | --- | --- |
+| Customer app | http://localhost:3000 | [`customer/`](customer) |
+| Ops app | http://localhost:3001 | [`ops/`](ops) |
+| Backend API | http://localhost:8000 (OpenAPI at `/docs`) | [`backend/`](backend) |
+
+To sign in to the customer app, tap one of the demo policies on the sign-in screen, for example `MP-1006` / `KA-03-LM-4321`.
+
+Other commands, run from the repo root: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format`. Backend: `uv --directory backend run pytest`, `uv --directory backend run ruff check .`, `uv --directory backend run mypy`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    C["Customer app<br/>React + Vite :3000"]
+    O["Ops app<br/>React + Vite :3001"]
+  end
+  subgraph API["Backend :8000 (FastAPI)"]
+    R["Routes<br/>contract · customer · ops · admin"]
+    E["Rules engine<br/>payout · flags · triage R1–R8 · SLA S1–S3<br/>(pure functions)"]
+    J["SLA job<br/>every 15 min + on demand"]
+    DB[("SQLite<br/>claims · events · outbox · photos")]
+  end
+  C -- "/api via Vite proxy<br/>signed session cookie" --> R
+  O -- "/api via Vite proxy" --> R
+  R --> E
+  J --> E
+  R --> DB
+  J --> DB
+  S["shared/<br/>tokens · formatting · API types"] -.-> C
+  S -.-> O
+```
+
+- **Three services.** The customer app, the ops app and one backend. Both apps need the same claims, so they share one API and one database. The backend is split by feature (`engine`, `claims`, `sla`, `analytics`, `admin`, `photos`, `customer_session`) rather than into separate network services, because splitting one small database across services would add network hops without isolating anything.
+- **The rules engine is pure.** It never touches the database or the clock, so every rule in `docs/RULES.md` is unit-tested directly. Routes load data, call the engine, and save the result.
+- **Each app proxies `/api`** to the backend, so the customer session cookie stays first-party and no CORS setup is needed in development.
+- **Rule questions the brief left open** were settled in [`handbook/rules-clarifications.md`](handbook/rules-clarifications.md), with one decision per gap (D1.1 to D6.5).
+
+## API documentation
+
+Base URL: `http://localhost:8000`. All bodies are JSON unless noted. Times are IST without a timezone suffix (`2026-12-01T20:00:00`). Errors come back as `{"detail": "<message>"}` with status 401, 403, 404, 409 or 422; validation errors use FastAPI's list form.
+
+### Contract (judging) endpoints
+
+#### `POST /api/claims`
+- **What it does:** files one claim and runs triage on it.
+- **Request body:** a claim shaped like an entry in `practice_claims.json`: `claim_id` (optional; generated as `CL-NNNN` if missing, 409 if it already exists), `policy_no`, `reg_no` (optional, checked if sent), `claim_type` (`accident` | `theft` | `flood` | `glass`), `incident_date`, `reported_at` (optional, defaults to now), `garage_id` (optional for theft only), `description`, `declarations {driver_had_valid_licence, alcohol_involved, commercial_use, cause}`, `documents_submitted[]`, `estimate[] {item, part_type, amount_inr}`.
+- **Response (201):** `claim_id, status, flags, estimated_payable_inr, missing_documents, notifications, matched_rule, reason`.
+- **Example:** posting practice claim `PC-1` (MP-1006, plastic bumper ₹7,000, paint ₹3,000, labour ₹2,000, all documents) returns
+  ```json
+  {"claim_id":"PC-1","status":"FAST_TRACK_APPROVED","flags":[],"estimated_payable_inr":6750,
+   "missing_documents":[],"notifications":["ACK","APPROVED"],"matched_rule":"R7",
+   "reason":"R7: Payout ₹6,750 <= ₹25,000, network garage: fast track."}
+  ```
+
+#### `POST /api/admin/reset`
+- **What it does:** deletes everything and reloads the seed claims. Demo mode only (403 otherwise).
+- **Request body:** none.
+- **Response:** `{"ok": true, "claims": 13}`.
+- **Example:** `curl -X POST localhost:8000/api/admin/reset`
+
+#### `POST /api/admin/run-sla`
+- **What it does:** runs reminders (S1), auto-close (S2) and breach alerts (S3) once, as of `now`. Demo mode only.
+- **Request body:** `{"now": "2026-12-12T18:00:00"}`, or `{}` for the current time.
+- **Response:** `{"now": "...", "actions": [{"claim_id", "action", "reason"}]}`, sorted by claim.
+- **Example:** after a reset, `now = 2026-12-12T18:00:00` returns `CL-0111 REMINDER_SENT`, `CL-0113 AUTO_CLOSED` and `CL-0115 SLA_BREACH`.
+
+### Reference data
+
+#### `GET /api/health`
+- **What it does:** liveness check. **Response:** `{"status": "ok"}`.
+
+#### `GET /api/garages`
+- **What it does:** every garage. **Response:** `[{"garage_id": "G-01", "name": "Silk Board Motors", "city": "Bengaluru", "network": true}, ...]`.
+
+#### `GET /api/meta`
+- **What it does:** the vocabulary forms and filters need.
+- **Response:** `{"claim_types": [...], "required_documents": {"accident": ["RC","DRIVING_LICENCE","REPAIR_ESTIMATE","PHOTOS"], ...}, "document_names": {...}, "part_types": [...], "statuses": [...]}`.
+
+### Customer endpoints
+
+These need the `claimdesk_session` cookie from `POST /api/customer/session`, which is signed and lasts two hours. Without it they return 401. A customer can only see claims on their own policy; other claim IDs return 404.
+
+#### `POST /api/customer/session`
+- **What it does:** signs in with the policy number and registration number. Spaces, dashes and letter case in the registration don't matter.
+- **Request body:** `{"policy_no": "MP-1006", "reg_no": "KA-03-LM-4321"}`.
+- **Response:** `{"policy": {policy_no, holder_first_name, city, vehicle, idv_inr, start_date, end_date, zero_dep_addon, ncb_percent, base_od_premium_inr}, "ncb_at_stake_inr": 4000}` and sets the cookie. 401 if the numbers don't match.
+
+#### `GET /api/customer/session`
+- **What it does:** returns the signed-in policy, in the same shape as sign-in. 401 if nobody is signed in.
+
+#### `DELETE /api/customer/session`
+- **What it does:** signs out. **Response:** 204.
+
+#### `GET /api/customer/claims`
+- **What it does:** lists the policy's claims, newest first.
+- **Response:** `[{claim_id, claim_type, incident_date, reported_at, status, status_label, estimated_payable_inr, approved_amount_inr, garage, next_action {owner, title, detail, due_at}, ...}]`. `status` is a customer status (`needs_documents`, `under_review`, `decision_needed`, `approved`, `settled`, `rejected`, `closed`, `withdrawn`). Internal states such as `REJECT_RECOMMENDED` show as `under_review`, and the amounts are null while a claim is under review.
+
+#### `POST /api/customer/estimate-preview`
+- **What it does:** prices an estimate while the customer types. Nothing is saved.
+- **Request body:** `{"claim_type": "accident", "incident_date": "2026-12-12", "estimate": [{"item": "Front bumper", "part_type": "metal", "amount_inr": 12000}]}`.
+- **Response:** `{"payout": {method, car_age_months, zero_dep_applied, lines[], gross_estimate_inr, after_depreciation_inr, deductible_inr, idv_inr, capped_at_idv, payout_inr}, "ncb_at_stake_inr": 4000, "ncb_advisory": false, "policy_active": true}`.
+
+#### `POST /api/customer/claims`
+- **What it does:** files a claim and its photos in one request, so nothing is half-saved. **Multipart form.**
+- **Request body:** field `claim` holds the claim as a JSON string, in the same shape as `POST /api/claims` but without `claim_id`, `policy_no` or `reported_at`. Zero or more `files` fields carry JPEG, PNG or WebP photos (at most 10, 5 MB each). `PHOTOS` counts as submitted only when a photo is actually uploaded.
+- **Response (201):** the claim detail (see below).
+- **Example:** `curl -b cookies.txt -F 'claim={"claim_type":"glass",...}' -F files=@crack.jpg localhost:8000/api/customer/claims`
+
+#### `GET /api/customer/claims/{claim_id}`
+- **What it does:** returns one claim with everything the customer may see.
+- **Response:** the summary fields plus `documents {required, submitted, missing}`, `estimate[]`, `payout` (null while under review), `photos[] {photo_id, filename, url, ...}`, `timeline[] {at, event_type, message}`, `messages[] {at, template, message}`, `can_upload`, `can_withdraw`, `needs_ncb_decision`.
+
+#### `POST /api/customer/claims/{claim_id}/photos`
+- **What it does:** adds photos to an open claim. **Multipart** `files`. **Response:** the claim detail. When this completes the documents, the claim is triaged again (D4.2).
+
+#### `POST /api/customer/claims/{claim_id}/documents`
+- **What it does:** marks paper documents as sent. **Request body:** `{"documents": ["REPAIR_ESTIMATE"]}`. **Response:** the claim detail.
+
+#### `POST /api/customer/claims/{claim_id}/ncb-decision`
+- **What it does:** answers the NCB advisory. `proceed` re-runs triage without R6, and `withdraw` closes the claim as `WITHDRAWN`. **Request body:** `{"choice": "proceed" | "withdraw"}`. **Response:** the claim detail. 409 if the claim isn't waiting on that choice.
+
+#### `POST /api/customer/claims/{claim_id}/withdraw`
+- **What it does:** withdraws an open claim. **Response:** the claim detail. 409 if the claim is already closed.
+
+#### `GET /api/customer/claims/{claim_id}/photos/{photo_id}`
+- **What it does:** returns the photo bytes with their content type.
+
+### Ops endpoints
+
+The ops app is an internal tool with no sign-in in this demo; see *What isn't done*.
+
+#### `GET /api/ops/claims`
+- **What it does:** the work queue.
+- **Query:** `view` = `all` (default) | `needs_action` | `sla_risk` | `docs_pending` | `senior_review` | `decision_needed` | `closed` | `all`. Optional filters: `q` (claim, policy, name or registration), `status`, `claim_type`, `flag`, `network` (`true`/`false`). Sort with `sort` = `reported_at` | `status_updated_at` | `estimated_payable_inr` | `incident_date` and `order` = `asc` | `desc`.
+- **Response:** `{"claims": [{claim_id, status, flags, missing_documents, holder_first_name, city, make_model, reg_no, garage, next_action_owner, matched_rule, reason, sla {state, hours_in_status, deadline}, ...}], "counts": {"needs_action": 2, ...}, "total": 2, "generated_at": "..."}`.
+- **Example:** `curl 'localhost:8000/api/ops/claims?view=sla_risk&sort=status_updated_at'`
+
+#### `GET /api/ops/claims/{claim_id}`
+- **What it does:** returns the full claim for review.
+- **Response:** the queue row plus `policy`, `declarations`, `documents`, `estimate`, `decision {status, flags, matched_rule, reason, payout, rule_trace[]}`, `photos`, `history[] {at, actor, event_type, from_status, to_status, public_message, internal_note}`, `notifications[]`, `reminders_sent`, `idv_used_this_year_inr`, `allowed_transitions[]`, `customer_view`.
+
+#### `PATCH /api/ops/claims/{claim_id}`
+- **What it does:** changes status, approves an amount, asks for documents, messages the customer or adds a note. Any mix of these is allowed.
+- **Request body:** `{"status"?, "approved_amount_inr"?, "requested_documents"?, "public_message"?, "internal_note"?}`.
+- **Rules:**
+  - Only the moves in `allowed_transitions` are accepted (409 otherwise).
+  - `DOCS_PENDING` needs `requested_documents`.
+  - `REJECTED` needs a `public_message` as the reason.
+  - `APPROVED` needs an amount from ₹1 up to the IDV, and an `internal_note` if the amount is above the estimate.
+- **Response:** the updated full claim.
+- **Example:** `{"status": "APPROVED", "approved_amount_inr": 21600, "public_message": "Approved after the survey."}`
+
+#### `GET /api/ops/claims/{claim_id}/photos/{photo_id}`
+- **What it does:** returns the photo bytes, for ops.
+
+#### `GET /api/ops/notifications?limit=100`
+- **What it does:** returns the global outbox, newest first (`limit` 1–500). **Response:** `[{notification_id, claim_id, at, recipient: "customer" | "ops_lead", template, message}]`.
+
+#### `GET /api/ops/analytics`
+- **What it does:** returns the ops lead's numbers. **Response:**
+  - `load`: totals, open claims, intake today and in the last 7 days, and counts by status and type.
+  - `automation`: straight-through and fast-track rates, and the average fast-track payout.
+  - `sla`: claims in review, current breaches with their IDs, alerts sent, and aging buckets.
+  - `cycle_time`: average and median days to the first decision.
+  - `money`: open exposure, approved, settled.
+  - `rules`, `flags`: counts per rule and per flag.
+  - `garages`: claims per garage and the network share.
+  - `intake`: claims per day for the last 30 days.
+  - `ncb_advisory`, `document_chase`: how those two flows are going.
+
+## Level 3 option chosen: neither (cut on purpose)
+
+I cut Level 3 to put the time into a complete Level 1 and 2: the customer app, the ops desk, the analytics page and tested rules. The reasoning is in [`DECISION_LOG.md`](DECISION_LOG.md).
+
+## Features
+
+The researched customer and ops feature list, with what is built and what is left for later, is in [`handbook/features.md`](handbook/features.md). The main ones:
+
+- **Customer:**
+  - sign in with policy and registration numbers
+  - an accident checklist
+  - a guided five-step claim form with a live payout receipt and a draft saved on the device
+  - a city-first garage picker with cashless badges
+  - photo upload with previews
+  - a claim page that says whose turn it is and by when
+  - adding missing documents later
+  - the NCB advisor's choice between claiming and keeping the bonus
+  - timeline and messages, withdraw, and plain-language tips for IDV, NCB, deductible and depreciation
+- **Ops:**
+  - saved views with counts, filters and search
+  - `/`, `j`, `k` and Enter shortcuts
+  - SLA badges
+  - the engine decision with the full rule trace
+  - payout maths with NCB, zero-dep and IDV-used context
+  - guarded status changes, public messages versus internal notes, and per-claim and global outboxes
+  - Run SLA and Reset demo buttons
+- **Analytics:** load, SLA aging and breaches, automation rates, cycle time, money, rules, flags, garages, intake, the NCB advisor and the document chase.
+
+## What's done, what isn't
+
+- [x] Level 1: filing, triage rules R1–R8, payout, SLA S1–S3, the customer and ops apps
+- [x] Level 2: `python docs/check_practice.py http://localhost:8000` gives **7/7**
+- [ ] Level 3: cut on purpose (see above)
+- [x] Tests:
+  - backend: 132 pytest tests (engine, API, SLA)
+  - frontend: 45 Vitest + Testing Library tests across `shared`, `customer` and `ops`
+- [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
+- [ ] **Ops sign-in.** The ops app has no authentication. Before real use it needs SSO and roles (reviewer, senior reviewer, lead).
+- [ ] **Real messaging.** Messages go to an outbox table; nothing is sent by SMS, email or WhatsApp.
+- [ ] **`@shadcn/lint` rules.** The plugin is registered but no rules are enabled yet. Choosing what the design system allows is still open.
+- [ ] **Later customer features** are listed in `handbook/features.md` (for example OTP sign-in, payment tracking, Hindi).
