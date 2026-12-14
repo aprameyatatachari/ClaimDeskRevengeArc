@@ -21,3 +21,6 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 })
+
+// jsdom doesn't lay out pages, so it has no scrollIntoView; the chat scrolls new lines into view.
+Element.prototype.scrollIntoView = () => {}
