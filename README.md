@@ -16,7 +16,7 @@ npm start
 
 `npm start` installs the frontend workspace and the Python environment, then runs all three services.
 
-On Windows you can instead double-click **`start.bat`** (or run `.\start.bat` from the repo folder). It does the same thing in one window. It also checks that Node.js and uv are installed, prints the three addresses and opens both apps in your browser once they are up. Press Ctrl+C in that window to stop everything. Set `CLAIMDESK_NO_BROWSER=1` to skip opening the browser. The database is created and seeded on first start. Backend settings are documented in [`backend/.env.example`](backend/.env.example); the defaults work as they are.
+On Windows you can instead double-click **`start.bat`** (or run `.\start.bat` from the repo folder). It does the same thing in one window. It also checks that Node.js and uv are installed, prints the three addresses and opens both apps in your browser once they are up. Press Ctrl+C in that window to stop everything. Set `CLAIMDESK_NO_BROWSER=1` to skip opening the browser. To stop every ClaimDesk service, including ones left running from an older start or another window, double-click **`stop.bat`**; `stop.bat /list` only shows what it would stop. The database is created and seeded on first start. Backend settings are documented in [`backend/.env.example`](backend/.env.example); the defaults work as they are.
 
 To turn on the AI agents (the ops reviewer copilot and the customer filing assistant), put a Gemini API key from Google AI Studio in `backend/.env`:
 
