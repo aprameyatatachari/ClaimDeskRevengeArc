@@ -13,6 +13,10 @@ TRUE_VALUES = {"1", "true", "yes", "on"}
 DEFAULT_SLA_INTERVAL_SECONDS = 15 * 60
 DEFAULT_MAX_PHOTO_BYTES = 5 * 1024 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 2 * 60 * 60
+# Gemini's OpenAI-compatible endpoint. Any OpenAI-compatible gateway works the same way.
+DEFAULT_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_LLM_MODEL = "gemini-3.8-flash"
+DEFAULT_LLM_TIMEOUT_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,10 @@ class Settings:
         sla_interval_seconds: how often the scheduled SLA job runs; 0 disables it.
         max_photo_bytes: per-file upload limit.
         cors_origins: browser origins allowed to call the API directly.
+        llm_api_key: key for the AI agents; None turns both agents off.
+        llm_base_url: an OpenAI-compatible chat completions base URL.
+        llm_model: the model name sent to that endpoint.
+        llm_timeout_seconds: how long one model call may take.
     """
 
     database_path: Path
@@ -38,6 +46,10 @@ class Settings:
     sla_interval_seconds: int
     max_photo_bytes: int
     cors_origins: tuple[str, ...]
+    llm_api_key: str | None = None
+    llm_base_url: str = DEFAULT_LLM_BASE_URL
+    llm_model: str = DEFAULT_LLM_MODEL
+    llm_timeout_seconds: int = DEFAULT_LLM_TIMEOUT_SECONDS
 
 
 def _read_bool(name: str, default: bool) -> bool:
@@ -55,8 +67,28 @@ def _read_int(name: str, default: int) -> int:
         raise ValueError(f"{name} must be a whole number, got {raw!r}") from error
 
 
+def load_env_file(path: Path) -> None:
+    """Read ``KEY=VALUE`` lines from ``path`` into the environment if the file exists.
+
+    Variables already set in the environment win, so a shell export overrides the file.
+    Blank lines and lines starting with ``#`` are skipped.
+    """
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        name, value = stripped.split("=", 1)
+        os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+
+
 def load_settings() -> Settings:
-    """Build settings from the environment, with safe local defaults."""
+    """Build settings from the environment, with safe local defaults.
+
+    ``backend/.env`` is read first, so secrets such as the LLM key can live there.
+    """
+    load_env_file(BACKEND_ROOT / ".env")
     origins = os.environ.get(
         "CLAIMDESK_CORS_ORIGINS", "http://localhost:3000,http://localhost:3001"
     )
@@ -74,6 +106,10 @@ def load_settings() -> Settings:
         ),
         max_photo_bytes=_read_int("CLAIMDESK_MAX_PHOTO_BYTES", DEFAULT_MAX_PHOTO_BYTES),
         cors_origins=tuple(origin.strip() for origin in origins.split(",") if origin.strip()),
+        llm_api_key=os.environ.get("CLAIMDESK_LLM_API_KEY") or os.environ.get("GEMINI_API_KEY"),
+        llm_base_url=os.environ.get("CLAIMDESK_LLM_BASE_URL") or DEFAULT_LLM_BASE_URL,
+        llm_model=os.environ.get("CLAIMDESK_LLM_MODEL") or DEFAULT_LLM_MODEL,
+        llm_timeout_seconds=_read_int("CLAIMDESK_LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS),
     )
 
 
