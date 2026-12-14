@@ -45,3 +45,19 @@ Frontend and UI rules for AI coding agents. Read this for any UI work (component
 - Test components with Testing Library, querying by role/label as a user would, not by class or test ID where avoidable.
 - Keep Playwright tests to a minimum: only the few most critical user flows. Prefer component tests; don't add Playwright tests for every UI change.
 - Include screenshots or a short recording of UI changes in the PR.
+
+## ClaimDesk visual system
+
+Recorded from the built customer and ops apps. Tokens live in `shared/src/theme.css`; both apps import it, so change a value there and nowhere else.
+
+- **World:** a printed campaign sheet after fineacts.co, made calm enough for insurance. White paper, ink-black type, 2px ink rules, square corners (`--radius: 0`). Light only: the apps are used in daylight on phones and in bright offices.
+- **Type:** Figtree Variable for everything. Headlines at weight 900 with tight tracking (`text-display` 3.5rem, `text-headline` 2.25rem); body at 16px on phones; `tabular` for every amount.
+- **Colour carries meaning, never decoration:**
+  - `marker` yellow: someone must act now. For customers it is "your turn"; for ops it is a status that needs a person.
+  - `sky` blue: we are on it, waiting on someone else, or the selected row.
+  - `mint` with `mint-ink`: settled or received.
+  - `alarm` red: SLA breaches, rejections and errors only.
+- **Components:** shadcn/ui (Lyra style) restyled to the tokens. Panels are 2px ink boxes with a `paper-2` title bar in ops. The payout is shown as a receipt: lines, deductions and one inverted ink total.
+- **Status names:** ops shows the exact rules status names (`MANUAL_REVIEW`). Customers see plain labels from the API and never see internal review states.
+- **Motion:** one authored moment: the payout total counts up when it changes, through GSAP `matchMedia` so reduced-motion users see the final value at once. Ops has no decorative motion; transitions are 150ms colour changes.
+- **Charts:** one series per chart, in ink, with values written beside bars. Red appears only on SLA-risk buckets.
