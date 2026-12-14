@@ -19,6 +19,19 @@ describe('PostingAnimation', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1), { timeout: 3000 })
   })
 
+  it('plays the scene it was given', () => {
+    const { container } = render(<PostingAnimation claim={claim} onDone={() => {}} scene="tube" />)
+
+    expect(container.querySelector('[data-scene="tube"]')).not.toBeNull()
+  })
+
+  it('remembers the scene so the next filing shows a different one', () => {
+    window.sessionStorage.clear()
+    render(<PostingAnimation claim={claim} onDone={() => {}} scene="plane" />)
+
+    expect(window.sessionStorage.getItem('claimdesk.lastPostingScene')).toBe('plane')
+  })
+
   it('lets the customer skip straight to the claim, only once', async () => {
     const onDone = vi.fn()
     render(<PostingAnimation claim={claim} onDone={onDone} />)
