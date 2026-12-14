@@ -19,6 +19,7 @@ import { useEstimatePreview } from '../use-estimate-preview'
 import { DocumentsStep } from './DocumentsStep'
 import { EstimateStep } from './EstimateStep'
 import { GarageStep } from './GarageStep'
+import { NcbWarningDialog } from './NcbWarningDialog'
 import { ReviewStep } from './ReviewStep'
 import { WhatHappenedStep } from './WhatHappenedStep'
 
@@ -37,6 +38,7 @@ export function FileClaimPage({ session }: Props) {
   const [photos, setPhotos] = useState<File[]>([])
   const [showProblems, setShowProblems] = useState(false)
   const [posted, setPosted] = useState<ClaimDetail | null>(null)
+  const [isNcbWarningOpen, setIsNcbWarningOpen] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -48,7 +50,7 @@ export function FileClaimPage({ session }: Props) {
   const required = draft.claimType ? (meta.data?.required_documents[draft.claimType] ?? []) : []
 
   const submit = useMutation({
-    mutationFn: () => fileClaim(draft, photos),
+    mutationFn: (ncbAcknowledged: boolean) => fileClaim(draft, photos, { ncbAcknowledged }),
     onSuccess: (claim) => {
       discard()
       void queryClient.invalidateQueries({ queryKey: claimKeys.all })
@@ -76,12 +78,26 @@ export function FileClaimPage({ session }: Props) {
   }
 
   const payout = preview.data?.payout
+  const send = () => {
+    // Claiming would cost more in lost bonus than it pays: let the customer decide first.
+    if (preview.data?.ncb_advisory) return setIsNcbWarningOpen(true)
+    submit.mutate(false)
+  }
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-32 md:pb-16">
       {posted ? (
         <PostingAnimation
           claim={posted}
           onDone={() => navigate(`/claims/${posted.claim_id}`, { state: { justFiled: true } })}
+        />
+      ) : null}
+      {payout && preview.data ? (
+        <NcbWarningDialog
+          open={isNcbWarningOpen}
+          payoutInr={payout.payout_inr}
+          ncbAtStakeInr={preview.data.ncb_at_stake_inr}
+          onSend={() => submit.mutate(true)}
+          onCancel={() => setIsNcbWarningOpen(false)}
         />
       ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -192,7 +208,7 @@ export function FileClaimPage({ session }: Props) {
               <Button
                 className="h-12 px-6 text-base font-bold"
                 disabled={submit.isPending}
-                onClick={() => submit.mutate()}
+                onClick={send}
               >
                 {submit.isPending ? (
                   <LoaderCircle aria-hidden="true" className="animate-spin" />

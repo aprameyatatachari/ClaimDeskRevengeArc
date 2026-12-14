@@ -30,6 +30,8 @@ from app.features.reference.repository import (
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 
 ENGINE = "engine"
+# Stored like the customer's answer to the advisory, so later re-triage keeps skipping R6.
+NCB_PROCEED = "proceed"
 DECIDED_STATUSES = frozenset(
     {ClaimStatus.FAST_TRACK_APPROVED, ClaimStatus.APPROVED, ClaimStatus.REJECTED}
 )
@@ -37,7 +39,11 @@ DECIDED_STATUSES = frozenset(
 
 @dataclass(frozen=True)
 class ClaimDraft:
-    """A validated claim ready to file. ``reported_at`` None means 'now'."""
+    """A validated claim ready to file. ``reported_at`` None means 'now'.
+
+    ``ncb_acknowledged`` means the customer saw the no-claim bonus warning before filing
+    and chose to claim anyway, so R6 is skipped and the choice is stored as 'proceed'.
+    """
 
     claim_id: str | None
     policy_no: str
@@ -50,6 +56,7 @@ class ClaimDraft:
     declarations: Declarations
     documents: frozenset[str]
     estimate: tuple[EstimateLine, ...]
+    ncb_acknowledged: bool = False
 
 
 @dataclass(frozen=True)
@@ -172,6 +179,7 @@ def _new_claim_row(
         "source": actor,
         "created_at": now,
         "first_decided_at": now if assessment.status in DECIDED_STATUSES else None,
+        "ncb_choice": NCB_PROCEED if draft.ncb_acknowledged else None,
         **_assessment_values(assessment, now),
     }
 
@@ -210,7 +218,10 @@ def file_claim(
         documents_submitted=frozenset(documents),
         estimate=draft.estimate,
     )
-    assessment = assess_claim(claim, policy.terms, garage.to_engine() if garage else None, prior)
+    options = TriageOptions(skip_ncb_advisory=draft.ncb_acknowledged)
+    assessment = assess_claim(
+        claim, policy.terms, garage.to_engine() if garage else None, prior, options
+    )
 
     repository.insert_claim(
         connection,

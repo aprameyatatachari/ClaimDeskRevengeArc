@@ -158,7 +158,7 @@ async def file_my_claim(
         detail = error.errors() if isinstance(error, ValidationError) else [{"msg": str(error)}]
         raise RequestValidationError(detail) from error
     photos = await _read_photos(files or [], settings.max_photo_bytes)
-    draft = build_draft(body, policy_no=policy_no)
+    draft = build_draft(body, policy_no=policy_no, ncb_acknowledged=body.ncb_acknowledged)
 
     def save() -> dict[str, Any]:
         with transaction(connection):

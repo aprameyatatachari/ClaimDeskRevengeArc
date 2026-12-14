@@ -140,6 +140,33 @@ def test_ncb_advisory_then_proceed_fast_tracks(client: TestClient) -> None:
     assert decided.json()["estimated_payable_inr"] == 3300
 
 
+def test_acknowledging_the_ncb_warning_when_filing_skips_the_advisory(
+    client: TestClient,
+) -> None:
+    sign_in(client, "MP-1011", "GJ-01-WX-7788")
+    body = customer_claim(
+        claim_type="glass",
+        incident_date=YESTERDAY,
+        garage_id="G-10",
+        documents_submitted=["RC", "REPAIR_ESTIMATE"],
+        estimate=[
+            {"item": "Windshield", "part_type": "glass", "amount_inr": 3500},
+            {"item": "Labour", "part_type": "labour", "amount_inr": 800},
+        ],
+        ncb_acknowledged=True,
+    )
+
+    claim = client.post(
+        "/api/customer/claims",
+        data={"claim": json.dumps(body)},
+        files=[("files", ("w.png", png_bytes(), "image/png"))],
+    ).json()
+
+    assert claim["status"] == "approved"
+    assert claim["needs_ncb_decision"] is False
+    assert claim["estimated_payable_inr"] == 3300
+
+
 def test_ncb_withdraw_keeps_the_bonus(client: TestClient) -> None:
     sign_in(client, "MP-1011", "GJ-01-WX-7788")
     body = customer_claim(

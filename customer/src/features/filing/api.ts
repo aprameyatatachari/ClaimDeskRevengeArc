@@ -35,10 +35,20 @@ export function previewEstimate(body: {
   return apiFetch('/api/customer/estimate-preview', { method: 'POST', body: JSON.stringify(body) })
 }
 
-/** File the claim and its photos in one request, so nothing is half-saved. */
-export function fileClaim(draft: ClaimDraft, photos: File[]): Promise<ClaimDetail> {
+/**
+ * File the claim and its photos in one request, so nothing is half-saved.
+ * `ncbAcknowledged` says the customer already chose to claim despite losing the no-claim bonus.
+ */
+export function fileClaim(
+  draft: ClaimDraft,
+  photos: File[],
+  { ncbAcknowledged }: { ncbAcknowledged: boolean },
+): Promise<ClaimDetail> {
   const form = new FormData()
-  form.append('claim', JSON.stringify(toClaimPayload(draft)))
+  form.append(
+    'claim',
+    JSON.stringify({ ...toClaimPayload(draft), ncb_acknowledged: ncbAcknowledged }),
+  )
   photos.forEach((photo) => form.append('files', photo))
   return apiFetch('/api/customer/claims', { method: 'POST', body: form })
 }

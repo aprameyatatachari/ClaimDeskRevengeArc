@@ -149,7 +149,14 @@ class ContractClaimOut(BaseModel):
 
 
 class CustomerClaimIn(ClaimDetailsIn):
-    """A claim filed from the customer app. The policy comes from the session."""
+    """A claim filed from the customer app. The policy comes from the session.
+
+    ``ncb_acknowledged`` is True when the app warned that the payout is less than the
+    no-claim bonus at stake and the customer chose to send anyway, so triage must not
+    ask the same question again after filing.
+    """
+
+    ncb_acknowledged: bool = False
 
     @field_validator("documents_submitted")
     @classmethod

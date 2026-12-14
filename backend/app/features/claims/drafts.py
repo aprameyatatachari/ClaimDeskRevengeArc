@@ -15,8 +15,12 @@ def build_draft(
     reg_no: str | None = None,
     claim_id: str | None = None,
     reported_at: datetime | None = None,
+    ncb_acknowledged: bool = False,
 ) -> ClaimDraft:
-    """A draft from any filing body. ``reported_at`` None means 'when it is filed'."""
+    """A draft from any filing body. ``reported_at`` None means 'when it is filed'.
+
+    ``ncb_acknowledged`` means the customer already accepted losing the no-claim bonus.
+    """
     return ClaimDraft(
         claim_id=claim_id,
         policy_no=policy_no,
@@ -29,6 +33,7 @@ def build_draft(
         declarations=body.declarations.to_engine(),
         documents=frozenset(body.documents_submitted),
         estimate=tuple(line.to_engine() for line in body.estimate),
+        ncb_acknowledged=ncb_acknowledged,
     )
 
 
