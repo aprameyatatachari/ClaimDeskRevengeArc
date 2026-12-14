@@ -124,7 +124,7 @@ These need the `claimdesk_session` cookie from `POST /api/customer/session`, whi
 
 #### `POST /api/customer/claims`
 - **What it does:** files a claim and its photos in one request, so nothing is half-saved. **Multipart form.**
-- **Request body:** field `claim` holds the claim as a JSON string, in the same shape as `POST /api/claims` but without `claim_id`, `policy_no` or `reported_at`. Zero or more `files` fields carry JPEG, PNG or WebP photos (at most 10, 5 MB each). `PHOTOS` counts as submitted only when a photo is actually uploaded.
+- **Request body:** field `claim` holds the claim as a JSON string, in the same shape as `POST /api/claims` but without `claim_id`, `policy_no` or `reported_at`. Zero or more `files` fields carry JPEG, PNG or WebP photos (at most 10, 5 MB each). `PHOTOS` counts as submitted only when a photo is actually uploaded. Optional `ncb_acknowledged` (default `false`): `true` means the customer was warned before sending that the payout is less than the NCB at stake and chose to claim anyway, so triage skips the NCB advisory.
 - **Response (201):** the claim detail (see below).
 - **Example:** `curl -b cookies.txt -F 'claim={"claim_type":"glass",...}' -F files=@crack.jpg localhost:8000/api/customer/claims`
 
