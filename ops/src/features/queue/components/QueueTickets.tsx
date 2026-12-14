@@ -1,0 +1,80 @@
+import { CLAIM_TYPE_LABELS, formatDate, formatInr } from '@claimdesk/shared/format'
+import { Link } from 'react-router'
+
+import { SlaBadge } from '@/shared/components/SlaBadge'
+import { StatusTag } from '@/shared/components/StatusTag'
+
+import type { QueueRow } from '../types'
+
+const OWNER = { customer: 'Customer', ops: 'Ops', garage: 'Garage', none: '—' }
+
+type Props = {
+  rows: QueueRow[]
+  selectedIndex: number
+  onSelect: (index: number) => void
+  now?: Date
+}
+
+/** The queue as claim tickets on the desk: stub with the ID and clock, body with the case. */
+export function QueueTickets({ rows, selectedIndex, onSelect, now }: Props) {
+  return (
+    <ol aria-label="Claims" className="ticket-table space-y-3 p-3">
+      {rows.map((row, index) => {
+        const selected = index === selectedIndex
+        return (
+          <li
+            key={row.claim_id}
+            aria-current={selected ? 'true' : undefined}
+            onMouseEnter={() => onSelect(index)}
+            className="ticket grid grid-cols-[9.5rem_1fr] text-sm"
+          >
+            <div className="flex flex-col gap-1.5 p-3">
+              <Link
+                to={`/claims/${row.claim_id}`}
+                className="text-lg leading-none font-black tracking-tight after:absolute after:inset-0 focus-visible:outline-none"
+              >
+                {row.claim_id}
+              </Link>
+              <span className="text-graphite text-xs">{formatDate(row.reported_at)}</span>
+              <SlaBadge sla={row.sla} now={now} />
+            </div>
+            <div className="ticket-perforation grid gap-x-6 gap-y-2 p-3 pl-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
+              <div className="min-w-0">
+                <p className="font-bold">
+                  {row.holder_first_name} · {CLAIM_TYPE_LABELS[row.claim_type]}
+                </p>
+                <p className="text-graphite truncate text-xs">
+                  {row.make_model} · {row.reg_no} · {row.city}
+                </p>
+                {row.reason ? <p className="mt-1 line-clamp-1 text-xs">{row.reason}</p> : null}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <StatusTag status={row.status} />
+                {row.flags.length > 0 ? (
+                  <ul aria-label="Flags" className="flex flex-wrap gap-1">
+                    {row.flags.map((flag) => (
+                      <li key={flag} className="border-ink border px-1 text-xs font-semibold">
+                        {flag}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <p className="text-graphite text-xs">
+                  {row.garage
+                    ? `${row.garage.name} · ${row.garage.network ? 'network' : 'non-network'}`
+                    : 'No garage'}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="tabular text-xl font-black">
+                  {formatInr(row.approved_amount_inr ?? row.estimated_payable_inr)}
+                </p>
+                <p className="text-xs font-semibold">Waiting on {OWNER[row.next_action_owner]}</p>
+              </div>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

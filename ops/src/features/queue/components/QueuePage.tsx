@@ -13,7 +13,7 @@ import { VIEW_LABELS, VIEWS } from '../types'
 import { useQueueQuery } from '../use-queue-query'
 import { useQueueKeys } from '../use-queue-keys'
 import { QueueFilters } from './QueueFilters'
-import { QueueTable } from './QueueTable'
+import { QueueTickets } from './QueueTickets'
 
 const SEARCH_DELAY_MS = 250
 const REFRESH_MS = 30_000
@@ -120,7 +120,7 @@ export function QueuePage() {
             </p>
           </div>
         ) : (
-          <QueueTable rows={rows} selectedIndex={selected} onSelect={setSelected} now={now} />
+          <QueueTickets rows={rows} selectedIndex={selected} onSelect={setSelected} now={now} />
         )}
       </div>
     </div>

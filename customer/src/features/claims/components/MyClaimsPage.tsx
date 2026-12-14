@@ -13,24 +13,29 @@ import { claimKeys, fetchMyClaims } from '../api'
 import type { ClaimSummary } from '../types'
 import { StatusStamp } from './StatusStamp'
 
-function ClaimRow({ claim }: { claim: ClaimSummary }) {
+/** One claim as a paper ticket: a stub with the claim number, the body with where it stands. */
+function ClaimTicket({ claim }: { claim: ClaimSummary }) {
   const amount = claim.approved_amount_inr ?? claim.estimated_payable_inr
   const yourMove = claim.next_action.owner === 'customer'
   return (
-    <li>
-      <Link
-        to={`/claims/${claim.claim_id}`}
-        className="group hover:bg-paper-2 grid gap-x-4 gap-y-2 py-5 transition-colors duration-150 sm:grid-cols-[1fr_auto] sm:px-3"
-      >
+    <li className="ticket group grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]">
+      <div className="flex flex-col justify-between gap-2 p-3 sm:p-4">
+        <span className="text-graphite text-xs font-bold tracking-[0.06em] uppercase">Claim</span>
+        <span className="text-lg leading-none font-black tracking-tight sm:text-xl">
+          {claim.claim_id}
+        </span>
+        <span className="text-graphite text-xs">{formatDate(claim.incident_date)}</span>
+      </div>
+      <div className="ticket-perforation grid gap-x-4 gap-y-2 p-3 pl-5 sm:grid-cols-[1fr_auto] sm:p-4 sm:pl-6">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusStamp status={claim.status} label={claim.status_label} />
-            <span className="text-graphite text-sm">
-              {claim.claim_id} · {formatDate(claim.incident_date)}
-            </span>
-          </div>
+          <StatusStamp status={claim.status} label={claim.status_label} />
           <p className="mt-2 text-xl font-extrabold tracking-tight">
-            {CLAIM_TYPE_LABELS[claim.claim_type]}
+            <Link
+              to={`/claims/${claim.claim_id}`}
+              className="after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              {CLAIM_TYPE_LABELS[claim.claim_type]}
+            </Link>
           </p>
           <p className="mt-1 text-sm">
             {yourMove ? (
@@ -49,7 +54,7 @@ function ClaimRow({ claim }: { claim: ClaimSummary }) {
             className="size-5 transition-transform duration-150 group-hover:translate-x-1"
           />
         </div>
-      </Link>
+      </div>
     </li>
   )
 }
@@ -137,9 +142,9 @@ export function MyClaimsPage({ session }: { session: Session }) {
             </p>
           </div>
         ) : (
-          <ul className="divide-ink border-ink mt-4 divide-y-2 border-y-2">
+          <ul className="ticket-table mt-4 space-y-3 p-3 sm:p-4">
             {claims.data.map((claim) => (
-              <ClaimRow key={claim.claim_id} claim={claim} />
+              <ClaimTicket key={claim.claim_id} claim={claim} />
             ))}
           </ul>
         )}

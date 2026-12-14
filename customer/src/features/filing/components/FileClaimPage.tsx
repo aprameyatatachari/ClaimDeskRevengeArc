@@ -13,6 +13,8 @@ import { cn } from '@/shared/lib/utils'
 import { fetchGarages, fetchMeta, fileClaim } from '../api'
 import { STEP_TITLES, STEPS, stepProblems, type StepId } from '../draft'
 import { useDraft } from '../use-draft'
+import type { ClaimDetail } from '@/features/claims/types'
+import { PostingAnimation } from './PostingAnimation'
 import { useEstimatePreview } from '../use-estimate-preview'
 import { DocumentsStep } from './DocumentsStep'
 import { EstimateStep } from './EstimateStep'
@@ -34,6 +36,7 @@ export function FileClaimPage({ session }: Props) {
   const [step, setStep] = useState<StepId>('what')
   const [photos, setPhotos] = useState<File[]>([])
   const [showProblems, setShowProblems] = useState(false)
+  const [posted, setPosted] = useState<ClaimDetail | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -49,7 +52,8 @@ export function FileClaimPage({ session }: Props) {
     onSuccess: (claim) => {
       discard()
       void queryClient.invalidateQueries({ queryKey: claimKeys.all })
-      navigate(`/claims/${claim.claim_id}`, { state: { justFiled: true } })
+      // The letterbox animation plays first; it opens the claim when it finishes.
+      setPosted(claim)
     },
   })
 
@@ -73,6 +77,12 @@ export function FileClaimPage({ session }: Props) {
   const payout = preview.data?.payout
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-32 md:pb-16">
+      {posted ? (
+        <PostingAnimation
+          claim={posted}
+          onDone={() => navigate(`/claims/${posted.claim_id}`, { state: { justFiled: true } })}
+        />
+      ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-bold">
           Step {index + 1} of {STEPS.length}
