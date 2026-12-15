@@ -61,8 +61,10 @@ export function useSignOut() {
   return useMutation({
     mutationFn: endSession,
     onSuccess: () => {
-      queryClient.clear()
+      // Set the session first and keep its query: clear() would leave screens watching a
+      // query that is no longer in the cache, so the guard never hears the session ended.
       queryClient.setQueryData(SESSION_KEY, null)
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
     },
   })
 }

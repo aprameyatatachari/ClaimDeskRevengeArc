@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { PageMessage } from '@/shared/components/PageMessage'
-import { StaffSignInPage, useStaffSession } from '@/features/staff-session'
+import { StaffContext, StaffSignInPage, useStaffSession } from '@/features/staff-session'
 
 import { PageFallback } from './PageFallback'
 
@@ -20,5 +20,6 @@ export function WithStaff({ children }: { children: ReactNode }) {
         />
       </div>
     )
-  return session.data ? children : <StaffSignInPage />
+  if (!session.data) return <StaffSignInPage />
+  return <StaffContext value={session.data}>{children}</StaffContext>
 }
