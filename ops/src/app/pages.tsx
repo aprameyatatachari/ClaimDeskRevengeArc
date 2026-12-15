@@ -17,3 +17,9 @@ export const AnalyticsPage = lazy(() =>
 export const OutboxPage = lazy(() =>
   import('@/features/outbox/components/OutboxPage').then((m) => ({ default: m.OutboxPage })),
 )
+// The admin console is one chunk: only admins ever load it.
+const admin = () => import('@/features/admin')
+export const AdminPage = lazy(() => admin().then((m) => ({ default: m.AdminPage })))
+export const PoliciesPage = lazy(() => admin().then((m) => ({ default: m.PoliciesPage })))
+export const GaragesPage = lazy(() => admin().then((m) => ({ default: m.GaragesPage })))
+export const CustomersPage = lazy(() => admin().then((m) => ({ default: m.CustomersPage })))

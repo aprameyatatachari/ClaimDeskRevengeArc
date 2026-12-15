@@ -128,7 +128,7 @@ Base URL: `http://localhost:8000`. All bodies are JSON unless noted. Times are I
 
 #### `GET /api/garages`
 
-- **What it does:** every garage. **Response:** `[{"garage_id": "G-01", "name": "Silk Board Motors", "city": "Bengaluru", "network": true}, ...]`.
+- **What it does:** every garage that takes new claims. Garages an admin removed are left out. **Response:** `[{"garage_id": "G-01", "name": "Silk Board Motors", "city": "Bengaluru", "network": true}, ...]`.
 
 #### `GET /api/meta`
 
@@ -275,6 +275,39 @@ Every `/api/ops/*` endpoint needs a staff session (401 without one). Staff roles
   - `intake`: claims per day for the last 30 days.
   - `ncb_advisory`, `document_chase`: how those two flows are going.
 
+### Admin endpoints
+
+All need a staff session with the admin role: 401 without a session, 403 for ops and senior ops. Bodies are validated; a bad field returns 422.
+
+#### `GET /api/admin/policies` · `POST /api/admin/policies`
+
+- **What it does:** lists every policy with its claim count and the account holding it (`claims`, `account: {user_id, email} | null`), or issues a new one. The server assigns the next number in the `MP-1001` series.
+- **Request body (POST):** `{holder_first_name, city, make_model, reg_no, first_registration_date, idv_inr, start_date, end_date, zero_dep_addon, ncb_percent, base_od_premium_inr}`. `ncb_percent` must be on the ladder 0, 20, 25, 35, 45, 50; the policy must end after it starts; the car must be registered before it starts. **Response:** 201 with the policy row.
+
+#### `PUT /api/admin/policies/{policy_no}` · `DELETE /api/admin/policies/{policy_no}`
+
+- **What it does:** replaces a policy's terms (same body as POST), or deletes it. Claims already decided keep their decision. Delete returns 409 if the policy has claims, or if it is the only policy on a customer account.
+
+#### `GET /api/admin/garages` · `POST /api/admin/garages`
+
+- **What it does:** lists every garage, removed ones included, with `active` and a claim count; or adds one as the next `G-NN`. **Request body (POST):** `{name, city, network}`.
+
+#### `PUT /api/admin/garages/{garage_id}` · `DELETE /api/admin/garages/{garage_id}`
+
+- **What it does:** edits a garage (`{name, city, network, active}`; `active: true` brings a removed garage back), or removes it. A garage no claim has used is deleted; one with claims is switched off so old claims keep showing it. Filing a new claim with a removed garage returns 422. **Response (DELETE):** `{"garage_id": "G-01", "deleted": false}`.
+
+#### `GET /api/admin/customers` · `POST /api/admin/customers`
+
+- **What it does:** lists customer accounts (`{user_id, email, full_name, is_active, is_locked, created_at, policy_nos}`; never the password hash), or opens one. **Request body (POST):** `{full_name, email, password, policy_nos}`, with at least one policy. 409 if the email is taken or a policy is on another account.
+
+#### `PATCH /api/admin/customers/{user_id}` · `DELETE /api/admin/customers/{user_id}`
+
+- **What it does:** changes any of `{full_name, email, is_active, password}`, or deletes the account (its policies and claims stay). Setting `password` is the reset for a forgotten one; a reset or switching the account back on also clears a sign-in lock.
+
+#### `POST /api/admin/customers/{user_id}/policies` · `DELETE /api/admin/customers/{user_id}/policies/{policy_no}`
+
+- **What it does:** puts a policy on the account (`{policy_no}`; 409 if another account holds it) or takes one off (409 for the account's last policy). **Response:** the updated account.
+
 ### Agent endpoints
 
 Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed model call returns 502 and changes nothing.
@@ -340,6 +373,10 @@ The researched customer and ops feature list, with what is built and what is lef
   - guarded status changes, public messages versus internal notes, and per-claim and global outboxes
   - Run SLA and Reset demo buttons
   - a reviewer copilot that proposes a decision with clause references and a draft message, with every tool call visible
+- **Admin** (admins only, in the ops app under Admin):
+  - issue, edit and delete policies
+  - add, edit, remove and bring back garages
+  - open customer accounts, edit them, switch them off, reset passwords, and move policies between accounts
 - **Analytics:** load, SLA aging and breaches, automation rates, cycle time, money, rules, flags, garages, intake, the NCB advisor and the document chase.
 
 ## What's done, what isn't
@@ -348,10 +385,11 @@ The researched customer and ops feature list, with what is built and what is lef
 - [x] Level 2: `python docs/check_practice.py http://localhost:8000` gives **7/7**
 - [x] Level 3: both agents (see above)
 - [x] Tests:
-  - backend: 205 pytest tests (engine, API, SLA, agents with a scripted model)
-  - frontend: 104 Vitest + Testing Library tests across `shared`, `customer` and `ops`
+  - backend: 349 pytest tests (engine, API, SLA, agents with a scripted model)
+  - frontend: 143 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
 - [x] **Ops sign-in.** Staff sign in with email and password and get one of three roles (ops, senior ops, admin).
+- [x] **Admin console.** Admins manage policies, garages and customer accounts from the ops app.
 - [ ] **SSO and HTTPS-only cookies.** Staff passwords live in ClaimDesk; real use needs company SSO, and session cookies marked `Secure` behind HTTPS.
 - [ ] **Real messaging.** Messages go to an outbox table; nothing is sent by SMS, email or WhatsApp.
 - [ ] **`@shadcn/lint` rules.** The plugin is registered but no rules are enabled yet. Choosing what the design system allows is still open.
