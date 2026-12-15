@@ -18,10 +18,10 @@ npm start
 
 On Windows you can instead double-click **`start.bat`** (or run `.\start.bat` from the repo folder). It does the same thing in one window. It also checks that Node.js and uv are installed, prints the three addresses and opens both apps in your browser once they are up. Press Ctrl+C in that window to stop everything. Set `CLAIMDESK_NO_BROWSER=1` to skip opening the browser. To stop every ClaimDesk service, including ones left running from an older start or another window, double-click **`stop.bat`**; `stop.bat /list` only shows what it would stop. The database is created and seeded on first start. Backend settings are documented in [`backend/.env.example`](backend/.env.example); the defaults work as they are.
 
-To turn on the AI agents (the ops reviewer copilot and the customer filing assistant), put a Gemini API key from Google AI Studio in `backend/.env`:
+To turn on the AI agents (the ops reviewer copilot and the customer filing assistant), put a Groq API key from https://console.groq.com/keys in `backend/.env`:
 
 ```bash
-CLAIMDESK_LLM_API_KEY=your-gemini-key
+CLAIMDESK_LLM_API_KEY=your-groq-key
 ```
 
 Without a key everything else works and both apps hide the agents. Any OpenAI-compatible endpoint works too: set `CLAIMDESK_LLM_BASE_URL` and `CLAIMDESK_LLM_MODEL`.
@@ -51,7 +51,7 @@ flowchart LR
     A["Agents<br/>reviewer copilot · filing assistant<br/>tool loop"]
     DB[("SQLite<br/>claims · events · outbox · photos<br/>agent conversations")]
   end
-  LLM["Gemini<br/>OpenAI-compatible API"]
+  LLM["Groq<br/>OpenAI-compatible API"]
   C -- "/api via Vite proxy<br/>signed session cookie" --> R
   O -- "/api via Vite proxy" --> R
   R --> E
@@ -241,7 +241,7 @@ Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed 
 
 #### `GET /api/agents/status`
 
-- **What it does:** says whether the agents are on. **Response:** `{"enabled": true, "model": "gemini-4-hydrogen"}`.
+- **What it does:** says whether the agents are on. **Response:** `{"enabled": true, "model": "openai/gpt-oss-120b"}`.
 
 #### `POST /api/ops/claims/{claim_id}/copilot`
 
@@ -274,7 +274,7 @@ Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed 
 - **3B, reviewer copilot (ops).** On a claim in review, the copilot calls `get_claim`, `get_policy`, `get_claim_history`, `calculate_payout`, `check_flags` and `get_rules`, then `submit_recommendation` with a decision, reasons, clause ids (M-6, R5, D3.2) and a draft customer message. The reviewer can use it to fill the action panel, edit it, or dismiss it. Nothing changes until they press the action panel's own button. The audit trail records the proposal and what the reviewer did with it.
 - **3A, filing assistant (customer).** The customer describes the incident in their own words. The assistant asks for what's missing (including the three declarations, which it never assumes), estimates the payout, warns when claiming costs more than the no-claim bonus, shows a summary, and calls `file_claim` only after the customer says yes. It files through the same service as the claim form. Photos still go on the claim page.
 - **Guardrails.** Both act only through their tools and never touch the database directly. Every tool call is stored with the conversation and shown in the UI. Neither can approve money or reject a claim: the copilot only proposes, and a filed claim goes through the normal rules engine. Tool errors go back to the model so it can correct itself or tell the person; a model failure changes nothing.
-- **Model.** Gemini through its OpenAI-compatible endpoint, called with a small `httpx` loop rather than an SDK, so any compatible gateway works. Assistant messages are stored unchanged because Gemini validates the thought signatures on tool calls in the next request.
+- **Model.** `openai/gpt-oss-120b` on Groq through its OpenAI-compatible endpoint, called with a small `httpx` loop rather than an SDK, so any compatible gateway works. Assistant messages are stored and sent back unchanged, so provider-specific fields survive the tool loop. Busy or rate-limited calls are retried twice.
 
 ## Features
 

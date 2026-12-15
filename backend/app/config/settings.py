@@ -14,12 +14,11 @@ TRUE_VALUES = {"1", "true", "yes", "on"}
 DEFAULT_SLA_INTERVAL_SECONDS = 15 * 60
 DEFAULT_MAX_PHOTO_BYTES = 5 * 1024 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 2 * 60 * 60
-# Gemini's OpenAI-compatible endpoint. Any OpenAI-compatible gateway works the same way.
-DEFAULT_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-# Google's current Flash-class model, the one its docs use for agentic, tool-calling work.
-DEFAULT_LLM_MODEL = "gemini-4-hydrogen"
-# Gemini can take over a minute to answer when it is busy.
-DEFAULT_LLM_TIMEOUT_SECONDS = 120
+# Groq's OpenAI-compatible endpoint. Any OpenAI-compatible gateway works the same way.
+DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1"
+# The model Groq's own tool-calling examples use; it also takes reasoning_effort.
+DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
+DEFAULT_LLM_TIMEOUT_SECONDS = 60
 # Less thinking per call keeps a multi-step agent turn responsive; empty sends none.
 DEFAULT_LLM_REASONING_EFFORT = "low"
 
@@ -131,12 +130,8 @@ def load_settings() -> Settings:
 
 
 def _read_llm_api_key() -> str | None:
-    """The LLM key: ours first, then the names Google's tools read.
-
-    Google's client libraries prefer GOOGLE_API_KEY over GEMINI_API_KEY when both
-    are set, so this does too.
-    """
-    for name in ("CLAIMDESK_LLM_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+    """The LLM key: ours first, then GROQ_API_KEY, the name Groq's own tools read."""
+    for name in ("CLAIMDESK_LLM_API_KEY", "GROQ_API_KEY"):
         value = os.environ.get(name, "").strip()
         if value:
             return value

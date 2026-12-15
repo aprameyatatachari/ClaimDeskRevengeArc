@@ -1,4 +1,4 @@
-"""A chat model behind any OpenAI-compatible chat completions endpoint (Gemini by default)."""
+"""A chat model behind any OpenAI-compatible chat completions endpoint (Groq by default)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from app.shared.errors import DomainError
 
 logger = logging.getLogger("claimdesk.agents")
 
-# Google asks clients to retry busy (503) and rate-limited (429) calls with a backoff.
+# Busy (503) and rate-limited (429) calls are worth a retry after a short wait.
 RETRYABLE_STATUSES = {HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.SERVICE_UNAVAILABLE}
 MAX_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 2
@@ -47,9 +47,8 @@ class ChatModel(Protocol):
 class OpenAICompatibleModel:
     """Calls ``POST {base_url}/chat/completions`` with tool definitions.
 
-    The assistant message is returned exactly as received. Gemini attaches thought
-    signatures to tool calls and validates them on the next request, so the history
-    must carry those messages back unchanged.
+    The assistant message is returned exactly as received, so provider-specific fields
+    (such as a reasoning model's reasoning) go back unchanged in the next request.
     """
 
     def __init__(

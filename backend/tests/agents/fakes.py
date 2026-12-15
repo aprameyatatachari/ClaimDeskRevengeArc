@@ -29,7 +29,7 @@ class ScriptedModel:
 
 
 def calls(*tool_calls: tuple[str, dict[str, Any]]) -> Message:
-    """An assistant message asking for one or more tools, with a Gemini-style signature."""
+    """An assistant message asking for one or more tools, with a provider-specific extra field."""
     return {
         "role": "assistant",
         "content": None,

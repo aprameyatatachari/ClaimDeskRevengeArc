@@ -4,7 +4,7 @@ import { queueResponses, renderWithProviders } from '@/test/render'
 
 import { AssistantPage } from './AssistantPage'
 
-const ENABLED = { status: 200, body: { enabled: true, model: 'gemini-test' } }
+const ENABLED = { status: 200, body: { enabled: true, model: 'test-model' } }
 
 describe('AssistantPage', () => {
   afterEach(() => vi.unstubAllGlobals())

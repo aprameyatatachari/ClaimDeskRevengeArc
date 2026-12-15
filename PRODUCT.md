@@ -33,7 +33,7 @@ ClaimDesk shows the money before the customer commits: a live, line-by-line payo
 
 - Statuses, flags, rule names (R1–R8) and API field names follow the rules document exactly.
 - Recommended rejections are never shown to the customer as rejections; a human confirms first.
-- All data is synthetic. Level 3 agents (ops reviewer copilot, customer filing assistant) run on Gemini when a key is set; they propose or file only through their tools, and people decide money and rejections.
+- All data is synthetic. Level 3 agents (ops reviewer copilot, customer filing assistant) run on Groq when a key is set; they propose or file only through their tools, and people decide money and rejections.
 - Amounts are whole Indian rupees with Indian digit grouping (₹1,25,000).
 
 ## Brand Commitments

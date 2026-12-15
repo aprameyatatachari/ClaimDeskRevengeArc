@@ -5,7 +5,7 @@ import { queueResponses, renderWithProviders } from '@/test/render'
 import type { CopilotReview } from '../api'
 import { CopilotPanel } from './CopilotPanel'
 
-const ENABLED = { status: 200, body: { enabled: true, model: 'gemini-test' } }
+const ENABLED = { status: 200, body: { enabled: true, model: 'test-model' } }
 
 function makeReview(overrides: Partial<CopilotReview> = {}): CopilotReview {
   return {
