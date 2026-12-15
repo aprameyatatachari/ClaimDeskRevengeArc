@@ -46,17 +46,6 @@ def file_with_photo(client: TestClient, **overrides: Any) -> Any:
     )
 
 
-def test_sign_in_needs_matching_number_and_registration(client: TestClient) -> None:
-    ok = client.post("/api/customer/session", json={"policy_no": "mp-1006", "reg_no": "KA03LM4321"})
-    wrong = client.post(
-        "/api/customer/session", json={"policy_no": "MP-1006", "reg_no": "KA-01-AB-1234"}
-    )
-    assert ok.status_code == 200
-    assert ok.json()["policy"]["holder_first_name"] == "Neha"
-    assert ok.json()["ncb_at_stake_inr"] == 4000
-    assert wrong.status_code == 404
-
-
 def test_claims_need_a_session(client: TestClient) -> None:
     assert client.get("/api/customer/claims").status_code == 401
 

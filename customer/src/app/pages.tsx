@@ -4,6 +4,9 @@ import { lazy } from 'react'
 export const SignInPage = lazy(() =>
   import('@/features/session/components/SignInPage').then((m) => ({ default: m.SignInPage })),
 )
+export const AccountPage = lazy(() =>
+  import('@/features/session/components/AccountPage').then((m) => ({ default: m.AccountPage })),
+)
 export const MyClaimsPage = lazy(() =>
   import('@/features/claims/components/MyClaimsPage').then((m) => ({ default: m.MyClaimsPage })),
 )

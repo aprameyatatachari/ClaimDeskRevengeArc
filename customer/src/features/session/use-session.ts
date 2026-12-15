@@ -1,18 +1,59 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { endSession, fetchSession, SESSION_KEY, startSession } from './api'
+import {
+  addPolicy,
+  endSession,
+  fetchSession,
+  register,
+  SESSION_KEY,
+  startSession,
+  switchPolicy,
+  type Registration,
+  type Session,
+} from './api'
 
 export function useSession() {
   return useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession, staleTime: 60_000 })
 }
 
-export function useSignIn() {
+/** Store a new session; when the policy changed, drop everything cached for the old one. */
+function useOpenSession() {
   const queryClient = useQueryClient()
+  return (session: Session) => {
+    const previous = queryClient.getQueryData<Session | null>(SESSION_KEY)
+    queryClient.setQueryData(SESSION_KEY, session)
+    // Claims and previews belong to one policy; keep only the session itself.
+    if (previous && previous.policy.policy_no !== session.policy.policy_no)
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] })
+  }
+}
+
+export function useSignIn() {
+  const open = useOpenSession()
+  return useMutation({
+    mutationFn: ({ email, password }: { email: string; password: string }) =>
+      startSession(email, password),
+    onSuccess: open,
+  })
+}
+
+export function useRegister() {
+  const open = useOpenSession()
+  return useMutation({ mutationFn: (details: Registration) => register(details), onSuccess: open })
+}
+
+export function useAddPolicy() {
+  const open = useOpenSession()
   return useMutation({
     mutationFn: ({ policyNo, regNo }: { policyNo: string; regNo: string }) =>
-      startSession(policyNo, regNo),
-    onSuccess: (session) => queryClient.setQueryData(SESSION_KEY, session),
+      addPolicy(policyNo, regNo),
+    onSuccess: open,
   })
+}
+
+export function useSwitchPolicy() {
+  const open = useOpenSession()
+  return useMutation({ mutationFn: switchPolicy, onSuccess: open })
 }
 
 export function useSignOut() {

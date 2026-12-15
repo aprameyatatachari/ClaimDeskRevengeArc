@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 
-import { makePolicy } from '@/test/factories'
+import { makeSession } from '@/test/factories'
 import { queueResponses, renderWithProviders } from '@/test/render'
 
 import { SignInForm } from './SignInForm'
@@ -8,43 +8,45 @@ import { SignInForm } from './SignInForm'
 describe('SignInForm', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('keeps the button disabled until both numbers are entered', async () => {
+  it('keeps the button disabled until email and password are entered', async () => {
     const { user } = renderWithProviders(<SignInForm />)
-    const submit = screen.getByRole('button', { name: 'Find my policy' })
+    const submit = screen.getByRole('button', { name: 'Sign in' })
 
     expect(submit).toBeDisabled()
-    await user.type(screen.getByLabelText('Policy number'), 'MP-1006')
-    await user.type(screen.getByLabelText('Car registration number'), 'KA03LM4321')
+    await user.type(screen.getByLabelText('Email'), 'neha@demo.claimdesk.test')
+    await user.type(screen.getByLabelText('Password'), 'secret')
     expect(submit).toBeEnabled()
   })
 
-  it('sends both numbers and stores the session', async () => {
-    const fetchMock = queueResponses({
-      status: 200,
-      body: { policy: makePolicy(), ncb_at_stake_inr: 7700 },
-    })
+  it('signs in with a demo account and stores the session', async () => {
+    const fetchMock = queueResponses({ status: 200, body: makeSession() })
     const { user, client } = renderWithProviders(<SignInForm />)
 
     await user.click(screen.getByRole('button', { name: 'Neha · Baleno' }))
-    await user.click(screen.getByRole('button', { name: 'Find my policy' }))
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({
-      policy_no: 'MP-1006',
-      reg_no: 'KA-03-LM-4321',
+      email: 'neha@demo.claimdesk.test',
+      password: 'claimdesk-demo',
     })
     await vi.waitFor(() =>
       expect(client.getQueryData(['session'])).toMatchObject({ ncb_at_stake_inr: 7700 }),
     )
   })
 
-  it("shows the server's reason when the numbers don't match", async () => {
-    queueResponses({ status: 401, body: { detail: "That policy and registration don't match." } })
+  it("shows the server's reason when the password is wrong", async () => {
+    queueResponses({
+      status: 401,
+      body: { detail: "That email and password don't match an account." },
+    })
     const { user } = renderWithProviders(<SignInForm />)
 
-    await user.type(screen.getByLabelText('Policy number'), 'MP-1006')
-    await user.type(screen.getByLabelText('Car registration number'), 'XX')
-    await user.click(screen.getByRole('button', { name: 'Find my policy' }))
+    await user.type(screen.getByLabelText('Email'), 'neha@demo.claimdesk.test')
+    await user.type(screen.getByLabelText('Password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    expect(await screen.findByText("That policy and registration don't match.")).toBeInTheDocument()
+    expect(
+      await screen.findByText("That email and password don't match an account."),
+    ).toBeInTheDocument()
   })
 })

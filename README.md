@@ -42,7 +42,7 @@ To sign in to the ops app, click one of the demo staff accounts on its sign-in s
 
 Demo accounts exist only in demo mode. With `CLAIMDESK_DEMO_MODE=false`, set `CLAIMDESK_ADMIN_EMAIL` and `CLAIMDESK_ADMIN_PASSWORD` to create the first administrator on start.
 
-To sign in to the customer app, tap one of the demo policies on the sign-in screen, for example `MP-1006` / `KA-03-LM-4321`. The demo data has 29 policies, from a ₹1.6 lakh Alto K10 to a ₹1.75 crore Porsche 911, including seven two-wheelers (scooters, an EV and superbikes), and 28 garages across 13 cities.
+To sign in to the customer app, tap one of the demo accounts on the sign-in screen, for example `neha@demo.claimdesk.test` (password `claimdesk-demo`). To try creating an account, use a policy no demo account holds, such as `MP-1001` / `KA-01-AB-1234`. The demo data has 29 policies, from a ₹1.6 lakh Alto K10 to a ₹1.75 crore Porsche 911, including seven two-wheelers (scooters, an EV and superbikes), and 28 garages across 13 cities.
 
 Other commands, run from the repo root: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format`. Backend: `uv --directory backend run pytest`, `uv --directory backend run ruff check .`, `uv --directory backend run mypy`.
 
@@ -137,17 +137,27 @@ Base URL: `http://localhost:8000`. All bodies are JSON unless noted. Times are I
 
 ### Customer endpoints
 
-These need the `claimdesk_session` cookie from `POST /api/customer/session`, which is signed and lasts two hours. Without it they return 401. A customer can only see claims on their own policy; other claim IDs return 404.
+Customers have accounts with an email and password. An account holds one or more policies; a policy can be on one account only. The `claimdesk_session` cookie (signed, two hours) names the account and the policy it is looking at. The endpoints below need it and return 401 without it. A customer only sees claims on the policy they are looking at; other claim IDs return 404.
+
+#### `POST /api/customer/register`
+
+- **What it does:** creates an account and signs it in. The policy number and registration together prove the policy is theirs. Spaces, dashes and letter case in the registration don't matter.
+- **Request body:** `{"full_name": "Rahul Verma", "email": "rahul@example.com", "password": "at-least-10-chars", "policy_no": "MP-1001", "reg_no": "KA-01-AB-1234"}`.
+- **Response:** 201 with the session (below). 404 if the numbers don't match, 409 if the policy or email is already on an account, 422 for a password under 10 characters or an invalid email.
 
 #### `POST /api/customer/session`
 
-- **What it does:** signs in with the policy number and registration number. Spaces, dashes and letter case in the registration don't matter.
-- **Request body:** `{"policy_no": "MP-1006", "reg_no": "KA-03-LM-4321"}`.
-- **Response:** `{"policy": {policy_no, holder_first_name, city, vehicle, idv_inr, start_date, end_date, zero_dep_addon, ncb_percent, base_od_premium_inr}, "ncb_at_stake_inr": 4000}` and sets the cookie. 401 if the numbers don't match.
+- **What it does:** signs in with email and password and opens the account's first policy. Same lockout rules as staff sign-in.
+- **Request body:** `{"email": "neha@demo.claimdesk.test", "password": "claimdesk-demo"}`.
+- **Response:** `{"account": {user_id, email, full_name}, "policy": {policy_no, holder_first_name, city, vehicle, idv_inr, start_date, end_date, zero_dep_addon, ncb_percent, base_od_premium_inr}, "policies": [{policy_no, make_model, reg_no}], "ncb_at_stake_inr": 4000}` and sets the cookie. 401 if the email and password don't match.
 
 #### `GET /api/customer/session`
 
-- **What it does:** returns the signed-in policy, in the same shape as sign-in. 401 if nobody is signed in.
+- **What it does:** returns the session in the same shape. 401 if nobody is signed in.
+
+#### `PUT /api/customer/session/policy` · `POST /api/customer/policies`
+
+- **What they do:** switch to another policy on the account (`{"policy_no"}`, 404 if it isn't theirs), or add a policy with `{"policy_no", "reg_no"}` and switch to it (201; 404 or 409 as for register).
 
 #### `DELETE /api/customer/session`
 

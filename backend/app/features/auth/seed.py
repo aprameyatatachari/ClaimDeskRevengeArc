@@ -12,6 +12,7 @@ from app.features.auth import repository
 from app.features.auth.passwords import MIN_PASSWORD_LENGTH, hash_password
 from app.features.auth.repository import NewUser
 from app.features.auth.roles import Role, is_staff
+from app.features.customer_session import repository as customer_accounts
 from app.shared.clock import now_ist
 
 USERS_FILE = "users.json"
@@ -30,32 +31,50 @@ def _read_users_file(data_dir: Path) -> dict[str, Any]:
     return content
 
 
+def _demo_accounts(content: dict[str, Any]) -> list[tuple[NewUser, list[str]]]:
+    password_hash = content["demo_password_hash"]
+    accounts: list[tuple[NewUser, list[str]]] = []
+    for entry in content.get("staff", []):
+        role = Role(entry["role"])
+        if not is_staff(role):
+            raise AccountSeedError(f"{entry['email']} is listed as staff with role {role}.")
+        accounts.append((_new_user(entry, role, password_hash), []))
+    for entry in content.get("customers", []):
+        accounts.append((_new_user(entry, Role.CUSTOMER, password_hash), entry["policies"]))
+    return accounts
+
+
+def _new_user(entry: dict[str, Any], role: Role, password_hash: str) -> NewUser:
+    return NewUser(
+        user_id=entry["user_id"],
+        email=entry["email"],
+        full_name=entry["full_name"],
+        role=role,
+        password_hash=password_hash,
+    )
+
+
 def load_demo_users(connection: sqlite3.Connection, data_dir: Path) -> int:
-    """Insert the demo staff from users.json. Returns how many. Call inside a transaction.
+    """Add the demo staff and customers from users.json that are missing.
+
+    Returns how many accounts were created. Accounts whose email already exists are
+    left alone, and a policy already held by another account is not moved, so this is
+    safe on every start. Call inside a transaction, after the policies are loaded.
 
     The file holds a precomputed hash, so seeding stays fast and no password is stored
     in plain text.
     """
-    content = _read_users_file(data_dir)
-    password_hash = content["demo_password_hash"]
+    created = 0
     now = now_ist()
-    staff = content.get("staff", [])
-    for entry in staff:
-        role = Role(entry["role"])
-        if not is_staff(role):
-            raise AccountSeedError(f"{entry['email']} is listed as staff with role {role}.")
-        repository.insert_user(
-            connection,
-            NewUser(
-                user_id=entry["user_id"],
-                email=entry["email"],
-                full_name=entry["full_name"],
-                role=role,
-                password_hash=password_hash,
-            ),
-            now,
-        )
-    return len(staff)
+    for user, policies in _demo_accounts(_read_users_file(data_dir)):
+        if repository.find_user_by_email(connection, user.email):
+            continue
+        user_id = repository.insert_user(connection, user, now)
+        created += 1
+        for policy_no in policies:
+            if customer_accounts.owner_of(connection, policy_no) is None:
+                customer_accounts.link_policy(connection, user_id, policy_no)
+    return created
 
 
 def create_bootstrap_admin(connection: sqlite3.Connection, settings: Settings) -> bool:

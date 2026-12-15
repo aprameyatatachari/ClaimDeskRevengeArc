@@ -1,5 +1,8 @@
 import { Camera, Car, Clock, ShieldCheck } from 'lucide-react'
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+
+import { RegisterForm } from './RegisterForm'
 import { SignInForm } from './SignInForm'
 
 const FIRST_STEPS = [
@@ -25,7 +28,7 @@ const FIRST_STEPS = [
   },
 ]
 
-/** First screen: the promise, then the policy finder, then what to do in the first minutes. */
+/** First screen: the promise, then sign-in or sign-up, then what to do in the first minutes. */
 export function SignInPage() {
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-[1.15fr_1fr] md:gap-x-16 md:py-16">
@@ -46,13 +49,25 @@ export function SignInPage() {
         aria-labelledby="signin-title"
         className="border-ink self-start border-2 p-5 md:sticky md:top-8 md:row-span-2 md:p-8"
       >
-        <h2 id="signin-title" className="text-2xl font-black tracking-[-0.03em]">
-          Find your policy
+        <h2 id="signin-title" className="sr-only">
+          Your ClaimDesk account
         </h2>
-        <p className="text-graphite mt-1 mb-6 text-sm">
-          No password needed. We match both numbers.
-        </p>
-        <SignInForm />
+        <Tabs defaultValue="sign-in">
+          <TabsList variant="ink" className="mb-6">
+            <TabsTrigger value="sign-in">Sign in</TabsTrigger>
+            <TabsTrigger value="register">Create account</TabsTrigger>
+          </TabsList>
+          <TabsContent value="sign-in">
+            <SignInForm />
+          </TabsContent>
+          <TabsContent value="register">
+            <p className="text-graphite mb-5 text-sm">
+              New here? Use your policy number and vehicle registration to prove the policy is
+              yours. You only do this once.
+            </p>
+            <RegisterForm />
+          </TabsContent>
+        </Tabs>
       </section>
 
       <section aria-labelledby="first-steps-title">

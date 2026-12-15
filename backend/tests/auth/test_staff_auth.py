@@ -17,6 +17,7 @@ from tests.conftest import (
     OPS_EMAIL,
     SENIOR_OPS_EMAIL,
     make_settings,
+    sign_in,
     sign_in_staff,
 )
 
@@ -103,7 +104,7 @@ def test_a_tampered_cookie_is_refused(client: TestClient) -> None:
 
 
 def test_customer_session_does_not_open_the_ops_desk(client: TestClient) -> None:
-    client.post("/api/customer/session", json={"policy_no": "MP-1006", "reg_no": "KA-03-LM-4321"})
+    sign_in(client, "MP-1006", "KA-03-LM-4321")
 
     assert client.get("/api/ops/claims").status_code == 401
 
