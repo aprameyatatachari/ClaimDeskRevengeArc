@@ -110,3 +110,31 @@ def has_role(connection: sqlite3.Connection, role: Role) -> bool:
         "SELECT 1 FROM users WHERE role = ? AND is_active = 1 LIMIT 1", (role.value,)
     ).fetchone()
     return row is not None
+
+
+def list_users(connection: sqlite3.Connection, role: Role) -> list[UserRecord]:
+    rows = connection.execute(
+        "SELECT * FROM users WHERE role = ? ORDER BY full_name, email", (role.value,)
+    ).fetchall()
+    return [_user_from_row(row) for row in rows]
+
+
+def update_profile(
+    connection: sqlite3.Connection, user_id: str, full_name: str, email: str
+) -> None:
+    connection.execute(
+        "UPDATE users SET full_name = ?, email = ? WHERE user_id = ?",
+        (full_name.strip(), normalize_email(email), user_id),
+    )
+
+
+def set_active(connection: sqlite3.Connection, user_id: str, active: bool) -> None:
+    """Switch an account on or off. Switching on also lifts any lockout."""
+    connection.execute(
+        "UPDATE users SET is_active = ?, failed_logins = 0, locked_until = NULL WHERE user_id = ?",
+        (int(active), user_id),
+    )
+
+
+def delete_user(connection: sqlite3.Connection, user_id: str) -> None:
+    connection.execute("DELETE FROM users WHERE user_id = ?", (user_id,))

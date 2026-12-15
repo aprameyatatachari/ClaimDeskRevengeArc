@@ -4,7 +4,7 @@ import { Wordmark } from '@/shared/components/Wordmark'
 import { cn } from '@/shared/lib/utils'
 import { Toaster } from '@/shared/ui/sonner'
 import { DemoControls } from '@/features/demo/components/DemoControls'
-import { StaffMenu } from '@/features/staff-session'
+import { StaffMenu, useHasRole } from '@/features/staff-session'
 
 const NAV = [
   { to: '/', label: 'Queue', end: true },
@@ -13,6 +13,8 @@ const NAV = [
 ]
 
 export function AppShell() {
+  const isAdmin = useHasRole('admin')
+  const nav = isAdmin ? [...NAV, { to: '/admin', label: 'Admin', end: false }] : NAV
   return (
     <div className="min-h-dvh">
       <a
@@ -28,7 +30,7 @@ export function AppShell() {
             <span className="text-graphite text-sm font-bold">Ops desk</span>
           </span>
           <nav aria-label="Main" className="flex h-full">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

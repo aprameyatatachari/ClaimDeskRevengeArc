@@ -24,7 +24,7 @@ from app.features.engine import (
     compute_payout,
     ncb_at_stake_inr,
 )
-from app.features.reference.repository import PolicyRecord, list_garages
+from app.features.reference.repository import PolicyRecord, list_active_garages, list_garages
 from app.shared.database import transaction
 
 ACTOR = "customer"
@@ -74,7 +74,7 @@ class FilingTools:
         city = str(arguments.get("city") or self._policy.city).strip().lower()
         garages = [
             {"garage_id": g.garage_id, "name": g.name, "city": g.city, "cashless": g.network}
-            for g in list_garages(self._connection)
+            for g in list_active_garages(self._connection)
             if g.city.lower() == city
         ]
         return {"city": city, "garages": garages}

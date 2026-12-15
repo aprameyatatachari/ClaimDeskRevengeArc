@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config.settings import Settings, get_settings
 from app.features.admin.routes import router as admin_router
 from app.features.admin.seed import load_seed
+from app.features.admin_console.routes import router as admin_console_router
 from app.features.agents import router as agents_router
 from app.features.analytics.routes import router as analytics_router
 from app.features.auth.routes import router as staff_router
@@ -99,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         agents_router,
         staff_router,
         customer_session_router,
+        admin_console_router,
     ):
         app.include_router(router)
 

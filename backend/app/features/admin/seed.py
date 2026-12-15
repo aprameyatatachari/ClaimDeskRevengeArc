@@ -57,7 +57,7 @@ def _insert_reference_data(connection: sqlite3.Connection, data_dir: Path) -> No
         )
     for garage in _read_json(data_dir / "garages.json")["garages"]:
         connection.execute(
-            "INSERT INTO garages VALUES (?, ?, ?, ?)",
+            "INSERT INTO garages (garage_id, name, city, network) VALUES (?, ?, ?, ?)",
             (garage["garage_id"], garage["name"], garage["city"], int(garage["network"])),
         )
 

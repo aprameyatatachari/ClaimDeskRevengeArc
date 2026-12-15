@@ -155,6 +155,8 @@ CREATE INDEX IF NOT EXISTS ix_customer_policies_user ON customer_policies (user_
 # SCHEMA above is version 1 plus new tables; never edit a migration once released.
 MIGRATIONS: dict[int, tuple[str, ...]] = {
     2: ("ALTER TABLE claims ADD COLUMN escalation_tag TEXT",),
+    # A removed garage stays for the claims that used it but is no longer offered.
+    3: ("ALTER TABLE garages ADD COLUMN active INTEGER NOT NULL DEFAULT 1",),
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 
