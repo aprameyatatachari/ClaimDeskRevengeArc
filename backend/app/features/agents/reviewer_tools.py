@@ -7,7 +7,7 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Any
 
-from app.features.agents.loop import Tool, ToolInputError
+from app.features.agents.loop import Tool, ToolHandler, ToolInputError
 from app.features.agents.rules_text import RULE_PARTS, rules_part
 from app.features.claims import repository, views
 from app.features.claims.ops_service import allowed_transitions
@@ -59,6 +59,11 @@ def _string_list(arguments: dict[str, Any], name: str) -> list[str]:
     return [item.strip() for item in value if item.strip()]
 
 
+# The copilot must look at all of these before it may propose; a model on low effort
+# otherwise tends to recommend from the claim alone.
+REQUIRED_INVESTIGATION = ("get_policy", "get_claim_history", "calculate_payout", "check_flags")
+
+
 class ReviewTools:
     """The copilot's tools for one claim. Reads only, except for recording its proposal."""
 
@@ -67,6 +72,7 @@ class ReviewTools:
         self._record = record
         self._now = now
         self.recommendation: dict[str, Any] | None = None
+        self._looked_at: set[str] = set()
 
     def get_claim(self, arguments: dict[str, Any]) -> dict[str, Any]:
         record = _require_claim(self._connection, _text_argument(arguments, "claim_id"))
@@ -136,8 +142,21 @@ class ReviewTools:
     def submit_recommendation(self, arguments: dict[str, Any]) -> dict[str, Any]:
         if self.recommendation is not None:
             raise ToolInputError("You already submitted a recommendation for this review.")
+        missing = [name for name in REQUIRED_INVESTIGATION if name not in self._looked_at]
+        if missing:
+            raise ToolInputError(f"Investigate first: call {', '.join(missing)}, then submit.")
         self.recommendation = _validated_recommendation(self._connection, self._record, arguments)
         return {"saved": True, "note": "A person will apply, edit or dismiss this."}
+
+    def _recorded(self, name: str, handler: ToolHandler) -> ToolHandler:
+        """Wrap ``handler`` so a successful call counts towards the investigation."""
+
+        def run(arguments: dict[str, Any]) -> dict[str, Any]:
+            result = handler(arguments)
+            self._looked_at.add(name)
+            return result
+
+        return run
 
     def tools(self) -> list[Tool]:
         claim_id_param = {
@@ -162,25 +181,25 @@ class ReviewTools:
                 "get_policy",
                 "Policy terms: dates, IDV, zero-dep, NCB and the NCB at stake.",
                 policy_param,
-                self.get_policy,
+                self._recorded("get_policy", self.get_policy),
             ),
             Tool(
                 "get_claim_history",
                 "Every claim on a policy with its status, dates and amounts.",
                 policy_param,
-                self.get_claim_history,
+                self._recorded("get_claim_history", self.get_claim_history),
             ),
             Tool(
                 "calculate_payout",
                 "Recalculate the payout line by line with the policy rules, plus the NCB at stake.",
                 claim_id_param,
-                self.calculate_payout,
+                self._recorded("calculate_payout", self.calculate_payout),
             ),
             Tool(
                 "check_flags",
                 "The claim's flags, missing documents and the triage rule trace (R1..R8).",
                 claim_id_param,
-                self.check_flags,
+                self._recorded("check_flags", self.check_flags),
             ),
             Tool(
                 "get_rules",
