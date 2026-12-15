@@ -12,7 +12,9 @@ export function AppShell() {
   const session = useSession()
   const signOut = useSignOut()
   const account = session.data
-  const onSignIn = useLocation().pathname === '/sign-in'
+  const { pathname } = useLocation()
+  const onSignIn = pathname === '/sign-in'
+  const entry = !account && (onSignIn || pathname === '/')
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -22,11 +24,12 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <header className="border-ink border-b-2">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+      <header className={entry ? 'entry-mast' : 'desk-mast'}>
+        <div className="mast-inner">
           <Link to="/" className="focus-visible:outline-3">
             <Wordmark />
           </Link>
+          {entry ? <span className="mast-context">Motor claims</span> : null}
           {account ? (
             <div className="flex items-center gap-3">
               <Link
@@ -47,7 +50,7 @@ export function AppShell() {
               </Button>
             </div>
           ) : session.isSuccess && !onSignIn ? (
-            <Button asChild variant="outline" size="sm" className="border-ink">
+            <Button asChild variant="outline" size="sm" className="entry-signin">
               <Link to="/sign-in">Sign in</Link>
             </Button>
           ) : null}

@@ -15,6 +15,18 @@ describe('PayoutReceipt', () => {
     expect(screen.getByText('₹6,750')).toBeInTheDocument()
   })
 
+  it('selects the second of two identically named items by its draft row ID', async () => {
+    const select = vi.fn()
+    const payout = makePayout()
+    payout.lines = payout.lines.map((line) => ({ ...line, item: 'Bumper' }))
+    const { user } = renderWithProviders(
+      <PayoutReceipt payout={payout} rowIds={['first', 'second']} onSelectRow={select} />,
+    )
+    await user.click(screen.getByText('Why ₹6,750?'))
+    await user.click(screen.getByRole('button', { name: 'View estimate item 2, Bumper' }))
+    expect(select).toHaveBeenCalledWith('second')
+  })
+
   it('warns when the no-claim bonus is worth more than the claim', () => {
     renderWithProviders(<PayoutReceipt payout={makePayout()} ncbAtStakeInr={7700} />)
 

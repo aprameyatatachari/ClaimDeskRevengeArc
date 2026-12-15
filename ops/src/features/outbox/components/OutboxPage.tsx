@@ -13,8 +13,7 @@ export function OutboxPage() {
     <div className="max-w-4xl px-6 py-6">
       <h1 className="text-2xl font-black tracking-tight">Outbox</h1>
       <p className="text-graphite mt-1 text-sm">
-        The latest {OUTBOX_LIMIT} messages to customers and the ops lead. Nothing is really sent in
-        this demo.
+        The latest {OUTBOX_LIMIT} customer messages and ops alerts recorded by the demo.
       </p>
       <div className="border-ink mt-4 border-2">
         {outbox.isPending ? (

@@ -28,7 +28,11 @@ export const router = createBrowserRouter([
       { path: 'sign-in', element: <WithSession render={() => <Navigate to="/" replace />} /> },
       {
         path: 'claims/new',
-        element: <WithSession render={(session) => <FileClaimPage session={session} />} />,
+        element: (
+          <WithSession
+            render={(session) => <FileClaimPage key={session.policy.policy_no} session={session} />}
+          />
+        ),
       },
       {
         path: 'account',

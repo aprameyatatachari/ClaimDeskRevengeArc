@@ -196,7 +196,7 @@ export function AnalyticsPage() {
   return (
     <div className="max-w-7xl px-6 py-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-black tracking-tight">Analytics</h1>
+        <h1 className="text-headline font-black">Analytics</h1>
         {analytics.data ? (
           <p className="text-graphite text-xs">
             As of {formatDateTime(analytics.data.generated_at)} IST

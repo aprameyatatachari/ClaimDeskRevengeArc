@@ -48,24 +48,37 @@ export function ChatLine({ entry, answers = [], isAsking = false }: Props) {
     <li className="flex flex-col items-start">
       <Speaker isCustomer={false} />
       {entry.toolCalls.length > 0 ? (
-        <ul aria-label="What ClaimDesk checked" className="mt-1 space-y-0.5">
-          {entry.toolCalls.map((call, index) => (
-            // A turn's calls never reorder, so their position is a stable key.
-            <li
-              key={`${index}-${call.name}`}
-              className="text-graphite flex items-center gap-1.5 text-sm"
-            >
-              {call.ok ? (
-                <Check aria-hidden="true" className="size-3.5 shrink-0" />
-              ) : (
-                <CircleDashed aria-hidden="true" className="size-3.5 shrink-0" />
-              )}
-              {describeToolCall(call)}
-            </li>
-          ))}
-        </ul>
+        <details className="my-2">
+          <summary className="cursor-pointer text-sm font-bold">What ClaimDesk checked</summary>
+          <ul aria-label="What ClaimDesk checked" className="mt-1 space-y-0.5">
+            {entry.toolCalls.map((call, index) => (
+              // A turn's calls never reorder, so their position is a stable key.
+              <li
+                key={`${index}-${call.name}`}
+                className="text-graphite flex items-center gap-1.5 text-sm"
+              >
+                {call.ok ? (
+                  <Check aria-hidden="true" className="size-3.5 shrink-0" />
+                ) : (
+                  <CircleDashed aria-hidden="true" className="size-3.5 shrink-0" />
+                )}
+                {describeToolCall(call)}
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
-      {entry.content ? <AssistantText text={entry.content} /> : null}
+      {entry.content ? (
+        <div
+          className={
+            entry.toolCalls.some((call) => call.ok && call.name === 'estimate_payout')
+              ? 'receipt-sheet p-4'
+              : ''
+          }
+        >
+          <AssistantText text={entry.content} />
+        </div>
+      ) : null}
       {total > 0 ? (
         <ol aria-label="Questions" className="mt-3 w-full space-y-4">
           {entry.questions.slice(0, shown).map((question, index) => (

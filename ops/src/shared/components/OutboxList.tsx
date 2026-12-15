@@ -14,7 +14,7 @@ export function OutboxList({
   showClaim?: boolean
 }) {
   if (messages.length === 0)
-    return <p className="text-graphite px-4 py-3 text-sm">Nothing sent yet.</p>
+    return <p className="text-graphite px-4 py-3 text-sm">No messages recorded yet.</p>
   return (
     <ol className="divide-hairline divide-y text-sm">
       {messages.map((message, index) => (

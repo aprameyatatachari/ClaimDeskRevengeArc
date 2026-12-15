@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useLocation } from 'react-router'
 import { LoaderCircle, UserPlus } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
@@ -13,7 +14,12 @@ const EMPTY: Registration = { fullName: '', email: '', password: '', policyNo: '
 
 /** Create an account: who you are, how you sign in, and the policy that proves it. */
 export function RegisterForm() {
-  const [details, setDetails] = useState<Registration>(EMPTY)
+  const { state } = useLocation()
+  const [details, setDetails] = useState<Registration>(() => ({
+    ...EMPTY,
+    policyNo: typeof state?.policyNo === 'string' ? state.policyNo : '',
+    regNo: typeof state?.regNo === 'string' ? state.regNo : '',
+  }))
   const registration = useRegister()
   const update = (changes: Partial<Registration>) =>
     setDetails((current) => ({ ...current, ...changes }))

@@ -1,7 +1,7 @@
 /*
  * ClaimDesk design tokens, shared by the customer and ops apps.
  *
- * World: printed campaign poster (after fineacts.co). White paper, ink-black type and
+ * World: automotive service manual. Warm paper, graphite entry scenes and
  * rules, square corners. Two highlighters carry meaning, never decoration:
  *   marker (yellow) = something YOU need to do now
  *   sky (blue)      = we are on it / selected
@@ -14,14 +14,14 @@
 @custom-variant data-vertical (&[data-orientation="vertical"]);
 
 :root {
-  --ink: #0b0b0b;
-  --paper: #ffffff;
-  --paper-2: #f3f3ee;
-  --paper-3: #e7e7df;
+  --ink: #1d211d;
+  --paper: #f8f7ef;
+  --paper-2: #eaeae0;
+  --paper-3: #dadcd0;
   --graphite: #4d4d47;
   --rule: #0b0b0b;
   --hairline: #d6d6cd;
-  --marker: #ffff50;
+  --marker: #e2f65c;
   --marker-deep: #f2e600;
   --sky: #b8e4ff;
   --sky-deep: #6fc3f7;
@@ -31,6 +31,9 @@
   --alarm: #b42318;
   --alarm-soft: #fde4e1;
 
+  --bay: #242724;
+  --bay-line: #73786f;
+  --bay-muted: #c6cabe;
   --radius: 0rem;
   --background: var(--paper);
   --foreground: var(--ink);
@@ -154,6 +157,116 @@
   }
 }
 
+.desk-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.47rem;
+  font-weight: 850;
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+.desk-wordmark svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  stroke-width: 1.65;
+}
+.entry-mast .desk-wordmark svg {
+  color: var(--marker);
+}
+.registration-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  border: 1.5px solid currentColor;
+  border-radius: 0.25em;
+  padding: 0.22em 0.45em;
+  font-size: 0.9rem;
+  font-weight: 760;
+  letter-spacing: 0.07em;
+  font-variant-numeric: tabular-nums;
+}
+.registration-plate::before,
+.registration-plate::after {
+  content: '';
+  width: 0.2em;
+  height: 0.2em;
+  background: currentColor;
+  border-radius: 100%;
+}
+.ticket-stub {
+  background: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+.ticket-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.85rem;
+}
+.ticket-stub > span:first-child {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.ticket-stub > strong {
+  font-size: 1.12rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+.ticket-stub > time {
+  font-size: 0.73rem;
+  color: var(--graphite);
+}
+.policy-strip {
+  background: var(--bay);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.3rem 1.5rem;
+}
+.policy-strip img {
+  width: min(40%, 17rem);
+  height: 5.5rem;
+  object-fit: contain;
+}
+.receipt-sheet {
+  position: relative;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--ink);
+  background: var(--paper);
+}
+.receipt-sheet::after {
+  content: '';
+  position: absolute;
+  inset: auto -1px -5px;
+  height: 5px;
+  background:
+    linear-gradient(135deg, var(--ink) 25%, transparent 25%) 0 0/8px 8px,
+    linear-gradient(225deg, var(--ink) 25%, transparent 25%) 0 0/8px 8px;
+}
+.receipt-sheet summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px dashed var(--graphite);
+  padding: 0.8rem 1rem;
+  font-weight: 750;
+  font-size: 0.9rem;
+}
+.receipt-sheet summary::-webkit-details-marker {
+  display: none;
+}
+.receipt-sheet details[open] summary svg {
+  transform: rotate(180deg);
+}
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

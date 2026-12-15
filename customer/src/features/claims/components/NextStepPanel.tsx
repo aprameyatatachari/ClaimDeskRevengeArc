@@ -27,7 +27,11 @@ export function NextStepPanel({ claim }: { claim: ClaimDetail }) {
       <p className="text-xs font-extrabold tracking-[0.08em] uppercase">
         {OWNER_LABEL[action.owner]}
       </p>
-      <h2 id="next-title" className="mt-1 text-2xl font-black tracking-tight md:text-3xl">
+      <h2
+        id="next-title"
+        tabIndex={-1}
+        className="mt-1 text-2xl font-black tracking-tight md:text-3xl"
+      >
         {action.title}
       </h2>
       <p className="mt-2 max-w-[60ch]">{action.detail}</p>

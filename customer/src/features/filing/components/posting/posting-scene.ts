@@ -5,7 +5,8 @@ export const SCENE_IDS = ['letterbox', 'plane', 'tube', 'stamp'] as const
 export type SceneId = (typeof SCENE_IDS)[number]
 
 /** What every scene shows of the claim it is sending. */
-export type PostedClaim = Pick<ClaimSummary, 'claim_id' | 'claim_type' | 'estimated_payable_inr'>
+export type PostedClaim = Pick<ClaimSummary, 'claim_id' | 'claim_type' | 'estimated_payable_inr'> &
+  Partial<Pick<ClaimSummary, 'payout_pending'>>
 
 /** Props every scene takes. A scene calls `onLanded` once the claim has arrived. */
 export type SceneProps = { claim: PostedClaim; onLanded: () => void }

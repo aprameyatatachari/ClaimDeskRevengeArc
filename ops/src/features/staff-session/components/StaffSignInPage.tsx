@@ -1,3 +1,4 @@
+import ticketDrawing from '@claimdesk/shared/art/claim-ticket.svg'
 import { Wordmark } from '@/shared/components/Wordmark'
 
 import { StaffSignInForm } from './StaffSignInForm'
@@ -21,7 +22,7 @@ const ROLE_DUTIES = [
 export function StaffSignInPage() {
   return (
     <div className="min-h-dvh">
-      <header className="border-ink border-b-2">
+      <header className="review-mast">
         <div className="flex h-14 items-center gap-2 px-6">
           <Wordmark className="text-lg" />
           <span className="text-graphite text-sm font-bold">Ops desk</span>
@@ -32,12 +33,15 @@ export function StaffSignInPage() {
         className="mx-auto grid max-w-5xl gap-10 px-6 py-12 md:grid-cols-[1.2fr_1fr] md:gap-16 md:py-20"
       >
         <section aria-labelledby="staff-hero">
-          <h1
-            id="staff-hero"
-            className="text-headline md:text-display leading-[0.95] font-black tracking-[-0.04em]"
-          >
-            Sign in to work the queue.
-          </h1>
+          <div className="bg-ink text-paper p-5 md:p-7">
+            <h1
+              id="staff-hero"
+              className="text-headline md:text-display leading-[0.95] font-black tracking-[-0.04em]"
+            >
+              Claims review desk.
+            </h1>
+            <img src={ticketDrawing} alt="" className="mt-4 h-32 w-full object-contain" />
+          </div>
           <p className="text-graphite mt-5 max-w-[48ch] text-lg leading-relaxed">
             The ops desk is for ClaimDesk staff. What you can do on a claim depends on your role.
           </p>
@@ -52,7 +56,7 @@ export function StaffSignInPage() {
         </section>
         <section
           aria-labelledby="staff-signin-title"
-          className="border-ink self-start border-2 p-6 md:p-8"
+          className="receipt-sheet self-start p-6 md:p-8"
         >
           <h2 id="staff-signin-title" className="mb-6 text-2xl font-black tracking-[-0.03em]">
             Staff sign-in

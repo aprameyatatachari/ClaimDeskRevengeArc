@@ -23,9 +23,9 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <header className="border-ink bg-paper sticky top-0 z-20 border-b-2">
-        <div className="flex h-14 items-center gap-6 px-6">
-          <span className="flex items-baseline gap-2">
+      <header className="review-mast sticky top-0 z-20">
+        <div className="review-nav">
+          <span className="flex items-center gap-2">
             <Wordmark className="text-lg" />
             <span className="text-graphite text-sm font-bold">Ops desk</span>
           </span>

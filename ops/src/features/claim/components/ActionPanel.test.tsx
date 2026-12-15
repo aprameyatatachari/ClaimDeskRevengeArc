@@ -8,6 +8,15 @@ import { ActionPanel } from './ActionPanel'
 describe('ActionPanel', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('previews the public message and keeps the internal note private', async () => {
+    const { user } = renderWithProviders(<ActionPanel claim={makeOpsClaim()} />)
+    await user.type(screen.getByLabelText('Internal note'), 'Private inspection.')
+    await user.type(screen.getByLabelText('Message to the customer'), 'Please add a photo.')
+    const ticket = screen.getByRole('region', { name: 'Customer preview' })
+    expect(ticket).toHaveTextContent('Please add a photo.')
+    expect(ticket).not.toHaveTextContent('Private inspection.')
+  })
+
   it('saves an internal note on its own', async () => {
     const fetchMock = queueResponses({ status: 200, body: makeOpsClaim() })
     const { user } = renderWithProviders(<ActionPanel claim={makeOpsClaim()} />)

@@ -182,8 +182,22 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
             value={form.publicMessage}
             onChange={(event) => update({ publicMessage: event.target.value })}
           />
-          <p className="text-graphite text-xs">Shown on their claim page and sent to them.</p>
+          <p className="text-graphite text-xs">
+            Shown on their claim page and recorded in the outbox.
+          </p>
         </div>
+        {form.publicMessage || form.requestedDocuments.length || form.status ? (
+          <section aria-label="Customer preview" className="receipt-sheet p-4">
+            <h3 className="text-sm font-black">Customer preview</h3>
+            <p className="text-graphite my-2 text-xs">Draft · {claim.claim_id}</p>
+            {form.status === 'DOCS_PENDING' && form.requestedDocuments.length > 0 ? (
+              <p className="text-sm font-semibold">
+                Requested documents · {form.requestedDocuments.map(documentLabel).join(', ')}
+              </p>
+            ) : null}
+            <p className="break-words whitespace-pre-wrap">{form.publicMessage}</p>
+          </section>
+        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor="internal-note">Internal note</Label>
           <Textarea

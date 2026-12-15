@@ -43,6 +43,9 @@ export function FileClaimPage({ session }: Props) {
   const policy = session.policy
   const { draft, update, discard, hasSavedDraft } = useDraft(policy.policy_no)
   const [step, setStep] = useState<StepId>('what')
+  const [selectedRow, setSelectedRow] = useState<string>()
+  const [receiptOpen, setReceiptOpen] = useState(false)
+  const receipt = useRef<HTMLElement>(null)
   const [photos, setPhotos] = useState<File[]>([])
   const [showProblems, setShowProblems] = useState(false)
   const [posted, setPosted] = useState<ClaimDetail | null>(null)
@@ -56,7 +59,7 @@ export function FileClaimPage({ session }: Props) {
   const garages = useQuery({ queryKey: ['garages'], queryFn: fetchGarages, staleTime: Infinity })
   const garage = garages.data?.find((option) => option.garage_id === draft.garageId)
   const cashless = isCashless(draft, garage)
-  const preview = useEstimatePreview(draft, { cashless })
+  const preview = useEstimatePreview(draft, cashless, policy.policy_no)
   const required = customerDocuments(
     draft.claimType ? (meta.data?.required_documents[draft.claimType] ?? []) : [],
     { cashless },
@@ -141,8 +144,8 @@ export function FileClaimPage({ session }: Props) {
         ))}
       </ol>
 
-      <div className="mt-8 grid gap-10 md:grid-cols-[1fr_22rem] lg:grid-cols-[1fr_24rem]">
-        <section aria-labelledby="step-title">
+      <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
+        <section aria-labelledby="step-title" className="min-w-0">
           <h1
             id="step-title"
             ref={heading}
@@ -163,7 +166,14 @@ export function FileClaimPage({ session }: Props) {
             {step === 'garage' ? (
               <GarageStep draft={draft} update={update} homeCity={policy.city} />
             ) : null}
-            {step === 'estimate' ? <EstimateStep draft={draft} update={update} /> : null}
+            {step === 'estimate' ? (
+              <EstimateStep
+                draft={draft}
+                update={update}
+                selectedRow={selectedRow}
+                onReturn={() => receipt.current?.querySelector('summary')?.focus()}
+              />
+            ) : null}
             {step === 'documents' ? (
               <DocumentsStep
                 draft={draft}
@@ -198,11 +208,16 @@ export function FileClaimPage({ session }: Props) {
           {submit.isError ? (
             <div role="alert" className="border-alarm bg-alarm-soft mt-6 border-2 p-4 text-sm">
               <p className="text-alarm font-bold">We couldn't file your claim</p>
-              <p>{submit.error.message} Your answers are still here.</p>
+              <p>
+                {submit.error.message}{' '}
+                {photos.length
+                  ? 'Your selected photos and answers are still here. You can retry.'
+                  : 'Your answers are still here.'}
+              </p>
             </div>
           ) : null}
 
-          <div className="border-ink bg-paper fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t-2 p-3 md:static md:mt-10 md:border-0 md:p-0">
+          <div className="border-ink bg-paper fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t-2 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:static md:mt-10 md:border-0 md:p-0">
             {index > 0 ? (
               <Button
                 variant="outline"
@@ -213,18 +228,30 @@ export function FileClaimPage({ session }: Props) {
                 <span className="sr-only sm:not-sr-only">Back</span>
               </Button>
             ) : null}
-            <p className="flex-1 text-sm md:hidden" aria-hidden="true">
+            <div className="flex-1 text-sm md:hidden">
               {payout ? (
                 <>
-                  You could get{' '}
-                  <span className="tabular font-black">{formatInr(payout.payout_inr)}</span>
+                  <button
+                    type="button"
+                    className="tabular text-left font-bold underline"
+                    onClick={() => {
+                      const details = receipt.current?.querySelector('details')
+                      if (details) {
+                        details.open = true
+                        details.querySelector('summary')?.focus()
+                      }
+                      receipt.current?.scrollIntoView({ block: 'center' })
+                    }}
+                  >
+                    Why {formatInr(payout.payout_inr)}?
+                  </button>
                 </>
               ) : null}
-            </p>
+            </div>
             {step === 'review' ? (
               <Button
                 className="h-12 px-6 text-base font-bold"
-                disabled={submit.isPending}
+                disabled={submit.isPending || preview.updating || preview.isError}
                 onClick={send}
               >
                 {submit.isPending ? (
@@ -232,7 +259,7 @@ export function FileClaimPage({ session }: Props) {
                 ) : (
                   <Send aria-hidden="true" />
                 )}
-                Send my claim
+                {submit.isPending && photos.length ? 'Uploading photos…' : 'Send my claim'}
               </Button>
             ) : (
               <Button className="h-12 px-6 text-base font-bold" onClick={next}>
@@ -245,12 +272,40 @@ export function FileClaimPage({ session }: Props) {
 
         <aside
           aria-label="Payout estimate"
-          className="hidden self-start md:sticky md:top-6 md:block"
+          ref={receipt}
+          className="min-w-0 scroll-mb-28 self-start md:sticky md:top-6"
         >
-          {isPayoutPending ? (
+          {preview.isError ? (
+            <div className="receipt-sheet p-4" role="alert">
+              <p>Couldn’t update the payout estimate.</p>
+              <Button variant="outline" onClick={() => void preview.refetch()}>
+                Retry estimate
+              </Button>
+            </div>
+          ) : preview.updating ? (
+            <p role="status" className="receipt-sheet p-4">
+              Updating estimate…
+            </p>
+          ) : isPayoutPending ? (
             <PayoutPendingNote cashless={cashless} isFiled={false} />
           ) : payout ? (
-            <PayoutReceipt payout={payout} ncbAtStakeInr={preview.data?.ncb_at_stake_inr} />
+            <PayoutReceipt
+              open={receiptOpen}
+              onOpenChange={setReceiptOpen}
+              previousQuote={preview.previousQuote}
+              payout={payout}
+              ncbAtStakeInr={preview.data?.ncb_at_stake_inr}
+              rowIds={preview.rows.map((line) => line.rowId)}
+              selectedRow={selectedRow}
+              onSelectRow={
+                step === 'estimate'
+                  ? (id) => {
+                      setSelectedRow(id)
+                      document.getElementById(`item-${id}`)?.focus()
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <div className="border-ink text-graphite border-2 border-dashed p-5 text-sm">
               Choose what happened and when, and your payout estimate appears here.
@@ -267,14 +322,6 @@ export function FileClaimPage({ session }: Props) {
           </p>
         </aside>
       </div>
-      {step === 'review' && isPayoutPending ? (
-        <PayoutPendingNote cashless={cashless} isFiled={false} className="mt-8 md:hidden" />
-      ) : null}
-      {step === 'review' && payout ? (
-        <div className="mt-8 md:hidden">
-          <PayoutReceipt payout={payout} ncbAtStakeInr={preview.data?.ncb_at_stake_inr} />
-        </div>
-      ) : null}
     </div>
   )
 }

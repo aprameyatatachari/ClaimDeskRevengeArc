@@ -48,16 +48,11 @@ Frontend and UI rules for AI coding agents. Read this for any UI work (component
 
 ## ClaimDesk visual system
 
-Recorded from the built customer and ops apps. Tokens live in `shared/src/theme.css`; both apps import it, so change a value there and nowhere else.
+The customer and reviewer handle the same claim ticket. Both apps use the colours, type and paper treatments in [the shared theme](shared/src/theme.css). The policyholder’s and reviewer’s tasks are described in [PRODUCT.md](PRODUCT.md), with the illustrated journey in [the line-art brief](docs/ClaimDesk_Line_Art_UI_Brief.md).
 
-- **World:** a printed campaign sheet after fineacts.co, made calm enough for insurance. White paper, ink-black type, 2px ink rules, square corners (`--radius: 0`). Light only: the apps are used in daylight on phones and in bright offices.
-- **Type:** Figtree Variable for everything. Headlines at weight 900 with tight tracking (`text-display` 3.5rem, `text-headline` 2.25rem); body at 16px on phones; `tabular` for every amount.
-- **Colour carries meaning, never decoration:**
-  - `marker` yellow: someone must act now. For customers it is "your turn"; for ops it is a status that needs a person.
-  - `sky` blue: we are on it, waiting on someone else, or the selected row.
-  - `mint` with `mint-ink`: settled or received.
-  - `alarm` red: SLA breaches, rejections and errors only.
-- **Components:** shadcn/ui (Lyra style) restyled to the tokens. Panels are 2px ink boxes with a `paper-2` title bar in ops. The payout is shown as a receipt: lines, deductions and one inverted ink total.
-- **Status names:** ops shows the exact rules status names (`MANUAL_REVIEW`). Customers see plain labels from the API and never see internal review states.
-- **Motion:** one authored moment: the payout total counts up when it changes, through GSAP `matchMedia` so reduced-motion users see the final value at once. Ops has no decorative motion; transitions are 150ms colour changes.
-- **Charts:** one series per chart, in ink, with values written beside bars. Red appears only on SLA-risk buckets.
+- **Garage entry.** Place the policy form beside the graphite service bay on wide screens. On phones, keep the illustration shallow so the fields stay within reach. Draw the car and two-wheeler in side elevation under a garage light. Use warm-white contours, lighter construction lines and enough open space to read the wheels and silhouette at phone size. Reuse the [original drawings](shared/src/art/) and outlined registration plate. For an unknown policy model, show the plate alone.
+- **Paper and type.** Inside the apps, use warm paper, near-black ink and square corners. Use a strong ink rule around a ticket, a fine rule between figures and a dashed line at a tear. Keep reading surfaces plain. Figtree Variable supplies closely set bold headings and regular body text. Keep plates, references and amounts selectable. Align rupees with tabular figures and Indian digit grouping.
+- **Claim ticket.** Reuse the [ticket stub](shared/src/desk/TicketStub.tsx) for the claim reference and incident date. A tinted paper stub and punched perforation distinguish it from the body, where the reader finds the status, owner and next action. Customers see plain-language labels. Reviewers see the exact rule status and its reason.
+- **Colour and ownership.** Marker yellow signals that a person needs to act. Sky blue marks team ownership or the selected row. Mint with dark green ink marks receipt, approval or settlement. Alarm red marks errors, rejections and SLA breaches. Pair each status colour with a readable label. In charts, label values directly and reserve red for SLA risk.
+- **Payout receipt.** Show the garage estimate and estimated payout before the customer expands anything. Print the payout in paper-coloured type on an ink band. At the perforation, the keyboard-operable **Why ₹…?** disclosure opens the server’s item amounts, depreciation, deductible and any applicable add-on or cap. During filing, selecting an item identifies its matching quote row even when two names repeat. For theft, start with insured value and explain the deductible. Print a confirmed approved amount on its own mint line.
+- **Motion and focus.** Reveal the selected vehicle profile briefly. When a fresh payout arrives, animate the total and highlight changed figures. Announce the final amount once. With reduced motion, show the drawing and final values immediately and keep tickets still on focus. Keep the form, receipt disclosure and navigation usable throughout.

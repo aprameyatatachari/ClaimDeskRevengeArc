@@ -1,4 +1,5 @@
-import { CLAIM_TYPE_LABELS, formatDate, formatInr } from '@claimdesk/shared/format'
+import { TicketStub } from '@claimdesk/shared/desk/TicketStub'
+import { CLAIM_TYPE_LABELS, formatInr } from '@claimdesk/shared/format'
 import { Link } from 'react-router'
 
 import { SlaBadge } from '@/shared/components/SlaBadge'
@@ -12,11 +13,12 @@ type Props = {
   rows: QueueRow[]
   selectedIndex: number
   onSelect: (index: number) => void
+  returnTo: string
   now?: Date
 }
 
 /** The queue as claim tickets on the desk: stub with the ID and clock, body with the case. */
-export function QueueTickets({ rows, selectedIndex, onSelect, now }: Props) {
+export function QueueTickets({ rows, selectedIndex, onSelect, now, returnTo }: Props) {
   return (
     <ol aria-label="Claims" className="ticket-table space-y-3 p-3">
       {rows.map((row, index) => {
@@ -25,19 +27,34 @@ export function QueueTickets({ rows, selectedIndex, onSelect, now }: Props) {
           <li
             key={row.claim_id}
             aria-current={selected ? 'true' : undefined}
-            onMouseEnter={() => onSelect(index)}
-            className="ticket grid grid-cols-[9.5rem_1fr] text-sm"
+            className="ticket grid grid-cols-[6.6rem_minmax(0,1fr)] text-sm sm:grid-cols-[8rem_minmax(0,1fr)]"
           >
-            <div className="flex flex-col gap-1.5 p-3">
-              <Link
-                to={`/claims/${row.claim_id}`}
-                className="text-lg leading-none font-black tracking-tight after:absolute after:inset-0 focus-visible:outline-none"
-              >
-                {row.claim_id}
-              </Link>
-              <span className="text-graphite text-xs">{formatDate(row.reported_at)}</span>
+            <TicketStub
+              date={row.incident_date}
+              reference={
+                <Link
+                  to={`/claims/${row.claim_id}`}
+                  state={{ returnTo }}
+                  onClick={(event) => {
+                    if (
+                      event.detail > 0 &&
+                      !event.ctrlKey &&
+                      !event.metaKey &&
+                      !event.shiftKey &&
+                      window.matchMedia('(min-width: 1280px)').matches
+                    ) {
+                      event.preventDefault()
+                      onSelect(index)
+                    }
+                  }}
+                  className="text-lg leading-none font-black tracking-tight after:absolute after:inset-0 focus-visible:outline-none"
+                >
+                  {row.claim_id}
+                </Link>
+              }
+            >
               <SlaBadge sla={row.sla} now={now} />
-            </div>
+            </TicketStub>
             <div className="ticket-perforation grid gap-x-6 gap-y-2 p-3 pl-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
               <div className="min-w-0">
                 <p className="font-bold">

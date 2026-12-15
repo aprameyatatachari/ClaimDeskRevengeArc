@@ -19,11 +19,11 @@ export function NcbDecisionPanel({ claim }: { claim: ClaimDetail }) {
       </h2>
       <div className="grid grid-cols-2">
         <div className="border-ink border-r-2 p-5">
-          <p className="text-graphite text-sm">This claim pays about</p>
+          <p className="text-graphite text-sm">Estimated payout</p>
           <p className="tabular text-3xl font-black">{formatInr(payout)}</p>
         </div>
-        <div className="bg-marker p-5">
-          <p className="text-sm">Your bonus is worth about</p>
+        <div className="bg-paper-2 p-5">
+          <p className="text-sm">Bonus at stake</p>
           <p className="tabular text-3xl font-black">{formatInr(stake)}</p>
         </div>
       </div>
@@ -44,8 +44,7 @@ export function NcbDecisionPanel({ claim }: { claim: ClaimDetail }) {
           Keep my bonus, withdraw claim
         </Button>
         <Button
-          variant="outline"
-          className="border-ink h-12 flex-1 border-2 text-base font-bold"
+          className="h-12 flex-1 text-base font-bold"
           disabled={decideNcb.isPending}
           onClick={() => decideNcb.mutate('proceed')}
         >

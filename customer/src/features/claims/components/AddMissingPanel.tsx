@@ -23,7 +23,10 @@ export function AddMissingPanel({ claim }: { claim: ClaimDetail }) {
 
   const send = async () => {
     try {
-      if (photos.length > 0) await actions.uploadPhotos.mutateAsync(photos)
+      if (photos.length > 0) {
+        await actions.uploadPhotos.mutateAsync(photos)
+        setPhotos([])
+      }
       if (ticked.length > 0) await actions.addDocuments.mutateAsync(ticked)
       setPhotos([])
       setTicked([])
@@ -36,7 +39,7 @@ export function AddMissingPanel({ claim }: { claim: ClaimDetail }) {
   const error = actions.uploadPhotos.error ?? actions.addDocuments.error
   return (
     <section aria-labelledby="missing-title" className="border-ink border-2 p-5">
-      <h2 id="missing-title" className="text-lg font-black">
+      <h2 id="missing-title" tabIndex={-1} className="text-lg font-black">
         Send what we still need
       </h2>
       {paperMissing.length > 0 ? (
@@ -62,7 +65,17 @@ export function AddMissingPanel({ claim }: { claim: ClaimDetail }) {
       ) : null}
       {photosWanted ? (
         <div className="mt-4">
-          <PhotoPicker photos={photos} onChange={setPhotos} />
+          <PhotoPicker
+            photos={photos}
+            onChange={setPhotos}
+            status={
+              actions.uploadPhotos.isPending
+                ? 'Uploading'
+                : actions.uploadPhotos.isError
+                  ? 'Upload failed'
+                  : 'Selected on device'
+            }
+          />
         </div>
       ) : null}
       <Button

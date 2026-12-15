@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
+import { TicketStub } from '@claimdesk/shared/desk/TicketStub'
 import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft, CircleCheck } from 'lucide-react'
-import { CLAIM_TYPE_LABELS, documentLabel, formatDate, formatInr } from '@claimdesk/shared/format'
+import { CLAIM_TYPE_LABELS, documentLabel, formatInr } from '@claimdesk/shared/format'
 
 import { Skeleton } from '@/shared/ui/skeleton'
 import { PageMessage } from '@/shared/components/PageMessage'
@@ -22,6 +24,16 @@ export function ClaimPage() {
   const location = useLocation()
   const justFiled = (location.state as { justFiled?: boolean } | null)?.justFiled === true
   const claim = useClaim(claimId)
+
+  useEffect(() => {
+    if (claim.isSuccess) {
+      const target = ['#missing-title', '#next-title'].includes(location.hash)
+        ? location.hash.slice(1)
+        : 'claim-heading'
+      const heading = document.getElementById(target) ?? document.getElementById('claim-heading')
+      heading?.focus()
+    }
+  }, [claim.isSuccess, claimId, location.hash])
 
   if (claim.isPending)
     return (
@@ -62,13 +74,13 @@ export function ClaimPage() {
           Claim {data.claim_id} is filed. We've sent you a copy of everything below.
         </p>
       ) : null}
-      <header className="border-ink mt-4 flex flex-wrap items-end justify-between gap-4 border-b-2 pb-5">
+      <header className="ticket mt-4 flex flex-wrap items-center gap-4 pr-4">
+        <TicketStub reference={data.claim_id} date={data.incident_date} />
         <div>
-          <p className="text-graphite text-sm">
-            {data.claim_id} · happened {formatDate(data.incident_date)}
-            {data.garage ? ` · ${data.garage.name}` : ''}
-          </p>
-          <h1 className="text-headline mt-1 font-black">{CLAIM_TYPE_LABELS[data.claim_type]}</h1>
+          <p className="text-graphite text-sm">{data.garage?.name}</p>
+          <h1 id="claim-heading" tabIndex={-1} className="text-headline mt-1 font-black">
+            {CLAIM_TYPE_LABELS[data.claim_type]}
+          </h1>
         </div>
         <StatusStamp status={data.status} label={data.status_label} size="lg" />
       </header>
@@ -127,7 +139,7 @@ export function ClaimPage() {
           {data.photos.length > 0 ? (
             <section aria-labelledby="photos-title">
               <h2 id="photos-title" className="text-sm font-extrabold tracking-[0.06em] uppercase">
-                Your photos
+                Received photos
               </h2>
               <ul className="mt-2 grid grid-cols-3 gap-2">
                 {data.photos.map((photo) => (
