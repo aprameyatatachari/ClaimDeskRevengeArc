@@ -109,8 +109,15 @@ def test_customer_session_does_not_open_the_ops_desk(client: TestClient) -> None
     assert client.get("/api/ops/claims").status_code == 401
 
 
-def _settings_without_demo(tmp_path: Path, **overrides: str) -> Settings:
-    return replace(make_settings(tmp_path / "db.sqlite3"), demo_mode=False, **overrides)
+def _settings_without_demo(
+    tmp_path: Path, admin_email: str | None = None, admin_password: str | None = None
+) -> Settings:
+    return replace(
+        make_settings(tmp_path / "db.sqlite3"),
+        demo_mode=False,
+        admin_email=admin_email,
+        admin_password=admin_password,
+    )
 
 
 def test_outside_demo_mode_there_are_no_demo_accounts(tmp_path: Path) -> None:
