@@ -11,6 +11,7 @@ import { ClaimTimeline } from './ClaimTimeline'
 import { MessagesList } from './MessagesList'
 import { NcbDecisionPanel } from './NcbDecisionPanel'
 import { NextStepPanel } from './NextStepPanel'
+import { PayoutPendingNote } from './PayoutPendingNote'
 import { PayoutReceipt } from './PayoutReceipt'
 import { StatusStamp } from './StatusStamp'
 import { WithdrawButton } from './WithdrawButton'
@@ -84,7 +85,9 @@ export function ClaimPage() {
         </div>
 
         <aside className="space-y-6 md:sticky md:top-6 md:self-start">
-          {data.payout ? (
+          {data.payout_pending && data.payout ? (
+            <PayoutPendingNote cashless={data.garage?.network === true} isFiled />
+          ) : data.payout ? (
             <PayoutReceipt payout={data.payout} approvedAmountInr={data.approved_amount_inr} />
           ) : (
             <div className="border-ink border-2 p-5">

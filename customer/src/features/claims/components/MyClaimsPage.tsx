@@ -16,7 +16,10 @@ import { StatusStamp } from './StatusStamp'
 
 /** One claim as a paper ticket: a stub with the claim number, the body with where it stands. */
 function ClaimTicket({ claim }: { claim: ClaimSummary }) {
-  const amount = claim.approved_amount_inr ?? claim.estimated_payable_inr
+  // No estimate yet: the payout is unknown, not ₹0.
+  const amount = claim.payout_pending
+    ? null
+    : (claim.approved_amount_inr ?? claim.estimated_payable_inr)
   const yourMove = claim.next_action.owner === 'customer'
   return (
     <li className="ticket group grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]">

@@ -1,4 +1,4 @@
-import type { ClaimType, EstimateLine } from '@claimdesk/shared/api-types'
+import type { ClaimType, EstimateLine, Garage } from '@claimdesk/shared/api-types'
 
 /** Everything the customer has typed so far. Photos live in memory only (files can't be stored). */
 export type ClaimDraft = {
@@ -51,12 +51,46 @@ export const DEFAULT_CAUSE: Record<ClaimType, string> = {
 export const STEPS = ['what', 'garage', 'estimate', 'documents', 'review'] as const
 export type StepId = (typeof STEPS)[number]
 
+/** Whether the repair is cashless, which changes what the customer is asked for. */
+export type RepairOptions = { cashless?: boolean }
+
+const ESTIMATE_DOCUMENT = 'REPAIR_ESTIMATE'
+
+/**
+ * A cashless repair: the chosen garage is one of our partner (network) garages. It sends its
+ * quotation to us and we settle with it directly, so the customer has no estimate to give.
+ */
+export function isCashless(draft: ClaimDraft, garage: Garage | undefined): boolean {
+  return draft.claimType !== 'theft' && garage?.garage_id === draft.garageId && garage.network
+}
+
 /**
  * The steps for this kind of claim. A stolen car isn't going to a garage, so theft claims skip
- * the garage step entirely.
+ * the garage step; a cashless repair skips the estimate, which the garage sends us itself.
  */
-export function stepsFor(claimType: ClaimType | null): readonly StepId[] {
-  return claimType === 'theft' ? STEPS.filter((step) => step !== 'garage') : STEPS
+export function stepsFor(
+  claimType: ClaimType | null,
+  { cashless = false }: RepairOptions = {},
+): readonly StepId[] {
+  return STEPS.filter(
+    (step) => !(step === 'garage' && claimType === 'theft') && !(step === 'estimate' && cashless),
+  )
+}
+
+/** The documents the customer sends: at a partner garage the garage sends the estimate. */
+export function customerDocuments(
+  required: string[],
+  { cashless = false }: RepairOptions = {},
+): string[] {
+  return cashless ? required.filter((doc) => doc !== ESTIMATE_DOCUMENT) : required
+}
+
+/** The estimate lines the customer gives: none for theft, none when the garage quotes. */
+export function customerEstimate(
+  draft: ClaimDraft,
+  { cashless = false }: RepairOptions = {},
+): EstimateLine[] {
+  return draft.claimType === 'theft' || cashless ? [] : draft.estimate
 }
 
 export const STEP_TITLES: Record<StepId, string> = {
@@ -91,7 +125,7 @@ export function stepProblems(step: StepId, draft: ClaimDraft, today: string): st
 }
 
 /** The JSON body for POST /api/customer/claims. Call only once every step is done. */
-export function toClaimPayload(draft: ClaimDraft) {
+export function toClaimPayload(draft: ClaimDraft, repair: RepairOptions = {}) {
   return {
     claim_type: draft.claimType,
     incident_date: draft.incidentDate,
@@ -104,11 +138,10 @@ export function toClaimPayload(draft: ClaimDraft) {
       commercial_use: draft.commercialUse ?? false,
       cause: draft.cause,
     },
-    documents_submitted: draft.documents.filter((doc) => doc !== 'PHOTOS'),
-    estimate:
-      draft.claimType === 'theft'
-        ? []
-        : draft.estimate.map((line) => ({ ...line, item: line.item.trim() })),
+    documents_submitted: customerDocuments(draft.documents, repair).filter(
+      (doc) => doc !== 'PHOTOS',
+    ),
+    estimate: customerEstimate(draft, repair).map((line) => ({ ...line, item: line.item.trim() })),
   }
 }
 

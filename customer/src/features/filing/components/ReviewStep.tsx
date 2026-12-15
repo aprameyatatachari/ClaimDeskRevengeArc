@@ -6,6 +6,8 @@ import { CAUSES, type ClaimDraft, type StepId } from '../draft'
 type Props = {
   draft: ClaimDraft
   garage: Garage | undefined
+  /** A partner garage sends the quotation, so there's no estimate to review. */
+  cashless: boolean
   required: string[]
   photoCount: number
   onEdit: (step: StepId) => void
@@ -39,7 +41,7 @@ function Row({
 }
 
 /** One last look before sending. Every line links back to its step. */
-export function ReviewStep({ draft, garage, required, photoCount, onEdit }: Props) {
+export function ReviewStep({ draft, garage, cashless, required, photoCount, onEdit }: Props) {
   const have = new Set([...draft.documents, ...(photoCount > 0 ? ['PHOTOS'] : [])])
   const missing = required.filter((doc) => !have.has(doc))
   const cause = CAUSES.find((option) => option.value === draft.cause)?.label ?? draft.cause
@@ -69,6 +71,12 @@ export function ReviewStep({ draft, garage, required, photoCount, onEdit }: Prop
           onEdit={onEdit}
         />
       </dl>
+      {cashless && garage ? (
+        <p className="bg-sky p-4 text-sm">
+          <span className="font-extrabold">Cashless repair.</span> {garage.name} sends its quotation
+          to us and we settle the bill with them directly. You don’t need a repair estimate.
+        </p>
+      ) : null}
       {missing.length > 0 ? (
         <div className="bg-marker p-4">
           <p className="font-extrabold">Still to send after filing</p>

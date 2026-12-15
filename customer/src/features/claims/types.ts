@@ -11,6 +11,7 @@ import type {
 /** The customer's view of a status: never reveals internal review states. */
 export type CustomerStatusKey =
   | 'needs_documents'
+  | 'with_garage'
   | 'under_review'
   | 'decision_needed'
   | 'approved'
@@ -27,6 +28,8 @@ export type ClaimSummary = {
   reported_at: string
   description: string
   estimated_payable_inr: number | null
+  /** No estimate lines yet, so the payout isn't known (it is not ₹0). */
+  payout_pending: boolean
   approved_amount_inr: number | null
   ncb_at_stake_inr: number
   status_updated_at: string

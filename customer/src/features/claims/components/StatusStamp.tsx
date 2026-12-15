@@ -7,6 +7,7 @@ const STATUS_TONE: Record<CustomerStatusKey, string> = {
   needs_documents: 'bg-marker text-ink',
   decision_needed: 'bg-marker text-ink',
   under_review: 'bg-sky text-ink',
+  with_garage: 'bg-sky text-ink',
   approved: 'bg-ink text-paper',
   settled: 'bg-mint text-mint-ink',
   rejected: 'border-2 border-alarm text-alarm',

@@ -63,6 +63,7 @@ export function makeClaim(overrides: Partial<ClaimDetail> = {}): ClaimDetail {
     reported_at: '2026-12-13T10:00:00',
     description: '',
     estimated_payable_inr: 6750,
+    payout_pending: false,
     approved_amount_inr: null,
     ncb_at_stake_inr: 7700,
     status_updated_at: '2026-12-13T10:00:00',

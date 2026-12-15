@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { EMPTY_DRAFT, stepProblems, stepsFor, toClaimPayload, type ClaimDraft } from './draft'
+import {
+  customerDocuments,
+  EMPTY_DRAFT,
+  isCashless,
+  stepProblems,
+  stepsFor,
+  toClaimPayload,
+  type ClaimDraft,
+} from './draft'
 
 const TODAY = '2026-12-14'
 
@@ -87,6 +95,18 @@ describe('toClaimPayload', () => {
     })
   })
 
+  it('sends no estimate and no estimate document for a cashless repair', () => {
+    const payload = toClaimPayload(
+      makeDraft({
+        documents: ['RC', 'REPAIR_ESTIMATE'],
+        estimate: [{ item: 'Bumper', part_type: 'plastic', amount_inr: 9000 }],
+      }),
+      { cashless: true },
+    )
+    expect(payload.estimate).toEqual([])
+    expect(payload.documents_submitted).toEqual(['RC'])
+  })
+
   it('drops estimate lines on theft claims', () => {
     const payload = toClaimPayload(
       makeDraft({
@@ -95,5 +115,32 @@ describe('toClaimPayload', () => {
       }),
     )
     expect(payload.estimate).toEqual([])
+  })
+})
+
+describe('cashless repairs', () => {
+  const partner = { garage_id: 'G-01', name: 'Silk Board Motors', city: 'Bengaluru', network: true }
+  const outside = { ...partner, garage_id: 'G-02', network: false }
+
+  it('are repairs at the chosen partner garage', () => {
+    expect(isCashless(makeDraft({ garageId: 'G-01' }), partner)).toBe(true)
+    expect(isCashless(makeDraft({ garageId: 'G-02' }), outside)).toBe(false)
+    expect(isCashless(makeDraft({ claimType: 'theft', garageId: 'G-01' }), partner)).toBe(false)
+    expect(isCashless(makeDraft({ garageId: 'G-01' }), undefined)).toBe(false)
+  })
+
+  it('skip the estimate step', () => {
+    expect(stepsFor('accident', { cashless: true })).toEqual([
+      'what',
+      'garage',
+      'documents',
+      'review',
+    ])
+  })
+
+  it('do not ask the customer for the repair estimate', () => {
+    const required = ['RC', 'REPAIR_ESTIMATE', 'PHOTOS']
+    expect(customerDocuments(required, { cashless: true })).toEqual(['RC', 'PHOTOS'])
+    expect(customerDocuments(required)).toEqual(required)
   })
 })
