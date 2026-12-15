@@ -16,7 +16,7 @@ export function AppShell() {
   const isAdmin = useHasRole('admin')
   const nav = isAdmin ? [...NAV, { to: '/admin', label: 'Admin', end: false }] : NAV
   return (
-    <div className="min-h-dvh">
+    <div className="review-console min-h-dvh">
       <a
         href="#main"
         className="focus:bg-marker sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:p-2"
