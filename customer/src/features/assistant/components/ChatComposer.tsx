@@ -10,10 +10,12 @@ type Props = {
   onDraftChange: (text: string) => void
   isSending: boolean
   onSend: (message: string) => void
+  /** Which question the box answers, when the assistant asked several. */
+  question?: string | null
 }
 
 /** Where the customer types. Enter sends; Shift+Enter starts a new line. */
-export function ChatComposer({ draft, onDraftChange, isSending, onSend }: Props) {
+export function ChatComposer({ draft, onDraftChange, isSending, onSend, question }: Props) {
   const [isComposing, setIsComposing] = useState(false)
   const send = () => {
     if (isSending || !draft.trim()) return
@@ -21,15 +23,20 @@ export function ChatComposer({ draft, onDraftChange, isSending, onSend }: Props)
   }
   return (
     <div className="border-ink bg-paper sticky bottom-0 border-t-2 py-3">
+      {question ? (
+        <p aria-hidden="true" className="text-graphite mb-1.5 text-xs font-bold">
+          {question}
+        </p>
+      ) : null}
       <div className="flex items-end gap-2">
         <Label htmlFor="assistant-message" className="sr-only">
-          Your message
+          {question ?? 'Your message'}
         </Label>
         <Textarea
           id="assistant-message"
           rows={2}
           maxLength={2000}
-          placeholder="Tell us what happened…"
+          placeholder={question ? 'Your answer…' : 'Tell us what happened…'}
           className="border-ink min-h-12 flex-1 border-2 text-base"
           value={draft}
           onChange={(event) => onDraftChange(event.target.value)}
@@ -52,7 +59,7 @@ export function ChatComposer({ draft, onDraftChange, isSending, onSend }: Props)
           ) : (
             <Send aria-hidden="true" />
           )}
-          Send
+          {question ? 'Next' : 'Send'}
         </Button>
       </div>
     </div>

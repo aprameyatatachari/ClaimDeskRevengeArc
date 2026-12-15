@@ -29,6 +29,15 @@ from app.shared.database import transaction
 
 ACTOR = "customer"
 NO_EXCLUSION = Declarations(True, False, False, "collision")
+PAYOUT_AFTER_ESTIMATE = "The payout will be confirmed once the repair estimate is provided."
+CASHLESS_FILED = (
+    "We have filed your claim and your payout status will be updated once we have the "
+    "quotation from our partner garage."
+)
+CASHLESS_ESTIMATE = (
+    "This is a cashless partner garage: it sends its quotation to us directly and we "
+    "settle with it, so the customer needs no repair estimate. " + CASHLESS_FILED
+)
 
 
 def _required_text(arguments: dict[str, Any], name: str) -> str:
@@ -82,6 +91,11 @@ class FilingTools:
             ],
         }
 
+    def _is_cashless(self, garage_id: object) -> bool:
+        garages = {garage.garage_id: garage for garage in list_garages(self._connection)}
+        garage = garages.get(str(garage_id or "").strip().upper())
+        return garage is not None and garage.network
+
     def estimate_payout(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             body = EstimatePreviewIn.model_validate(arguments)
@@ -92,6 +106,15 @@ class FilingTools:
             raise ToolInputError("The incident date can't be in the future.")
         if body.incident_date < terms.first_registration_date:
             raise ToolInputError("The incident date is before the car was first registered.")
+        if not body.estimate:
+            # Without estimate lines the engine would say ₹0, which isn't the real payout.
+            cashless = self._is_cashless(arguments.get("garage_id"))
+            return {
+                "payout_pending": True,
+                "cashless": cashless,
+                "claiming_costs_more_than_ncb": False,
+                "note": CASHLESS_ESTIMATE if cashless else PAYOUT_AFTER_ESTIMATE,
+            }
         claim = ClaimInput(
             claim_id="PREVIEW",
             claim_type=body.claim_type,
@@ -105,6 +128,7 @@ class FilingTools:
         payout = compute_payout(claim, terms, prior)
         stake = ncb_at_stake_inr(terms)
         return {
+            "payout_pending": False,
             "payout": asdict(payout),
             "ncb_at_stake_inr": stake,
             "claiming_costs_more_than_ncb": stake > 0 and payout.payout_inr < stake,
@@ -135,10 +159,16 @@ class FilingTools:
                 "claim_id",
                 "status_label",
                 "next_action",
-                "estimated_payable_inr",
+                "payout_pending",
                 "needs_ncb_decision",
             )
         }
+        if not detail["payout_pending"]:
+            summary["estimated_payable_inr"] = detail["estimated_payable_inr"]
+        elif self._is_cashless(record.garage_id):
+            summary["tell_the_customer"] = CASHLESS_FILED
+        else:
+            summary["tell_the_customer"] = PAYOUT_AFTER_ESTIMATE
         # Names, not codes, so the reply to the customer reads naturally.
         missing = detail["documents"]["missing"]
         return summary | {"still_needed": [DOCUMENT_NAMES.get(doc, doc) for doc in missing]}
@@ -191,12 +221,17 @@ class FilingTools:
             ),
             Tool(
                 "estimate_payout",
-                "Estimate the payout and whether claiming costs more than the NCB.",
+                "Estimate the payout and whether claiming costs more than the NCB. With no "
+                "estimate lines the payout is pending, never zero.",
                 {
                     "type": "object",
                     "properties": {
                         "claim_type": claim_type,
                         "incident_date": {"type": "string", "description": "YYYY-MM-DD"},
+                        "garage_id": {
+                            "type": ["string", "null"],
+                            "description": "The chosen garage, from list_garages.",
+                        },
                         "estimate": estimate_lines,
                     },
                     "required": ["claim_type", "incident_date"],

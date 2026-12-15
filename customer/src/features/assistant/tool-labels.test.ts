@@ -19,6 +19,26 @@ describe('describeToolCall', () => {
     expect(describeToolCall(call)).toBe('Estimated your payout: about ₹3,300')
   })
 
+  it('never shows ₹0 when there is no repair estimate yet', () => {
+    const call = makeCall({
+      name: 'estimate_payout',
+      result: { payout_pending: true, cashless: false },
+    })
+
+    expect(describeToolCall(call)).toBe(
+      'Checked your payout: confirmed once the repair estimate is in',
+    )
+  })
+
+  it('says the partner garage quotes a cashless repair', () => {
+    const call = makeCall({
+      name: 'estimate_payout',
+      result: { payout_pending: true, cashless: true },
+    })
+
+    expect(describeToolCall(call)).toBe('Checked your payout: our partner garage will quote it')
+  })
+
   it('names the claim type when checking documents', () => {
     const call = makeCall({
       name: 'get_required_documents',
