@@ -221,14 +221,16 @@ Every `/api/ops/*` endpoint needs a staff session (401 without one). Staff roles
 #### `GET /api/ops/claims/{claim_id}`
 
 - **What it does:** returns the full claim for review.
-- **Response:** the queue row plus `policy`, `declarations`, `documents`, `estimate`, `decision {status, flags, matched_rule, reason, payout, rule_trace[]}`, `photos`, `history[] {at, actor, event_type, from_status, to_status, public_message, internal_note}`, `notifications[]`, `reminders_sent`, `idv_used_this_year_inr`, `allowed_transitions[]`, `customer_view`.
+- **Response:** the queue row plus `can_decide` (true for senior ops and admin), `policy`, `declarations`, `documents`, `estimate`, `decision {status, flags, matched_rule, reason, payout, rule_trace[]}`, `photos`, `history[] {at, actor, event_type, from_status, to_status, public_message, internal_note}`, `notifications[]`, `reminders_sent`, `idv_used_this_year_inr`, `allowed_transitions[]`, `customer_view`.
 
 #### `PATCH /api/ops/claims/{claim_id}`
 
 - **What it does:** changes status, approves an amount, asks for documents, messages the customer or adds a note. Any mix of these is allowed.
-- **Request body:** `{"status"?, "approved_amount_inr"?, "requested_documents"?, "public_message"?, "internal_note"?}`.
+- **Request body:** `{"status"?, "approved_amount_inr"?, "requested_documents"?, "public_message"?, "internal_note"?, "escalation_tag"?}`.
 - **Rules:**
-  - Only the moves in `allowed_transitions` are accepted (409 otherwise).
+  - Only the moves in `allowed_transitions` are accepted (409 otherwise). The list only holds the moves the signed-in role may make.
+  - `APPROVED`, `REJECTED`, `SETTLED` and any `approved_amount_inr` need senior ops or admin (403 for ops).
+  - `SENIOR_REVIEW` needs an `escalation_tag`: `READY_TO_APPROVE`, `RECOMMEND_REJECTION`, `HIGH_VALUE`, `SUSPECTED_FRAUD`, `COVERAGE_QUESTION` or `OTHER` (which also needs an `internal_note`). The tag shows on the queue row until the claim leaves senior review.
   - `DOCS_PENDING` needs `requested_documents`.
   - `REJECTED` needs a `public_message` as the reason.
   - `APPROVED` needs an amount from ₹1 up to the IDV, and an `internal_note` if the amount is above the estimate.
@@ -239,7 +241,7 @@ Every `/api/ops/*` endpoint needs a staff session (401 without one). Staff roles
 
 - **What it does:** enters the partner garage's quotation for a cashless claim waiting in `AWAITING_GARAGE_QUOTE`, then re-runs triage.
 - **Request body:** `{"estimate": [{"item", "part_type", "amount_inr"}]}`, 1 to 50 lines.
-- **Rules:** 409 unless the claim is in `AWAITING_GARAGE_QUOTE`. The quotation also counts as the repair estimate document.
+- **Rules:** senior ops or admin only (403 for ops). 409 unless the claim is in `AWAITING_GARAGE_QUOTE`. The quotation also counts as the repair estimate document.
 - **Response:** the updated full claim.
 
 #### `GET /api/ops/claims/{claim_id}/photos/{photo_id}`

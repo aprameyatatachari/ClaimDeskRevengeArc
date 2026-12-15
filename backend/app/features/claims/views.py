@@ -6,7 +6,10 @@ import sqlite3
 from datetime import datetime
 from typing import Any
 
+from app.features.auth.roles import Role
 from app.features.claims import activity, progress
+from app.features.claims.authority import can_decide, transitions_for
+from app.features.claims.escalation import ESCALATION_LABELS, EscalationTag
 from app.features.claims.ops_service import allowed_transitions
 from app.features.claims.repository import ClaimRecord, list_claims
 from app.features.engine import (
@@ -188,6 +191,10 @@ def ops_queue_row(
         "reg_no": policy.terms.reg_no,
         "garage": garage_view(garage),
         "next_action_owner": action.owner,
+        "escalation_tag": record.escalation_tag,
+        "escalation_label": ESCALATION_LABELS[EscalationTag(record.escalation_tag)]
+        if record.escalation_tag
+        else None,
         "matched_rule": record.decision.get("matched_rule"),
         "reason": record.decision.get("reason"),
         "sla": {
@@ -199,9 +206,16 @@ def ops_queue_row(
 
 
 def ops_claim_detail(
-    connection: sqlite3.Connection, record: ClaimRecord, now: datetime
+    connection: sqlite3.Connection,
+    record: ClaimRecord,
+    now: datetime,
+    viewer_role: Role | None = None,
 ) -> dict[str, Any]:
-    """The full claim for ops: policy, evidence, engine decision, history and outbox."""
+    """The full claim for ops: policy, evidence, engine decision, history and outbox.
+
+    ``viewer_role`` narrows ``allowed_transitions`` to the moves that role may make and
+    sets ``can_decide``; None (the copilot's view) lists every move.
+    """
     policy = get_policy(connection, record.policy_no)
     if policy is None:
         raise LookupError(f"policy {record.policy_no} missing for {record.claim_id}")
@@ -242,6 +256,9 @@ def ops_claim_detail(
         "ncb_choice": record.ncb_choice,
         "source": record.source,
         "idv_used_this_year_inr": _idv_used_this_year(connection, record, policy),
-        "allowed_transitions": allowed_transitions(record.status),
+        "allowed_transitions": transitions_for(viewer_role, allowed_transitions(record.status))
+        if viewer_role
+        else allowed_transitions(record.status),
+        "can_decide": can_decide(viewer_role) if viewer_role else True,
         "customer_view": customer_claim_summary(record, garage),
     }

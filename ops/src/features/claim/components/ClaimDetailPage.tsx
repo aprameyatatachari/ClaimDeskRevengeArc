@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { CLAIM_TYPE_LABELS, formatInr } from '@claimdesk/shared/format'
 
+import { useHasRole } from '@/features/staff-session'
 import { PageMessage } from '@/shared/components/PageMessage'
 import { OutboxList } from '@/shared/components/OutboxList'
 import { SlaBadge } from '@/shared/components/SlaBadge'
@@ -16,6 +17,7 @@ import { ActionPanel } from './ActionPanel'
 import { DecisionCard } from './DecisionCard'
 import { EvidencePanel } from './EvidencePanel'
 import { GarageQuotePanel } from './GarageQuotePanel'
+import { GarageQuoteWaiting } from './GarageQuoteWaiting'
 import { HistoryList } from './HistoryList'
 import { PayoutTable } from './PayoutTable'
 
@@ -23,7 +25,8 @@ import { PayoutTable } from './PayoutTable'
 export function ClaimDetailPage() {
   const { claimId = '' } = useParams()
   const claim = useQuery({ queryKey: opsClaimKey(claimId), queryFn: () => fetchOpsClaim(claimId) })
-  const copilot = useCopilotDraft(claimId)
+  const canDecide = useHasRole('senior_ops')
+  const copilot = useCopilotDraft(claimId, canDecide)
 
   if (claim.isPending)
     return (
@@ -95,7 +98,13 @@ export function ClaimDetailPage() {
           <HistoryList events={data.history} />
         </div>
         <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
-          {data.status === 'AWAITING_GARAGE_QUOTE' ? <GarageQuotePanel claim={data} /> : null}
+          {data.status === 'AWAITING_GARAGE_QUOTE' ? (
+            data.can_decide ? (
+              <GarageQuotePanel claim={data} />
+            ) : (
+              <GarageQuoteWaiting />
+            )
+          ) : null}
           <ActionPanel
             key={`${data.status_updated_at}-${copilot.draft?.conversationId ?? 'blank'}`}
             claim={data}

@@ -49,6 +49,9 @@ export type QueueRow = {
   reg_no: string
   garage: Garage | null
   next_action_owner: 'customer' | 'ops' | 'garage' | 'none'
+  /** Set while the claim waits in SENIOR_REVIEW: what ops asked the senior to look at. */
+  escalation_tag: string | null
+  escalation_label: string | null
   matched_rule: string | null
   reason: string | null
   sla: { state: SlaState; hours_in_status: number; deadline: string | null }

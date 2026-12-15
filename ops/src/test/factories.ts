@@ -23,6 +23,8 @@ export function makeRow(overrides: Partial<QueueRow> = {}): QueueRow {
     reg_no: 'MH-14-AB-1234',
     garage: { garage_id: 'G-03', name: 'Baner Auto Works', city: 'Pune', network: true },
     next_action_owner: 'ops',
+    escalation_tag: null,
+    escalation_label: null,
     matched_rule: 'R5',
     reason: 'R5: Late intimation: manual review.',
     sla: { state: 'breached', hours_in_status: 107, deadline: '2026-12-12T09:00:00' },
@@ -109,6 +111,7 @@ export function makeOpsClaim(overrides: Partial<OpsClaim> = {}): OpsClaim {
     source: 'customer',
     idv_used_this_year_inr: 0,
     allowed_transitions: ['SENIOR_REVIEW', 'DOCS_PENDING', 'APPROVED', 'REJECTED'],
+    can_decide: true,
     customer_view: {
       status: 'under_review',
       status_label: 'Under review',

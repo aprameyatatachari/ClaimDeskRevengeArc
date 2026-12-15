@@ -128,16 +128,22 @@ def test_requested_photo_goes_back_to_review_when_uploaded(client: TestClient) -
 
 def test_every_change_is_audited(client: TestClient) -> None:
     patch(
-        client, "CL-0115", status="SENIOR_REVIEW", internal_note="Bonnet damage looks structural."
+        client,
+        "CL-0115",
+        status="SENIOR_REVIEW",
+        escalation_tag="HIGH_VALUE",
+        internal_note="Bonnet damage looks structural.",
     )
     history = client.get("/api/ops/claims/CL-0115").json()["history"]
     last = history[-1]
     assert (last["actor"], last["from_status"], last["to_status"]) == (
-        "ops",
+        "Meera Nair (an administrator)",
         "MANUAL_REVIEW",
         "SENIOR_REVIEW",
     )
-    assert last["internal_note"] == "Bonnet damage looks structural."
+    assert last["internal_note"] == (
+        "Escalated: High value or total loss. Bonnet damage looks structural."
+    )
 
 
 def test_analytics_summarises_the_seed(client: TestClient) -> None:

@@ -5,13 +5,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
+from app.features.auth.repository import UserRecord
 from app.features.claims import messages, repository
 from app.features.claims.activity import EventInput, record_event
+from app.features.claims.authority import actor_label, check_estimate_authority
 from app.features.claims.triage_service import retriage
 from app.features.engine import ClaimStatus, EstimateLine, TriageOptions
 from app.shared.errors import ConflictError, NotFoundError
 
-OPS = "ops"
 GARAGE_ESTIMATE_DOCUMENT = "REPAIR_ESTIMATE"
 
 
@@ -19,6 +20,7 @@ def add_garage_quote(
     connection: sqlite3.Connection,
     claim_id: str,
     lines: tuple[EstimateLine, ...],
+    staff: UserRecord,
     now: datetime,
 ) -> None:
     """Record the garage's estimate lines and run the playbook again.
@@ -28,9 +30,11 @@ def add_garage_quote(
     inside a transaction.
 
     Raises:
+        ForbiddenError: the staff member is below senior ops.
         NotFoundError: unknown claim.
         ConflictError: the claim isn't waiting for a garage quotation.
     """
+    check_estimate_authority(staff.role)
     record = repository.get_claim(connection, claim_id)
     if record is None:
         raise NotFoundError(f"Claim {claim_id} was not found.")
@@ -43,7 +47,7 @@ def add_garage_quote(
         claim_id,
         now,
         EventInput(
-            actor=OPS,
+            actor=actor_label(staff),
             event_type="GARAGE_QUOTE_ADDED",
             public_message=messages.garage_quote_received_message(claim_id),
             internal_note=f"Garage quotation entered: {len(lines)} line(s).",

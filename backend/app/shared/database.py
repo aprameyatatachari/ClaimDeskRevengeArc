@@ -11,8 +11,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 1
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policies (
     policy_no TEXT PRIMARY KEY,
@@ -146,6 +144,13 @@ CREATE TABLE IF NOT EXISTS users (
 );
 """
 
+# Changes to tables that already exist, by the schema version they bring a database to.
+# SCHEMA above is version 1 plus new tables; never edit a migration once released.
+MIGRATIONS: dict[int, tuple[str, ...]] = {
+    2: ("ALTER TABLE claims ADD COLUMN escalation_tag TEXT",),
+}
+SCHEMA_VERSION = max(MIGRATIONS)
+
 DATA_TABLES = (
     "users",
     "agent_conversations",
@@ -172,9 +177,16 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def create_schema(connection: sqlite3.Connection) -> None:
-    """Create every table and index if missing."""
+    """Create every table and index if missing, then apply migrations not yet applied."""
     connection.executescript(SCHEMA)
-    connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    current = int(connection.execute("PRAGMA user_version").fetchone()[0])
+    for version in sorted(MIGRATIONS):
+        if version <= current:
+            continue
+        with transaction(connection):
+            for statement in MIGRATIONS[version]:
+                connection.execute(statement)
+            connection.execute(f"PRAGMA user_version = {version}")
 
 
 def is_empty(connection: sqlite3.Connection) -> bool:

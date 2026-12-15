@@ -7,6 +7,8 @@ export type ActionForm = {
   requestedDocuments: string[]
   publicMessage: string
   internalNote: string
+  /** Required when moving to SENIOR_REVIEW. */
+  escalationTag: string
 }
 
 export const EMPTY_FORM: ActionForm = {
@@ -15,6 +17,7 @@ export const EMPTY_FORM: ActionForm = {
   requestedDocuments: [],
   publicMessage: '',
   internalNote: '',
+  escalationTag: '',
 }
 
 type Limits = { estimateInr: number; idvInr: number }
@@ -28,6 +31,14 @@ export function actionProblems(form: ActionForm, limits: Limits): string[] {
     problems.push('Pick the documents the customer needs to send.')
   if (form.status === 'REJECTED' && !form.publicMessage.trim())
     problems.push('Give the customer a reason for the rejection.')
+  if (form.status === 'SENIOR_REVIEW' && !form.escalationTag)
+    problems.push('Tag why the claim needs senior review.')
+  if (
+    form.status === 'SENIOR_REVIEW' &&
+    form.escalationTag === 'OTHER' &&
+    !form.internalNote.trim()
+  )
+    problems.push('Add an internal note explaining the escalation.')
   if (form.status === 'APPROVED') {
     const amount = Number(form.approvedAmount)
     if (!Number.isInteger(amount) || amount < 1)
@@ -45,6 +56,7 @@ export function toOpsUpdate(form: ActionForm): OpsUpdate {
   if (form.status) update.status = form.status
   if (form.status === 'APPROVED') update.approved_amount_inr = Number(form.approvedAmount)
   if (form.status === 'DOCS_PENDING') update.requested_documents = form.requestedDocuments
+  if (form.status === 'SENIOR_REVIEW') update.escalation_tag = form.escalationTag
   if (form.publicMessage.trim()) update.public_message = form.publicMessage.trim()
   if (form.internalNote.trim()) update.internal_note = form.internalNote.trim()
   return update

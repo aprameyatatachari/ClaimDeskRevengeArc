@@ -1,16 +1,21 @@
 """Ops actions on a claim: status changes, approvals, rejections, messages and notes.
 
-Money and rejections always need a human and a reason (Part D4.3, D4.4).
+Money and rejections always need a human and a reason (Part D4.3, D4.4), and only
+senior ops or an admin may make them (see ``authority``).
 """
 
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from app.features.auth.repository import UserRecord
 from app.features.claims import messages, repository
 from app.features.claims.activity import EventInput, queue_notification, record_event
+from app.features.claims.authority import actor_label, check_update_authority
+from app.features.claims.escalation import ESCALATION_LABELS, EscalationTag
 from app.features.claims.repository import ClaimRecord
 from app.features.claims.schemas import OpsUpdateIn
 from app.features.engine import ClaimStatus, Template, format_inr
@@ -19,6 +24,15 @@ from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 
 OPS = "ops"
 S = ClaimStatus
+
+
+@dataclass(frozen=True)
+class OpsContext:
+    """Who is acting, and when."""
+
+    staff: UserRecord
+    now: datetime
+
 
 OPS_TRANSITIONS: dict[ClaimStatus, frozenset[ClaimStatus]] = {
     S.DOCS_PENDING: frozenset({S.MANUAL_REVIEW, S.SENIOR_REVIEW, S.REJECTED}),
@@ -51,6 +65,8 @@ def _check_transition(record: ClaimRecord, update: OpsUpdateIn) -> None:
         raise InvalidInputError("Requested documents go with the DOCS_PENDING status.")
     if update.approved_amount_inr is not None and target != S.APPROVED:
         raise InvalidInputError("An approved amount goes with the APPROVED status.")
+    if update.escalation_tag is not None and target != S.SENIOR_REVIEW:
+        raise InvalidInputError("An escalation tag goes with the SENIOR_REVIEW status.")
     if target is None:
         return
     if target == record.status:
@@ -68,6 +84,10 @@ def _check_requirements(
         raise InvalidInputError("Say which documents the customer needs to send.")
     if update.status == S.REJECTED and not update.public_message:
         raise InvalidInputError("A rejection needs a reason the customer can read.")
+    if update.status == S.SENIOR_REVIEW and update.escalation_tag is None:
+        raise InvalidInputError("Tag the claim with why it needs senior review.")
+    if update.escalation_tag == EscalationTag.OTHER and not update.internal_note:
+        raise InvalidInputError("Add an internal note explaining the escalation.")
     if update.status != S.APPROVED:
         return
     amount = update.approved_amount_inr
@@ -89,6 +109,7 @@ def _status_values(record: ClaimRecord, update: OpsUpdateIn, now: datetime) -> d
         "status": target.value,
         "status_updated_at": now,
         "breach_alerted": False,
+        "escalation_tag": update.escalation_tag.value if update.escalation_tag else None,
     }
     if target == S.DOCS_PENDING:
         values.update(
@@ -134,18 +155,31 @@ def _notify(
     return None
 
 
+def _internal_note(update: OpsUpdateIn) -> str | None:
+    if update.escalation_tag is None:
+        return update.internal_note
+    tag = f"Escalated: {ESCALATION_LABELS[update.escalation_tag]}."
+    return f"{tag} {update.internal_note}" if update.internal_note else tag
+
+
 def apply_ops_update(
-    connection: sqlite3.Connection, claim_id: str, update: OpsUpdateIn, now: datetime
+    connection: sqlite3.Connection,
+    claim_id: str,
+    update: OpsUpdateIn,
+    context: OpsContext,
 ) -> None:
     """Apply one ops change with its audit event and customer message.
 
     Call inside a transaction.
 
     Raises:
+        ForbiddenError: the staff member's role may not make this change.
         NotFoundError: unknown claim.
         ConflictError: the status change isn't allowed from the current status.
         InvalidInputError: a required amount, reason or document list is missing.
     """
+    check_update_authority(context.staff.role, update)
+    now = context.now
     record = repository.get_claim(connection, claim_id)
     if record is None:
         raise NotFoundError(f"Claim {claim_id} was not found.")
@@ -162,12 +196,12 @@ def apply_ops_update(
         claim_id,
         now,
         EventInput(
-            actor=OPS,
+            actor=actor_label(context.staff),
             event_type="STATUS_CHANGED" if update.status else "NOTE",
             from_status=record.status if update.status else None,
             to_status=update.status,
             public_message=public_message,
-            internal_note=update.internal_note,
+            internal_note=_internal_note(update),
         ),
     )
     notification = _notify(record, update)

@@ -1,12 +1,23 @@
 import type { Recommendation, ReviewOutcome } from '@/features/copilot'
 
-import type { ActionForm } from './action-form'
+import { formatInr } from '@claimdesk/shared/format'
 
-/** The action panel form, filled in from the copilot's recommendation. */
-export function formFromRecommendation(recommendation: Recommendation): ActionForm {
+import type { ActionForm } from './action-form'
+import { SENIOR_ONLY_STATUSES } from './escalation-tags'
+
+/**
+ * The action panel form, filled in from the copilot's recommendation.
+ *
+ * Someone who can't decide (ops) gets an escalation instead of an approval or rejection,
+ * tagged with what the copilot suggested, and no customer message: the senior writes that.
+ */
+export function formFromRecommendation(
+  recommendation: Recommendation,
+  canDecide: boolean,
+): ActionForm {
   const clauses = recommendation.clause_refs.join(', ')
   const fallbackNote = `Following the copilot's recommendation${clauses ? ` (${clauses})` : ''}.`
-  return {
+  const form: ActionForm = {
     status: recommendation.status,
     approvedAmount: recommendation.approved_amount_inr
       ? String(recommendation.approved_amount_inr)
@@ -14,6 +25,20 @@ export function formFromRecommendation(recommendation: Recommendation): ActionFo
     requestedDocuments: [...recommendation.requested_documents],
     publicMessage: recommendation.customer_message,
     internalNote: recommendation.internal_note || fallbackNote,
+    escalationTag: '',
+  }
+  if (canDecide || !SENIOR_ONLY_STATUSES.has(recommendation.status)) return form
+  const approving = recommendation.status === 'APPROVED'
+  const suggested = approving
+    ? `The copilot suggests approving ${formatInr(recommendation.approved_amount_inr ?? 0)}.`
+    : 'The copilot suggests rejecting.'
+  return {
+    ...form,
+    status: 'SENIOR_REVIEW',
+    approvedAmount: '',
+    publicMessage: '',
+    escalationTag: approving ? 'READY_TO_APPROVE' : 'RECOMMEND_REJECTION',
+    internalNote: `${suggested} ${form.internalNote}`,
   }
 }
 
@@ -26,6 +51,8 @@ export function outcomeOfSave(draft: ActionForm, saved: ActionForm): ReviewOutco
     draft.approvedAmount === saved.approvedAmount &&
     sameDocuments &&
     draft.publicMessage.trim() === saved.publicMessage.trim() &&
+    // Picking the escalation tag the copilot left open is filling in, not editing.
+    (!draft.escalationTag || draft.escalationTag === saved.escalationTag) &&
     draft.internalNote.trim() === saved.internalNote.trim()
   return unchanged ? 'applied' : 'edited'
 }

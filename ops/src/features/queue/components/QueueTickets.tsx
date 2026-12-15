@@ -50,6 +50,9 @@ export function QueueTickets({ rows, selectedIndex, onSelect, now }: Props) {
               </div>
               <div className="min-w-0 space-y-1">
                 <StatusTag status={row.status} />
+                {row.escalation_label ? (
+                  <p className="text-xs font-semibold">Escalated: {row.escalation_label}</p>
+                ) : null}
                 {row.flags.length > 0 ? (
                   <ul aria-label="Flags" className="flex flex-wrap gap-1">
                     {row.flags.map((flag) => (

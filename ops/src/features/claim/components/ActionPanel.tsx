@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/shared/ui/textarea'
 
 import { actionProblems, EMPTY_FORM, toOpsUpdate, type ActionForm } from '../action-form'
+import { ESCALATION_TAGS } from '../escalation-tags'
 import { opsClaimKey, updateOpsClaim } from '../api'
 import type { OpsClaim } from '../types'
 
@@ -92,6 +93,34 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
             </Select>
           )}
         </div>
+
+        {claim.can_decide ? null : (
+          <p className="bg-paper-2 text-graphite p-3 text-xs">
+            Approving, rejecting and amounts need senior ops. When a claim needs a decision, move it
+            to SENIOR_REVIEW with a tag.
+          </p>
+        )}
+
+        {form.status === 'SENIOR_REVIEW' ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="escalation-tag">Why senior review (required)</Label>
+            <Select
+              value={form.escalationTag}
+              onValueChange={(value) => update({ escalationTag: value })}
+            >
+              <SelectTrigger id="escalation-tag" className="border-ink h-9 w-full">
+                <SelectValue placeholder="Choose a tag" />
+              </SelectTrigger>
+              <SelectContent>
+                {ESCALATION_TAGS.map((tag) => (
+                  <SelectItem key={tag.value} value={tag.value}>
+                    {tag.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
 
         {form.status === 'APPROVED' ? (
           <div className="space-y-1.5">
