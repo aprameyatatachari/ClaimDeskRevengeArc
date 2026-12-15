@@ -20,6 +20,8 @@ class ClaimType(StrEnum):
 
 class ClaimStatus(StrEnum):
     DOCS_PENDING = "DOCS_PENDING"
+    # Cashless repair filed without an estimate: the partner garage sends the quotation.
+    AWAITING_GARAGE_QUOTE = "AWAITING_GARAGE_QUOTE"
     MANUAL_REVIEW = "MANUAL_REVIEW"
     SENIOR_REVIEW = "SENIOR_REVIEW"
     CUSTOMER_CONFIRMATION_PENDING = "CUSTOMER_CONFIRMATION_PENDING"
@@ -49,6 +51,7 @@ class Template(StrEnum):
 
     ACK = "ACK"
     DOCS_MISSING = "DOCS_MISSING"
+    GARAGE_QUOTE_PENDING = "GARAGE_QUOTE_PENDING"
     APPROVED = "APPROVED"
     NCB_ADVISORY = "NCB_ADVISORY"
     REMINDER = "REMINDER"

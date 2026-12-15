@@ -56,6 +56,8 @@ The rules stop at the first decision. A real claim keeps moving, so these transi
 | D4.4 | What can ops approve? | `APPROVED` needs an approved amount between ₹1 and the IDV. An amount above the engine's estimate needs an internal note. |
 | D4.5 | Which statuses are terminal? | `SETTLED`, `REJECTED`, `AUTO_CLOSED` and `WITHDRAWN`. Ops can reopen `AUTO_CLOSED` to `DOCS_PENDING` with a note; the others are final. |
 | D4.6 | Which claims count as duplicates? | Every status except `REJECTED`, `AUTO_CLOSED` and `WITHDRAWN`. |
+| D4.7 | A cashless repair (network garage) is settled between the garage and the insurer, so the customer may have no estimate. R3 would chase them for one and S2 would close the claim. | Rule R3b, after R3: a non-theft claim at a network garage with no estimate lines goes to `AWAITING_GARAGE_QUOTE`. The repair estimate is not a customer document for it, so it gets no reminders and never auto-closes. Ops enters the garage's quotation (`POST /api/ops/claims/{id}/garage-quote`), which counts as the estimate document, and triage re-runs from R1. A claim that already has lines follows R3 as before, so practice claim PC-2 still scores. |
+| D4.8 | With no estimate lines the payout is ₹0, which reads as "nothing to pay" and triggers the NCB advice. | Without lines the payout is shown as pending, not ₹0, in both apps and the filing assistant, and no NCB warning is given until there are lines. |
 
 ## D5. SLA job (B5)
 

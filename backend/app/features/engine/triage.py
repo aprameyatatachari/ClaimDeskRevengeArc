@@ -32,6 +32,7 @@ from app.features.engine.payout import compute_payout, ncb_at_stake_inr
 
 STATUS_TEMPLATES: dict[ClaimStatus, Template] = {
     ClaimStatus.DOCS_PENDING: Template.DOCS_MISSING,
+    ClaimStatus.AWAITING_GARAGE_QUOTE: Template.GARAGE_QUOTE_PENDING,
     ClaimStatus.FAST_TRACK_APPROVED: Template.APPROVED,
     ClaimStatus.CUSTOMER_CONFIRMATION_PENDING: Template.NCB_ADVISORY,
 }
@@ -77,9 +78,28 @@ class _Outcome:
 _Rule = Callable[[_Context], tuple[_Outcome | None, str]]
 
 
-def find_missing_documents(claim: ClaimInput) -> tuple[str, ...]:
-    """Required documents for the claim type that were not submitted (B1)."""
+def awaits_garage_quote(claim: ClaimInput, garage: Garage | None) -> bool:
+    """A cashless repair filed with no estimate lines: the partner garage quotes it.
+
+    At a network garage the insurer and the garage settle directly, so the customer is
+    never asked for an estimate. A claim that already has lines follows the usual rules.
+    """
+    return (
+        garage is not None
+        and garage.network
+        and claim.claim_type != ClaimType.THEFT
+        and not claim.estimate
+    )
+
+
+def find_missing_documents(claim: ClaimInput, garage: Garage | None) -> tuple[str, ...]:
+    """Required documents the customer hasn't submitted (B1).
+
+    The repair estimate isn't the customer's to send when the partner garage quotes it.
+    """
     required = REQUIRED_DOCUMENTS[claim.claim_type]
+    if awaits_garage_quote(claim, garage):
+        required = tuple(doc for doc in required if doc != "REPAIR_ESTIMATE")
     return tuple(doc for doc in required if doc not in claim.documents_submitted)
 
 
@@ -122,6 +142,13 @@ def _r3_documents(ctx: _Context) -> tuple[_Outcome | None, str]:
         return None, "All required documents are in."
     reason = "Missing documents: " + ", ".join(ctx.missing_documents) + "."
     return _Outcome(ClaimStatus.DOCS_PENDING, reason), reason
+
+
+def _r3b_garage_quote(ctx: _Context) -> tuple[_Outcome | None, str]:
+    if not awaits_garage_quote(ctx.claim, ctx.garage):
+        return None, "An estimate is in, or the garage isn't a cashless partner."
+    reason = "Cashless repair with no estimate yet: waiting for the partner garage's quotation."
+    return _Outcome(ClaimStatus.AWAITING_GARAGE_QUOTE, reason), reason
 
 
 def _r4_senior_review(ctx: _Context) -> tuple[_Outcome | None, str]:
@@ -178,6 +205,7 @@ RULES: tuple[tuple[str, _Rule], ...] = (
     ("R1", _r1_policy_inactive),
     ("R2", _r2_exclusion),
     ("R3", _r3_documents),
+    ("R3b", _r3b_garage_quote),
     ("R4", _r4_senior_review),
     ("R5", _r5_manual_review),
     ("R6", _r6_ncb_advisory),
@@ -214,7 +242,7 @@ def assess_claim(
         garage=garage,
         payout=payout,
         flags=compute_flags(claim, policy, others, payout),
-        missing_documents=find_missing_documents(claim),
+        missing_documents=find_missing_documents(claim, garage),
         ncb_at_stake=ncb_at_stake_inr(policy),
         options=opts,
     )

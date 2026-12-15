@@ -25,7 +25,16 @@ def test_clean_small_claim_at_network_garage_is_fast_tracked() -> None:
     assert result.matched_rule == "R7"
     assert result.notifications == ("ACK", "APPROVED")
     assert result.reason.startswith("R7: Payout ₹6,750 <= ₹25,000")
-    assert [check.rule for check in result.rule_trace] == ["R1", "R2", "R3", "R4", "R5", "R6", "R7"]
+    assert [check.rule for check in result.rule_trace] == [
+        "R1",
+        "R2",
+        "R3",
+        "R3b",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+    ]
 
 
 class TestR1PolicyInactive:

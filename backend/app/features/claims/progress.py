@@ -27,6 +27,7 @@ class CustomerStatus:
 
 CUSTOMER_STATUS: dict[ClaimStatus, CustomerStatus] = {
     ClaimStatus.DOCS_PENDING: CustomerStatus("needs_documents", "Documents needed"),
+    ClaimStatus.AWAITING_GARAGE_QUOTE: CustomerStatus("with_garage", "With our partner garage"),
     ClaimStatus.MANUAL_REVIEW: CustomerStatus("under_review", "Under review"),
     ClaimStatus.SENIOR_REVIEW: CustomerStatus("under_review", "Under review"),
     # A recommended rejection is still a review until a human confirms it (B4).
@@ -85,6 +86,15 @@ def next_action(record: ClaimRecord, garage: GarageRecord | None) -> NextAction:
             "Upload your documents",
             f"We need your {missing}.",
             next_reminder_due(record.to_sla_state()),
+        )
+    if status == ClaimStatus.AWAITING_GARAGE_QUOTE:
+        garage_name = garage.name if garage else "our partner garage"
+        return NextAction(
+            "garage",
+            "Our partner garage is preparing the quotation",
+            f"Your payout status will be updated once we have the quotation from {garage_name}. "
+            "There's nothing you need to send.",
+            None,
         )
     if status == ClaimStatus.CUSTOMER_CONFIRMATION_PENDING:
         return NextAction(

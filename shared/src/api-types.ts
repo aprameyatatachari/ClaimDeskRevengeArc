@@ -4,6 +4,7 @@ export type ClaimType = 'accident' | 'theft' | 'flood' | 'glass'
 
 export type ClaimStatus =
   | 'DOCS_PENDING'
+  | 'AWAITING_GARAGE_QUOTE'
   | 'MANUAL_REVIEW'
   | 'SENIOR_REVIEW'
   | 'CUSTOMER_CONFIRMATION_PENDING'

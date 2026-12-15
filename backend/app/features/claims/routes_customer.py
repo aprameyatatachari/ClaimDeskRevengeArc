@@ -27,6 +27,7 @@ from app.features.customer_session.session import (
 )
 from app.features.engine import (
     ClaimInput,
+    ClaimType,
     Declarations,
     compute_payout,
     ncb_at_stake_inr,
@@ -135,10 +136,13 @@ def preview_estimate(
         claim, policy.terms, repository.list_prior_claims(connection, policy_no)
     )
     stake = ncb_at_stake_inr(policy.terms)
+    # No lines yet: the payout isn't ₹0, it's unknown, so there's nothing to weigh the NCB against.
+    pending = not body.estimate and body.claim_type != ClaimType.THEFT
     return {
         "payout": asdict(payout),
+        "payout_pending": pending,
         "ncb_at_stake_inr": stake,
-        "ncb_advisory": stake > 0 and payout.payout_inr < stake,
+        "ncb_advisory": not pending and stake > 0 and payout.payout_inr < stake,
         "policy_active": policy.terms.start_date <= body.incident_date <= policy.terms.end_date,
     }
 

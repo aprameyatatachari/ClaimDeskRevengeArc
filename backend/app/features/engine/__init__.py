@@ -31,7 +31,7 @@ from app.features.engine.sla import (
     next_reminder_due,
     review_deadline,
 )
-from app.features.engine.triage import TriageOptions, assess_claim
+from app.features.engine.triage import TriageOptions, assess_claim, awaits_garage_quote
 
 __all__ = [
     "APPROVED_STATUSES",
@@ -58,6 +58,7 @@ __all__ = [
     "Template",
     "TriageOptions",
     "assess_claim",
+    "awaits_garage_quote",
     "compute_payout",
     "evaluate_sla",
     "format_inr",

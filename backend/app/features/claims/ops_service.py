@@ -22,6 +22,8 @@ S = ClaimStatus
 
 OPS_TRANSITIONS: dict[ClaimStatus, frozenset[ClaimStatus]] = {
     S.DOCS_PENDING: frozenset({S.MANUAL_REVIEW, S.SENIOR_REVIEW, S.REJECTED}),
+    # Normally left by adding the garage's quotation, which reruns triage.
+    S.AWAITING_GARAGE_QUOTE: frozenset({S.MANUAL_REVIEW, S.SENIOR_REVIEW, S.REJECTED}),
     S.MANUAL_REVIEW: frozenset({S.SENIOR_REVIEW, S.DOCS_PENDING, S.APPROVED, S.REJECTED}),
     S.SENIOR_REVIEW: frozenset({S.MANUAL_REVIEW, S.DOCS_PENDING, S.APPROVED, S.REJECTED}),
     S.REJECT_RECOMMENDED: frozenset(
