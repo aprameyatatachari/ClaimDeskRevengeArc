@@ -167,3 +167,24 @@ def test_caps_a_long_retry_after(tmp_path: Path) -> None:
     model.complete([{"role": "user", "content": "hi"}], [])
 
     assert waits == [30]
+
+
+def test_a_malformed_tool_call_is_retried(tmp_path: Path) -> None:
+    # Groq rejects a tool call that breaks the schema and recommends simply trying again.
+    rejected = httpx.Response(
+        400,
+        json={
+            "error": {
+                "message": "Tool call validation failed",
+                "code": "tool_use_failed",
+                "failed_generation": "{}",
+            }
+        },
+    )
+    transport, calls = respond_in_turn(rejected, ok_reply())
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=lambda _: None)
+
+    reply = model.complete([{"role": "user", "content": "hi"}], TOOLS)
+
+    assert reply["content"] == "hi"
+    assert len(calls) == 2

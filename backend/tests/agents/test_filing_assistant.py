@@ -73,6 +73,22 @@ def test_garages_and_policy_come_from_the_tools(client: TestClient) -> None:
     assert [call["name"] for call in body["tool_calls"]] == ["get_my_policy", "list_garages"]
 
 
+def test_garage_city_may_be_left_out_or_null(client: TestClient) -> None:
+    # Groq checks tool arguments against the schema and rejects a null it doesn't allow.
+    sign_in(client, *NEHA)
+    model = ScriptedModel(calls(("list_garages", {"city": None})), says("Pick one."))
+    use_model(client, model)
+
+    send(client, "Which garages can I use?")
+
+    (garages,) = tool_results(model.requests[1])
+    assert garages["city"] == "bengaluru"
+    city_schema = next(
+        tool for tool in model.tools[0] if tool["function"]["name"] == "list_garages"
+    )["function"]["parameters"]["properties"]["city"]
+    assert "null" in city_schema["type"]
+
+
 def test_it_will_not_file_before_the_customer_confirms(client: TestClient) -> None:
     sign_in(client, *NEHA)
     model = ScriptedModel(

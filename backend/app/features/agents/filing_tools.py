@@ -167,7 +167,16 @@ class FilingTools:
             Tool(
                 "list_garages",
                 "Garages in a city (the policy's city by default). cashless means network.",
-                {"type": "object", "properties": {"city": {"type": "string"}}},
+                {
+                    "type": "object",
+                    "properties": {
+                        # Nullable: models often send null for "the customer's own city".
+                        "city": {
+                            "type": ["string", "null"],
+                            "description": "Leave out or null for the policy's city.",
+                        }
+                    },
+                },
                 self.list_garages,
             ),
             Tool(

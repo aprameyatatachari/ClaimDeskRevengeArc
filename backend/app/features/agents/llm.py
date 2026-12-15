@@ -95,7 +95,7 @@ class OpenAICompatibleModel:
                 MAX_ATTEMPTS,
                 _provider_reason(response),
             )
-            if status not in RETRYABLE_STATUSES or attempt == MAX_ATTEMPTS:
+            if not _is_retryable(response) or attempt == MAX_ATTEMPTS:
                 raise ModelCallError(_message_for_status(status))
             self._sleep(_retry_wait_seconds(response, attempt))
         raise AssertionError("unreachable: the loop always returns or raises")
@@ -111,6 +111,25 @@ class OpenAICompatibleModel:
         except httpx.RequestError as error:
             logger.warning("Model call failed: %s", type(error).__name__)
             raise ModelCallError("Couldn't reach the AI model. Try again.") from error
+
+
+def _is_retryable(response: httpx.Response) -> bool:
+    """Busy, rate-limited, or a malformed tool call the provider refused to pass on.
+
+    Groq answers 400 with ``failed_generation`` when the model's tool call breaks the
+    schema; its docs recommend trying the same request again.
+    """
+    if response.status_code in RETRYABLE_STATUSES:
+        return True
+    if response.status_code != HTTPStatus.BAD_REQUEST:
+        return False
+    try:
+        error = response.json().get("error")
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(error, dict) and (
+        error.get("code") == "tool_use_failed" or "failed_generation" in error
+    )
 
 
 def _retry_wait_seconds(response: httpx.Response, attempt: int) -> float:

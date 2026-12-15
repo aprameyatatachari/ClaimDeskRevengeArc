@@ -19,10 +19,12 @@ class ScriptedModel:
         self._replies = list(replies)
         self.requests: list[list[Message]] = []
         self.tool_names: list[list[str]] = []
+        self.tools: list[list[ToolSchema]] = []
 
     def complete(self, messages: list[Message], tools: list[ToolSchema]) -> Message:
         self.requests.append(copy.deepcopy(messages))
         self.tool_names.append([tool["function"]["name"] for tool in tools])
+        self.tools.append(copy.deepcopy(tools))
         if not self._replies:
             raise AssertionError("the model was called more times than scripted")
         return self._replies.pop(0)
