@@ -95,8 +95,11 @@ def _check_garage(connection: sqlite3.Connection, draft: ClaimDraft) -> None:
         if draft.claim_type != ClaimType.THEFT:
             raise InvalidInputError("Choose a garage for the repair.")
         return
-    if get_garage(connection, draft.garage_id) is None:
+    garage = get_garage(connection, draft.garage_id)
+    if garage is None:
         raise InvalidInputError(f"Garage {draft.garage_id} was not found.")
+    if not garage.active:
+        raise InvalidInputError(f"{garage.name} no longer takes ClaimDesk claims. Choose another.")
 
 
 def _resolve_claim_id(connection: sqlite3.Connection, requested: str | None) -> str:

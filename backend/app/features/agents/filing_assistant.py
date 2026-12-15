@@ -18,7 +18,7 @@ from app.features.agents.llm import ChatModel, Message
 from app.features.agents.loop import AgentTurn, run_agent
 from app.features.claims.messages import DOCUMENT_NAMES
 from app.features.engine import REQUIRED_DOCUMENTS
-from app.features.reference.repository import PolicyRecord, get_policy, list_garages
+from app.features.reference.repository import PolicyRecord, get_policy, list_active_garages
 from app.shared.database import transaction
 from app.shared.errors import ConflictError, UnauthorizedError
 
@@ -141,7 +141,7 @@ def _describe_local_garages(connection: sqlite3.Connection, city: str) -> str:
     """The city's garages in the prompt, so the first questions can name them."""
     local = [
         f"{garage.name} ({garage.garage_id}, {'cashless' if garage.network else 'not cashless'})"
-        for garage in list_garages(connection)
+        for garage in list_active_garages(connection)
         if garage.city.lower() == city.lower()
     ]
     return "; ".join(local) or "none on our list (use list_garages for a nearby city)"
