@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,9 @@ from app.features.admin.routes import router as admin_router
 from app.features.admin.seed import load_seed
 from app.features.agents import router as agents_router
 from app.features.analytics.routes import router as analytics_router
+from app.features.auth import repository as accounts
+from app.features.auth.routes import router as staff_router
+from app.features.auth.seed import create_bootstrap_admin, load_demo_users
 from app.features.claims.routes_contract import router as contract_router
 from app.features.claims.routes_customer import router as customer_router
 from app.features.claims.routes_ops import router as ops_router
@@ -37,8 +41,20 @@ def initialise_database(settings: Settings) -> None:
             with transaction(connection):
                 count = load_seed(connection, settings.data_dir)
             logger.info("Seeded a new database with %d claims", count)
+        _create_first_accounts(connection, settings)
     finally:
         connection.close()
+
+
+def _create_first_accounts(connection: sqlite3.Connection, settings: Settings) -> None:
+    """Demo accounts in demo mode; otherwise the admin named in the environment, if any."""
+    with transaction(connection):
+        if settings.demo_mode and not accounts.has_any_user(connection):
+            logger.info(
+                "Created %d demo staff accounts", load_demo_users(connection, settings.data_dir)
+            )
+        elif not settings.demo_mode and create_bootstrap_admin(connection, settings):
+            logger.info("Created the administrator named in CLAIMDESK_ADMIN_EMAIL")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -81,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ops_router,
         analytics_router,
         agents_router,
+        staff_router,
     ):
         app.include_router(router)
 

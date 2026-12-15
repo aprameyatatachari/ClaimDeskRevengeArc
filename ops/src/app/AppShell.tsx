@@ -4,6 +4,7 @@ import { Wordmark } from '@/shared/components/Wordmark'
 import { cn } from '@/shared/lib/utils'
 import { Toaster } from '@/shared/ui/sonner'
 import { DemoControls } from '@/features/demo/components/DemoControls'
+import { StaffMenu } from '@/features/staff-session'
 
 const NAV = [
   { to: '/', label: 'Queue', end: true },
@@ -43,8 +44,9 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-6">
             <DemoControls />
+            <StaffMenu />
           </div>
         </div>
       </header>

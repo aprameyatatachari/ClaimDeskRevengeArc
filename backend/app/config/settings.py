@@ -14,6 +14,8 @@ TRUE_VALUES = {"1", "true", "yes", "on"}
 DEFAULT_SLA_INTERVAL_SECONDS = 15 * 60
 DEFAULT_MAX_PHOTO_BYTES = 5 * 1024 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 2 * 60 * 60
+# One ops shift, so staff sign in once a day rather than every two hours.
+DEFAULT_STAFF_SESSION_TTL_SECONDS = 8 * 60 * 60
 # Groq's OpenAI-compatible endpoint. Any OpenAI-compatible gateway works the same way.
 DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1"
 # The model Groq's own tool-calling examples use; it also takes reasoning_effort.
@@ -31,8 +33,11 @@ class Settings:
         database_path: SQLite file. Created and seeded on first start.
         data_dir: folder holding policies.json, garages.json and seed_claims.json.
         demo_mode: enables reset and on-demand SLA runs.
-        session_secret: signs customer session cookies.
+        session_secret: signs customer and staff session cookies.
         session_ttl_seconds: how long a customer stays signed in.
+        staff_session_ttl_seconds: how long a staff member stays signed in.
+        admin_email: first administrator to create outside demo mode, or None.
+        admin_password: that administrator's password, or None.
         sla_interval_seconds: how often the scheduled SLA job runs; 0 disables it.
         max_photo_bytes: per-file upload limit.
         cors_origins: browser origins allowed to call the API directly.
@@ -56,6 +61,9 @@ class Settings:
     llm_model: str = DEFAULT_LLM_MODEL
     llm_timeout_seconds: int = DEFAULT_LLM_TIMEOUT_SECONDS
     llm_reasoning_effort: str | None = DEFAULT_LLM_REASONING_EFFORT
+    staff_session_ttl_seconds: int = DEFAULT_STAFF_SESSION_TTL_SECONDS
+    admin_email: str | None = None
+    admin_password: str | None = None
 
 
 def _read_bool(name: str, default: bool) -> bool:
@@ -126,6 +134,11 @@ def load_settings() -> Settings:
             "CLAIMDESK_LLM_REASONING_EFFORT", DEFAULT_LLM_REASONING_EFFORT
         ).strip()
         or None,
+        staff_session_ttl_seconds=_read_int(
+            "CLAIMDESK_STAFF_SESSION_TTL_SECONDS", DEFAULT_STAFF_SESSION_TTL_SECONDS
+        ),
+        admin_email=os.environ.get("CLAIMDESK_ADMIN_EMAIL", "").strip() or None,
+        admin_password=os.environ.get("CLAIMDESK_ADMIN_PASSWORD") or None,
     )
 
 

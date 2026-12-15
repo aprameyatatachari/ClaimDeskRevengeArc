@@ -1,0 +1,24 @@
+{
+  "_note": "Demo accounts, loaded only in demo mode. Every password is claimdesk-demo; the hash below is its Argon2id hash.",
+  "demo_password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UrR+bwr5OkRPhtOB6Gm3fw$b9rfd+sDiV+X0gjMCC+1VZX1avxepDNHnTpZcyelkMk",
+  "staff": [
+    {
+      "user_id": "U-STAFF-ADMIN",
+      "email": "admin@claimdesk.test",
+      "full_name": "Meera Nair",
+      "role": "admin"
+    },
+    {
+      "user_id": "U-STAFF-SENIOR",
+      "email": "senior@claimdesk.test",
+      "full_name": "Rohan Iyer",
+      "role": "senior_ops"
+    },
+    {
+      "user_id": "U-STAFF-OPS",
+      "email": "ops@claimdesk.test",
+      "full_name": "Kavya Rao",
+      "role": "ops"
+    }
+  ]
+}

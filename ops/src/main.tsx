@@ -6,8 +6,11 @@ import '@fontsource-variable/figtree'
 
 import { queryClient } from '@/shared/lib/query-client'
 import { router } from '@/app/routes'
+import { signOutOnUnauthorized } from '@/app/session-expiry'
 
 import './index.css'
+
+signOutOnUnauthorized(queryClient)
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html is missing the #root element')
