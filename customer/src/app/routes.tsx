@@ -1,7 +1,14 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 
 import { AppShell } from './AppShell'
-import { AccountPage, AssistantPage, ClaimPage, FileClaimPage, MyClaimsPage } from './pages'
+import {
+  AccountPage,
+  AssistantPage,
+  ClaimPage,
+  FileClaimPage,
+  LandingPage,
+  MyClaimsPage,
+} from './pages'
 import { WithSession } from './WithSession'
 
 export const router = createBrowserRouter([
@@ -10,8 +17,15 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <WithSession render={(session) => <MyClaimsPage session={session} />} />,
+        element: (
+          <WithSession
+            render={(session) => <MyClaimsPage session={session} />}
+            signedOut={<LandingPage />}
+          />
+        ),
       },
+      // Signed-in visitors have nothing to do here, so they go to their claims.
+      { path: 'sign-in', element: <WithSession render={() => <Navigate to="/" replace />} /> },
       {
         path: 'claims/new',
         element: <WithSession render={(session) => <FileClaimPage session={session} />} />,

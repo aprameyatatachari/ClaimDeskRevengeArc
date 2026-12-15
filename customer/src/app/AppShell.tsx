@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import { LogOut } from 'lucide-react'
 
 import { Wordmark } from '@/shared/components/Wordmark'
@@ -12,6 +12,7 @@ export function AppShell() {
   const session = useSession()
   const signOut = useSignOut()
   const account = session.data
+  const onSignIn = useLocation().pathname === '/sign-in'
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -45,6 +46,10 @@ export function AppShell() {
                 Sign out
               </Button>
             </div>
+          ) : session.isSuccess && !onSignIn ? (
+            <Button asChild variant="outline" size="sm" className="border-ink">
+              <Link to="/sign-in">Sign in</Link>
+            </Button>
           ) : null}
         </div>
       </header>
