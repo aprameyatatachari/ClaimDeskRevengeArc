@@ -18,7 +18,10 @@ DEFAULT_SESSION_TTL_SECONDS = 2 * 60 * 60
 DEFAULT_LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 # Google's current Flash-class model, the one its docs use for agentic, tool-calling work.
 DEFAULT_LLM_MODEL = "gemini-4-hydrogen"
-DEFAULT_LLM_TIMEOUT_SECONDS = 60
+# Gemini can take over a minute to answer when it is busy.
+DEFAULT_LLM_TIMEOUT_SECONDS = 120
+# Less thinking per call keeps a multi-step agent turn responsive; empty sends none.
+DEFAULT_LLM_REASONING_EFFORT = "low"
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class Settings:
         llm_base_url: an OpenAI-compatible chat completions base URL.
         llm_model: the model name sent to that endpoint.
         llm_timeout_seconds: how long one model call may take.
+        llm_reasoning_effort: OpenAI-style reasoning_effort sent with each call, or None.
     """
 
     database_path: Path
@@ -52,6 +56,7 @@ class Settings:
     llm_base_url: str = DEFAULT_LLM_BASE_URL
     llm_model: str = DEFAULT_LLM_MODEL
     llm_timeout_seconds: int = DEFAULT_LLM_TIMEOUT_SECONDS
+    llm_reasoning_effort: str | None = DEFAULT_LLM_REASONING_EFFORT
 
 
 def _read_bool(name: str, default: bool) -> bool:
@@ -73,16 +78,22 @@ def load_env_file(path: Path) -> None:
     """Read ``KEY=VALUE`` lines from ``path`` into the environment if the file exists.
 
     Variables already set in the environment win, so a shell export overrides the file.
+    When the file sets a name twice, the last line wins, as in other .env tools: a
+    copied .env.example often keeps an empty key line above the real one.
     Blank lines and lines starting with ``#`` are skipped.
     """
     if not path.is_file():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
+    values: dict[str, str] = {}
+    # utf-8-sig drops the byte-order mark Windows Notepad can add.
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or "=" not in stripped:
             continue
         name, value = stripped.split("=", 1)
-        os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+        values[name.strip()] = value.strip().strip('"').strip("'")
+    for name, value in values.items():
+        os.environ.setdefault(name, value)
 
 
 def load_settings() -> Settings:
@@ -112,6 +123,10 @@ def load_settings() -> Settings:
         llm_base_url=os.environ.get("CLAIMDESK_LLM_BASE_URL") or DEFAULT_LLM_BASE_URL,
         llm_model=os.environ.get("CLAIMDESK_LLM_MODEL") or DEFAULT_LLM_MODEL,
         llm_timeout_seconds=_read_int("CLAIMDESK_LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS),
+        llm_reasoning_effort=os.environ.get(
+            "CLAIMDESK_LLM_REASONING_EFFORT", DEFAULT_LLM_REASONING_EFFORT
+        ).strip()
+        or None,
     )
 
 

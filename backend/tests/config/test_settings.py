@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
-from app.config.settings import BACKEND_ROOT, load_settings
+from app.config.settings import BACKEND_ROOT, load_env_file, load_settings
 
 REPO_ROOT = BACKEND_ROOT.parent
 
@@ -78,3 +79,40 @@ def test_a_blank_key_counts_as_no_key(no_llm_keys: pytest.MonkeyPatch) -> None:
     no_llm_keys.setenv("GEMINI_API_KEY", "gemini-key")
 
     assert load_settings().llm_api_key == "gemini-key"
+
+
+def test_the_last_line_wins_when_a_name_repeats_in_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Copying .env.example leaves an empty key line; people often add the real key below it.
+    # Set then delete, so the test's own write is undone afterwards.
+    monkeypatch.setenv("CLAIMDESK_TEST_REPEATED", "placeholder")
+    monkeypatch.delenv("CLAIMDESK_TEST_REPEATED")
+    env_file = tmp_path / ".env"
+    env_file.write_text("CLAIMDESK_TEST_REPEATED=\nCLAIMDESK_TEST_REPEATED=real-value\n")
+
+    load_env_file(env_file)
+
+    assert os.environ["CLAIMDESK_TEST_REPEATED"] == "real-value"
+
+
+def test_an_exported_variable_beats_the_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CLAIMDESK_TEST_REPEATED", "exported")
+    env_file = tmp_path / ".env"
+    env_file.write_text("CLAIMDESK_TEST_REPEATED=from-file\n")
+
+    load_env_file(env_file)
+
+    assert os.environ["CLAIMDESK_TEST_REPEATED"] == "exported"
+
+
+def test_reasoning_effort_defaults_to_low_and_can_be_turned_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CLAIMDESK_LLM_REASONING_EFFORT", raising=False)
+    assert load_settings().llm_reasoning_effort == "low"
+
+    monkeypatch.setenv("CLAIMDESK_LLM_REASONING_EFFORT", "")
+    assert load_settings().llm_reasoning_effort is None
