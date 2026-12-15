@@ -142,6 +142,13 @@ CREATE TABLE IF NOT EXISTS users (
     locked_until TEXT,
     created_at TEXT NOT NULL
 );
+
+-- A policy belongs to at most one customer account; an account can hold several.
+CREATE TABLE IF NOT EXISTS customer_policies (
+    policy_no TEXT PRIMARY KEY REFERENCES policies (policy_no) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_customer_policies_user ON customer_policies (user_id);
 """
 
 # Changes to tables that already exist, by the schema version they bring a database to.
@@ -152,6 +159,7 @@ MIGRATIONS: dict[int, tuple[str, ...]] = {
 SCHEMA_VERSION = max(MIGRATIONS)
 
 DATA_TABLES = (
+    "customer_policies",
     "users",
     "agent_conversations",
     "notifications",

@@ -9,6 +9,9 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+/* shadcn components style orientation through these (tabs, separator, field). */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
 
 :root {
   --ink: #0b0b0b;

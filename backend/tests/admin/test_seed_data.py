@@ -68,7 +68,8 @@ def test_vehicles_span_budget_to_luxury() -> None:
 
 def test_luxury_policy_holder_can_sign_in_and_see_local_garages(client: TestClient) -> None:
     response = client.post(
-        "/api/customer/session", json={"policy_no": "MP-1022", "reg_no": "mh 01 ef 0911"}
+        "/api/customer/session",
+        json={"email": "aditya@demo.claimdesk.test", "password": "claimdesk-demo"},
     )
     garages = client.get("/api/garages").json()
 

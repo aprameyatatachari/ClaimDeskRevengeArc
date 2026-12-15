@@ -17,6 +17,7 @@ from tests.conftest import (
     OPS_EMAIL,
     SENIOR_OPS_EMAIL,
     make_settings,
+    sign_in,
     sign_in_staff,
 )
 
@@ -103,13 +104,20 @@ def test_a_tampered_cookie_is_refused(client: TestClient) -> None:
 
 
 def test_customer_session_does_not_open_the_ops_desk(client: TestClient) -> None:
-    client.post("/api/customer/session", json={"policy_no": "MP-1006", "reg_no": "KA-03-LM-4321"})
+    sign_in(client, "MP-1006", "KA-03-LM-4321")
 
     assert client.get("/api/ops/claims").status_code == 401
 
 
-def _settings_without_demo(tmp_path: Path, **overrides: str) -> Settings:
-    return replace(make_settings(tmp_path / "db.sqlite3"), demo_mode=False, **overrides)
+def _settings_without_demo(
+    tmp_path: Path, admin_email: str | None = None, admin_password: str | None = None
+) -> Settings:
+    return replace(
+        make_settings(tmp_path / "db.sqlite3"),
+        demo_mode=False,
+        admin_email=admin_email,
+        admin_password=admin_password,
+    )
 
 
 def test_outside_demo_mode_there_are_no_demo_accounts(tmp_path: Path) -> None:

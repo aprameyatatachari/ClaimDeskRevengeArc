@@ -62,11 +62,6 @@ def png_bytes(color: str = "red") -> bytes:
     return buffer.getvalue()
 
 
-def sign_in(client: TestClient, policy_no: str, reg_no: str) -> None:
-    response = client.post("/api/customer/session", json={"policy_no": policy_no, "reg_no": reg_no})
-    assert response.status_code == 200, response.text
-
-
 DEMO_PASSWORD = "claimdesk-demo"
 ADMIN_EMAIL = "admin@claimdesk.test"
 SENIOR_OPS_EMAIL = "senior@claimdesk.test"
@@ -76,3 +71,35 @@ OPS_EMAIL = "ops@claimdesk.test"
 def sign_in_staff(client: TestClient, email: str = ADMIN_EMAIL) -> None:
     response = client.post("/api/staff/session", json={"email": email, "password": DEMO_PASSWORD})
     assert response.status_code == 200, response.text
+
+
+# Demo customer accounts from backend/data/users.json, by the policy they hold.
+DEMO_CUSTOMERS = {
+    "MP-1006": "neha@demo.claimdesk.test",
+    "MP-1011": "manoj@demo.claimdesk.test",
+    "MP-1002": "sneha@demo.claimdesk.test",
+    "MP-1022": "aditya@demo.claimdesk.test",
+    "MP-1027": "harsh@demo.claimdesk.test",
+}
+TEST_PASSWORD = "a-strong-test-password"
+
+
+def sign_in(client: TestClient, policy_no: str, reg_no: str) -> None:
+    """Sign in as the customer holding this policy, registering one if nobody does yet."""
+    email = DEMO_CUSTOMERS.get(policy_no.upper())
+    if email:
+        body = {"email": email, "password": DEMO_PASSWORD}
+        response = client.post("/api/customer/session", json=body)
+        assert response.status_code == 200, response.text
+        return
+    response = client.post(
+        "/api/customer/register",
+        json={
+            "full_name": "Test Customer",
+            "email": f"{policy_no.lower()}@example.test",
+            "password": TEST_PASSWORD,
+            "policy_no": policy_no,
+            "reg_no": reg_no,
+        },
+    )
+    assert response.status_code == 201, response.text

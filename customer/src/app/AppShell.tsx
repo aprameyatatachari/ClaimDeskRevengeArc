@@ -5,12 +5,13 @@ import { Wordmark } from '@/shared/components/Wordmark'
 import { Button } from '@/shared/ui/button'
 import { Toaster } from '@/shared/ui/sonner'
 
+import { PolicySwitcher } from '@/features/session/components/PolicySwitcher'
 import { useSession, useSignOut } from '@/features/session/use-session'
 
 export function AppShell() {
   const session = useSession()
   const signOut = useSignOut()
-  const policy = session.data?.policy
+  const account = session.data
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -25,12 +26,15 @@ export function AppShell() {
           <Link to="/" className="focus-visible:outline-3">
             <Wordmark />
           </Link>
-          {policy ? (
+          {account ? (
             <div className="flex items-center gap-3">
-              <span className="hidden text-sm sm:inline">
-                <span className="font-bold">{policy.holder_first_name}</span>
-                <span className="text-muted-foreground"> · {policy.vehicle.reg_no}</span>
-              </span>
+              <Link
+                to="/account"
+                className="max-w-32 truncate text-sm font-bold underline-offset-4 hover:underline"
+              >
+                {account.account.full_name}
+              </Link>
+              <PolicySwitcher session={account} />
               <Button
                 variant="outline"
                 size="sm"

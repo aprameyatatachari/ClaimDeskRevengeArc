@@ -1,5 +1,5 @@
 {
-  "_note": "Demo accounts, loaded only in demo mode. Every password is claimdesk-demo; the hash below is its Argon2id hash.",
+  "_note": "Demo accounts, loaded only in demo mode. Every password is claimdesk-demo; the hash below is its Argon2id hash. Policies not listed under a customer are free to register.",
   "demo_password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UrR+bwr5OkRPhtOB6Gm3fw$b9rfd+sDiV+X0gjMCC+1VZX1avxepDNHnTpZcyelkMk",
   "staff": [
     {
@@ -19,6 +19,48 @@
       "email": "ops@claimdesk.test",
       "full_name": "Kavya Rao",
       "role": "ops"
+    }
+  ],
+  "customers": [
+    {
+      "user_id": "U-CUST-NEHA",
+      "email": "neha@demo.claimdesk.test",
+      "full_name": "Neha Kulkarni",
+      "policies": [
+        "MP-1006"
+      ]
+    },
+    {
+      "user_id": "U-CUST-MANOJ",
+      "email": "manoj@demo.claimdesk.test",
+      "full_name": "Manoj Patel",
+      "policies": [
+        "MP-1011"
+      ]
+    },
+    {
+      "user_id": "U-CUST-SNEHA",
+      "email": "sneha@demo.claimdesk.test",
+      "full_name": "Sneha Joshi",
+      "policies": [
+        "MP-1002"
+      ]
+    },
+    {
+      "user_id": "U-CUST-ADITYA",
+      "email": "aditya@demo.claimdesk.test",
+      "full_name": "Aditya Mehra",
+      "policies": [
+        "MP-1022"
+      ]
+    },
+    {
+      "user_id": "U-CUST-HARSH",
+      "email": "harsh@demo.claimdesk.test",
+      "full_name": "Harsh Rathore",
+      "policies": [
+        "MP-1027"
+      ]
     }
   ]
 }

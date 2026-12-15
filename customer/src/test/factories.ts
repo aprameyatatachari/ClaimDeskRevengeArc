@@ -1,6 +1,7 @@
 import type { Payout, Policy } from '@claimdesk/shared/api-types'
 
 import type { ClaimDetail } from '@/features/claims/types'
+import type { Session } from '@/features/session/api'
 
 export function makePolicy(overrides: Partial<Policy> = {}): Policy {
   return {
@@ -85,6 +86,27 @@ export function makeClaim(overrides: Partial<ClaimDetail> = {}): ClaimDetail {
     can_upload: true,
     can_withdraw: true,
     needs_ncb_decision: true,
+    ...overrides,
+  }
+}
+
+export function makeSession(overrides: Partial<Session> = {}): Session {
+  const policy = makePolicy()
+  return {
+    account: {
+      user_id: 'U-CUST-NEHA',
+      email: 'neha@demo.claimdesk.test',
+      full_name: 'Neha Kulkarni',
+    },
+    policy,
+    policies: [
+      {
+        policy_no: policy.policy_no,
+        make_model: policy.vehicle.make_model,
+        reg_no: policy.vehicle.reg_no,
+      },
+    ],
+    ncb_at_stake_inr: 7700,
     ...overrides,
   }
 }

@@ -25,7 +25,7 @@ ClaimDesk shows the money before the customer commits: a live, line-by-line payo
 
 ## Operating Context
 
-- Customer: mobile web first; policy number plus vehicle registration identify the policy (no passwords). Damage photos are required; other documents (RC, driving licence, repair estimate, FIR, both keys) are declared.
+- Customer: mobile web first; customers sign in with email and password, and prove a policy is theirs once with its policy number plus vehicle registration. Damage photos are required; other documents (RC, driving licence, repair estimate, FIR, both keys) are declared.
 - Ops: desktop, long sessions, keyboard use, two-window demo alongside the customer app.
 - Rules come from the synthetic SureDrive policy and ops playbook (`docs/RULES.md`) and its clarifications (`handbook/rules-clarifications.md`). Today is treated as 12 Dec 2026 in the kit data.
 

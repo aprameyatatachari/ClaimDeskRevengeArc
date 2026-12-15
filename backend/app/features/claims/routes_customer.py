@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.features.claims import activity, customer_service, repository, views
@@ -20,11 +20,7 @@ from app.features.claims.schemas import (
     NcbDecisionIn,
 )
 from app.features.claims.triage_service import PhotoUpload, file_claim
-from app.features.customer_session.session import (
-    SESSION_COOKIE,
-    current_policy_no,
-    issue_session_token,
-)
+from app.features.customer_session.session import current_policy_no
 from app.features.engine import (
     ClaimInput,
     ClaimType,
@@ -39,7 +35,6 @@ from app.features.photos.validation import (
 )
 from app.features.reference.repository import (
     PolicyRecord,
-    find_policy,
     get_garage,
     get_policy,
 )
@@ -51,11 +46,6 @@ from app.shared.errors import InvalidInputError, NotFoundError, UnauthorizedErro
 router = APIRouter(prefix="/api/customer", tags=["customer"])
 PolicyNo = Annotated[str, Depends(current_policy_no)]
 NO_EXCLUSION = Declarations(True, False, False, "collision")
-
-
-class SessionIn(BaseModel):
-    policy_no: Annotated[str, Field(min_length=1, max_length=40)]
-    reg_no: Annotated[str, Field(min_length=1, max_length=20)]
 
 
 async def _read_photos(files: list[UploadFile], max_bytes: int) -> tuple[PhotoUpload, ...]:
@@ -74,35 +64,6 @@ def _load_policy(connection: Connection, policy_no: str) -> PolicyRecord:
     if policy is None:
         raise UnauthorizedError("Please look up your policy again.")
     return policy
-
-
-@router.post("/session")
-def start_session(
-    body: SessionIn, response: Response, connection: Connection, settings: AppSettings
-) -> dict[str, Any]:
-    """Sign in with policy number and registration. Sets a short-lived session cookie."""
-    policy = find_policy(connection, body.policy_no, body.reg_no)
-    if policy is None:
-        raise NotFoundError("We couldn't find a policy with that number and registration.")
-    response.set_cookie(
-        SESSION_COOKIE,
-        issue_session_token(policy.terms.policy_no, settings),
-        max_age=settings.session_ttl_seconds,
-        httponly=True,
-        samesite="lax",
-    )
-    return {"policy": views.policy_view(policy), "ncb_at_stake_inr": ncb_at_stake_inr(policy.terms)}
-
-
-@router.get("/session")
-def read_session(policy_no: PolicyNo, connection: Connection) -> dict[str, Any]:
-    policy = _load_policy(connection, policy_no)
-    return {"policy": views.policy_view(policy), "ncb_at_stake_inr": ncb_at_stake_inr(policy.terms)}
-
-
-@router.delete("/session", status_code=status.HTTP_204_NO_CONTENT)
-def end_session(response: Response) -> None:
-    response.delete_cookie(SESSION_COOKIE)
 
 
 @router.get("/claims")

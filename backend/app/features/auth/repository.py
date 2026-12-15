@@ -105,10 +105,6 @@ def set_password_hash(connection: sqlite3.Connection, user_id: str, password_has
     )
 
 
-def has_any_user(connection: sqlite3.Connection) -> bool:
-    return connection.execute("SELECT 1 FROM users LIMIT 1").fetchone() is not None
-
-
 def has_role(connection: sqlite3.Connection, role: Role) -> bool:
     row = connection.execute(
         "SELECT 1 FROM users WHERE role = ? AND is_active = 1 LIMIT 1", (role.value,)
