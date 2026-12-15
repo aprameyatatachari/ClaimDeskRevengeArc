@@ -15,6 +15,7 @@ import { useCopilotDraft } from '../use-copilot-draft'
 import { ActionPanel } from './ActionPanel'
 import { DecisionCard } from './DecisionCard'
 import { EvidencePanel } from './EvidencePanel'
+import { GarageQuotePanel } from './GarageQuotePanel'
 import { HistoryList } from './HistoryList'
 import { PayoutTable } from './PayoutTable'
 
@@ -72,7 +73,7 @@ export function ClaimDetailPage() {
           <div className="text-right">
             <div className="text-graphite text-xs">Estimate</div>
             <div className="tabular text-2xl font-black">
-              {formatInr(data.estimated_payable_inr)}
+              {data.payout_pending ? 'Awaiting quote' : formatInr(data.estimated_payable_inr)}
             </div>
           </div>
         </div>
@@ -94,6 +95,7 @@ export function ClaimDetailPage() {
           <HistoryList events={data.history} />
         </div>
         <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
+          {data.status === 'AWAITING_GARAGE_QUOTE' ? <GarageQuotePanel claim={data} /> : null}
           <ActionPanel
             key={`${data.status_updated_at}-${copilot.draft?.conversationId ?? 'blank'}`}
             claim={data}

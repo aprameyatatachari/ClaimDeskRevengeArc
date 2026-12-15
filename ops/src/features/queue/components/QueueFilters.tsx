@@ -11,6 +11,7 @@ import type { QueueQuery } from '../types'
 const ANY = 'any'
 const STATUSES = [
   'DOCS_PENDING',
+  'AWAITING_GARAGE_QUOTE',
   'MANUAL_REVIEW',
   'SENIOR_REVIEW',
   'CUSTOMER_CONFIRMATION_PENDING',

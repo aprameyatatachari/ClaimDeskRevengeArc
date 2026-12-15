@@ -67,7 +67,9 @@ export function QueueTickets({ rows, selectedIndex, onSelect, now }: Props) {
               </div>
               <div className="text-right">
                 <p className="tabular text-xl font-black">
-                  {formatInr(row.approved_amount_inr ?? row.estimated_payable_inr)}
+                  {row.payout_pending
+                    ? 'Awaiting quote'
+                    : formatInr(row.approved_amount_inr ?? row.estimated_payable_inr)}
                 </p>
                 <p className="text-xs font-semibold">Waiting on {OWNER[row.next_action_owner]}</p>
               </div>
