@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal, get_args
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.features.auth.staff_session import current_staff
+from app.features.auth.staff_session import Staff, current_staff
 from app.features.claims import activity, garage_quote, ops_service, repository, views
 from app.features.claims.schemas import GarageQuoteIn, OpsUpdateIn
 from app.features.claims.views import ops_queue_row
@@ -118,28 +118,41 @@ def list_queue(
 
 
 @router.get("/claims/{claim_id}")
-def read_claim(claim_id: str, connection: Connection) -> dict[str, Any]:
+def read_claim(claim_id: str, connection: Connection, staff: Staff) -> dict[str, Any]:
+    """The full claim, with the moves the signed-in role may make."""
     record = repository.get_claim(connection, claim_id)
     if record is None:
         raise NotFoundError(f"Claim {claim_id} was not found.")
-    return views.ops_claim_detail(connection, record, now_ist())
+    return views.ops_claim_detail(connection, record, now_ist(), staff.role)
 
 
 @router.patch("/claims/{claim_id}")
-def update_claim(claim_id: str, body: OpsUpdateIn, connection: Connection) -> dict[str, Any]:
-    """Change status, approve, reject, request documents, message the customer or add a note."""
+def update_claim(
+    claim_id: str, body: OpsUpdateIn, connection: Connection, staff: Staff
+) -> dict[str, Any]:
+    """Change status, approve, reject, request documents, message the customer or add a note.
+
+    Approving, rejecting, settling and amounts need senior ops; escalating needs a tag.
+    """
     with transaction(connection):
-        ops_service.apply_ops_update(connection, claim_id, body, now_ist())
-    return read_claim(claim_id, connection)
+        ops_service.apply_ops_update(
+            connection, claim_id, body, ops_service.OpsContext(staff, now_ist())
+        )
+    return read_claim(claim_id, connection, staff)
 
 
 @router.post("/claims/{claim_id}/garage-quote")
-def add_garage_quote(claim_id: str, body: GarageQuoteIn, connection: Connection) -> dict[str, Any]:
-    """Enter the partner garage's quotation for a cashless claim; triage runs again."""
+def add_garage_quote(
+    claim_id: str, body: GarageQuoteIn, connection: Connection, staff: Staff
+) -> dict[str, Any]:
+    """Enter the partner garage's quotation for a cashless claim; triage runs again.
+
+    Senior ops and admins only.
+    """
     lines = tuple(line.to_engine() for line in body.estimate)
     with transaction(connection):
-        garage_quote.add_garage_quote(connection, claim_id, lines, now_ist())
-    return read_claim(claim_id, connection)
+        garage_quote.add_garage_quote(connection, claim_id, lines, staff, now_ist())
+    return read_claim(claim_id, connection, staff)
 
 
 @router.get("/claims/{claim_id}/photos/{photo_id}")

@@ -11,19 +11,13 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from app.config.settings import Settings, get_settings
 from app.features.auth import repository
 from app.features.auth.repository import UserRecord
-from app.features.auth.roles import Role, has_at_least, is_staff
+from app.features.auth.roles import ROLE_NAMES, Role, has_at_least, is_staff
 from app.shared.dependencies import Connection
 from app.shared.errors import ForbiddenError, UnauthorizedError
 
 STAFF_COOKIE = "claimdesk_staff"
 STAFF_SALT = "claimdesk.staff-session"
 SIGN_IN_FIRST = "Please sign in to the ops desk."
-
-ROLE_NAMES: dict[Role, str] = {
-    Role.OPS: "ops",
-    Role.SENIOR_OPS: "senior ops",
-    Role.ADMIN: "an administrator",
-}
 
 
 def _serializer(settings: Settings) -> URLSafeTimedSerializer:

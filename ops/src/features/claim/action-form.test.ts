@@ -23,6 +23,30 @@ describe('actionProblems', () => {
     ).toEqual([])
   })
 
+  it('needs a tag to escalate to senior review', () => {
+    expect(actionProblems(form({ status: 'SENIOR_REVIEW' }), LIMITS)).toEqual([
+      'Tag why the claim needs senior review.',
+    ])
+    expect(
+      actionProblems(form({ status: 'SENIOR_REVIEW', escalationTag: 'HIGH_VALUE' }), LIMITS),
+    ).toEqual([])
+  })
+
+  it('needs a note with the Other tag', () => {
+    expect(
+      actionProblems(form({ status: 'SENIOR_REVIEW', escalationTag: 'OTHER' }), LIMITS),
+    ).toEqual(['Add an internal note explaining the escalation.'])
+  })
+
+  it('sends the tag only with senior review', () => {
+    expect(
+      toOpsUpdate(form({ status: 'SENIOR_REVIEW', escalationTag: 'SUSPECTED_FRAUD' })),
+    ).toEqual({ status: 'SENIOR_REVIEW', escalation_tag: 'SUSPECTED_FRAUD' })
+    expect(
+      toOpsUpdate(form({ status: 'DOCS_PENDING', escalationTag: 'OTHER' })),
+    ).not.toHaveProperty('escalation_tag')
+  })
+
   it('needs a customer-facing reason to reject', () => {
     expect(actionProblems(form({ status: 'REJECTED', internalNote: 'fraud?' }), LIMITS)).toEqual([
       'Give the customer a reason for the rejection.',

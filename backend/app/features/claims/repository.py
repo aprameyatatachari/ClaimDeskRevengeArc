@@ -53,6 +53,8 @@ class ClaimRecord:
     first_decided_at: datetime | None
     documents: frozenset[str]
     estimate: tuple[EstimateLine, ...]
+    # Set while the claim waits in SENIOR_REVIEW: what ops asked the senior to look at.
+    escalation_tag: str | None = None
 
     def to_engine_input(self) -> ClaimInput:
         return ClaimInput(
@@ -117,6 +119,7 @@ def _record_from_row(
         first_decided_at=from_iso(row["first_decided_at"]),
         documents=documents,
         estimate=estimate,
+        escalation_tag=row["escalation_tag"],
     )
 
 

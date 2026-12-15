@@ -34,6 +34,42 @@ describe('ActionPanel', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('tells ops that decisions go to senior review', () => {
+    renderWithProviders(
+      <ActionPanel
+        claim={makeOpsClaim({
+          can_decide: false,
+          allowed_transitions: ['SENIOR_REVIEW', 'DOCS_PENDING'],
+        })}
+      />,
+    )
+
+    expect(screen.getByText(/Approving, rejecting and amounts need senior ops/)).toBeVisible()
+  })
+
+  it('asks for a tag before escalating', async () => {
+    const fetchMock = queueResponses()
+    const { user } = renderWithProviders(
+      <ActionPanel
+        claim={makeOpsClaim()}
+        initialForm={{
+          status: 'SENIOR_REVIEW',
+          approvedAmount: '',
+          requestedDocuments: [],
+          publicMessage: '',
+          internalNote: '',
+          escalationTag: '',
+        }}
+      />,
+    )
+
+    expect(screen.getByLabelText('Why senior review (required)')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Move to SENIOR_REVIEW' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Tag why the claim needs senior review.')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('explains that a final status can only take notes', () => {
     renderWithProviders(
       <ActionPanel claim={makeOpsClaim({ status: 'SETTLED', allowed_transitions: [] })} />,

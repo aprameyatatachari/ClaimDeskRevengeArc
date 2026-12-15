@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.features.claims.escalation import EscalationTag
 from app.features.engine import (
     KNOWN_DOCUMENTS,
     PART_TYPES,
@@ -193,13 +194,15 @@ class GarageQuoteIn(BaseModel):
 
 
 class OpsUpdateIn(BaseModel):
-    """An ops change: any mix of status, amount, requested documents and messages."""
+    """An ops change: any mix of status, amount, requested documents, messages and an
+    escalation tag (required when moving to SENIOR_REVIEW)."""
 
     status: ClaimStatus | None = None
     approved_amount_inr: Annotated[int, Field(gt=0)] | None = None
     requested_documents: list[str] | None = None
     public_message: Annotated[str, Field(max_length=MAX_DESCRIPTION_LENGTH)] | None = None
     internal_note: Annotated[str, Field(max_length=MAX_DESCRIPTION_LENGTH)] | None = None
+    escalation_tag: EscalationTag | None = None
 
     @field_validator("requested_documents")
     @classmethod

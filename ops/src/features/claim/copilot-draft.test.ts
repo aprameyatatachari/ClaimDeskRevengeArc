@@ -17,8 +17,39 @@ function makeRecommendation(overrides: Partial<Recommendation> = {}): Recommenda
 }
 
 describe('formFromRecommendation', () => {
+  it('turns an approval into a tagged escalation for someone who cannot decide', () => {
+    const form = formFromRecommendation(makeRecommendation(), false)
+
+    expect(form).toMatchObject({
+      status: 'SENIOR_REVIEW',
+      escalationTag: 'READY_TO_APPROVE',
+      approvedAmount: '',
+      publicMessage: '',
+    })
+    expect(form.internalNote).toContain('The copilot suggests approving ₹21,600.')
+  })
+
+  it('turns a rejection into a tagged escalation for someone who cannot decide', () => {
+    const form = formFromRecommendation(
+      makeRecommendation({ decision: 'REJECT', status: 'REJECTED', approved_amount_inr: null }),
+      false,
+    )
+
+    expect(form.status).toBe('SENIOR_REVIEW')
+    expect(form.escalationTag).toBe('RECOMMEND_REJECTION')
+  })
+
+  it('leaves a document request as it is for ops', () => {
+    const form = formFromRecommendation(
+      makeRecommendation({ decision: 'REQUEST_DOCUMENTS', status: 'DOCS_PENDING' }),
+      false,
+    )
+
+    expect(form.status).toBe('DOCS_PENDING')
+  })
+
   it('fills the status, amount and message from an approval', () => {
-    const form = formFromRecommendation(makeRecommendation())
+    const form = formFromRecommendation(makeRecommendation(), true)
 
     expect(form).toMatchObject({
       status: 'APPROVED',
@@ -28,7 +59,7 @@ describe('formFromRecommendation', () => {
   })
 
   it('notes the clauses when the copilot wrote no internal note', () => {
-    expect(formFromRecommendation(makeRecommendation()).internalNote).toBe(
+    expect(formFromRecommendation(makeRecommendation(), true).internalNote).toBe(
       "Following the copilot's recommendation (B2, R5).",
     )
   })
@@ -41,6 +72,7 @@ describe('formFromRecommendation', () => {
         approved_amount_inr: null,
         requested_documents: ['FIR'],
       }),
+      true,
     )
 
     expect(form.requestedDocuments).toEqual(['FIR'])
@@ -49,7 +81,7 @@ describe('formFromRecommendation', () => {
 })
 
 describe('outcomeOfSave', () => {
-  const draft = formFromRecommendation(makeRecommendation())
+  const draft = formFromRecommendation(makeRecommendation(), true)
 
   it('is applied when the reviewer saved the draft as it was', () => {
     expect(outcomeOfSave(draft, { ...draft, publicMessage: `${draft.publicMessage} ` })).toBe(

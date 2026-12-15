@@ -13,7 +13,7 @@ type Draft = { conversationId: string; form: ActionForm }
  * Connects the copilot to the action panel: "use" fills the panel, saving records
  * whether the reviewer applied it as it was or edited it, "dismiss" records that too.
  */
-export function useCopilotDraft(claimId: string) {
+export function useCopilotDraft(claimId: string, canDecide: boolean) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<Draft | null>(null)
   const refreshClaim = useCallback(
@@ -23,7 +23,7 @@ export function useCopilotDraft(claimId: string) {
   const outcome = useReviewOutcome(claimId, refreshClaim)
 
   const use = (conversationId: string, recommendation: Recommendation) => {
-    setDraft({ conversationId, form: formFromRecommendation(recommendation) })
+    setDraft({ conversationId, form: formFromRecommendation(recommendation, canDecide) })
     // The panel remounts with the draft; bring it into view on narrower screens.
     requestAnimationFrame(() =>
       document.getElementById('action-title')?.scrollIntoView({ block: 'start' }),

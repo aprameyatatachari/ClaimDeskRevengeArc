@@ -41,7 +41,10 @@ export type OpsClaim = QueueRow & {
   ncb_choice: string | null
   source: string
   idv_used_this_year_inr: number
+  /** The moves the signed-in role may make. */
   allowed_transitions: string[]
+  /** True for senior ops and admins: they approve, reject, settle and enter estimate lines. */
+  can_decide: boolean
   customer_view: {
     status: string
     status_label: string
@@ -55,4 +58,5 @@ export type OpsUpdate = {
   requested_documents?: string[]
   public_message?: string
   internal_note?: string
+  escalation_tag?: string
 }

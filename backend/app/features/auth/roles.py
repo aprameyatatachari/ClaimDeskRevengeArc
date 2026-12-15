@@ -15,6 +15,12 @@ class Role(StrEnum):
 # Each staff role can do everything the roles below it can.
 STAFF_RANK: dict[Role, int] = {Role.OPS: 1, Role.SENIOR_OPS: 2, Role.ADMIN: 3}
 STAFF_ROLES = frozenset(STAFF_RANK)
+# How a role reads in a sentence: "Only senior ops can do this."
+ROLE_NAMES: dict[Role, str] = {
+    Role.OPS: "ops",
+    Role.SENIOR_OPS: "senior ops",
+    Role.ADMIN: "an administrator",
+}
 
 
 def is_staff(role: Role) -> bool:
