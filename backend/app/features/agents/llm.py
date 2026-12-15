@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import logging
+import time
+from collections.abc import Callable
+from http import HTTPStatus
 from typing import Annotated, Any, Protocol
 
 import httpx
@@ -12,6 +15,12 @@ from app.config.settings import Settings, get_settings
 from app.shared.errors import DomainError
 
 logger = logging.getLogger("claimdesk.agents")
+
+# Google asks clients to retry busy (503) and rate-limited (429) calls with a backoff.
+RETRYABLE_STATUSES = {HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.SERVICE_UNAVAILABLE}
+MAX_ATTEMPTS = 3
+RETRY_WAIT_SECONDS = 2
+REASON_LOG_CHARS = 300
 
 Message = dict[str, Any]
 ToolSchema = dict[str, Any]
@@ -47,6 +56,7 @@ class OpenAICompatibleModel:
         self,
         settings: Settings,
         transport: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         if not settings.llm_api_key:
             raise AgentUnavailableError("The AI assistant isn't set up on this server.")
@@ -54,10 +64,14 @@ class OpenAICompatibleModel:
         self._url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
         self._model = settings.llm_model
         self._timeout_seconds = settings.llm_timeout_seconds
+        self._reasoning_effort = settings.llm_reasoning_effort
         self._transport = transport
+        self._sleep = sleep
 
     def complete(self, messages: list[Message], tools: list[ToolSchema]) -> Message:
         """Ask the model for its next message.
+
+        A busy or rate-limited model is retried a couple of times with a short wait.
 
         Raises:
             ModelCallError: network failure, an error status, or a reply with no message.
@@ -65,23 +79,59 @@ class OpenAICompatibleModel:
         body: dict[str, Any] = {"model": self._model, "messages": messages}
         if tools:
             body.update(tools=tools, tool_choice="auto")
+        if self._reasoning_effort:
+            body["reasoning_effort"] = self._reasoning_effort
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            response = self._post(body)
+            if response.is_success:
+                return _first_message(response.json())
+            status = response.status_code
+            # The provider's own reason; error bodies never echo the key.
+            logger.warning(
+                "Model call failed with HTTP %s (attempt %s of %s): %s",
+                status,
+                attempt,
+                MAX_ATTEMPTS,
+                _provider_reason(response),
+            )
+            if status not in RETRYABLE_STATUSES or attempt == MAX_ATTEMPTS:
+                raise ModelCallError(_message_for_status(status))
+            self._sleep(RETRY_WAIT_SECONDS * attempt)
+        raise AssertionError("unreachable: the loop always returns or raises")
+
+    def _post(self, body: dict[str, Any]) -> httpx.Response:
         try:
             with httpx.Client(timeout=self._timeout_seconds, transport=self._transport) as client:
-                response = client.post(
+                return client.post(
                     self._url,
                     json=body,
                     headers={"Authorization": f"Bearer {self._api_key}"},
                 )
-                response.raise_for_status()
-        except httpx.HTTPStatusError as error:
-            logger.warning("Model call failed with HTTP %s", error.response.status_code)
-            raise ModelCallError(
-                f"The AI model returned an error (HTTP {error.response.status_code}). Try again."
-            ) from error
         except httpx.RequestError as error:
             logger.warning("Model call failed: %s", type(error).__name__)
             raise ModelCallError("Couldn't reach the AI model. Try again.") from error
-        return _first_message(response.json())
+
+
+def _provider_reason(response: httpx.Response) -> str:
+    """The error message the provider sent, shortened for the log."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return response.text[:REASON_LOG_CHARS]
+    if isinstance(payload, list) and payload:
+        payload = payload[0]
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(error, dict) and error.get("message"):
+        return str(error["message"])[:REASON_LOG_CHARS]
+    return str(payload)[:REASON_LOG_CHARS]
+
+
+def _message_for_status(status: int) -> str:
+    if status == HTTPStatus.TOO_MANY_REQUESTS:
+        return "The AI model is getting too many requests. Wait a minute and try again."
+    if status == HTTPStatus.SERVICE_UNAVAILABLE:
+        return "The AI model is busy right now. Try again in a minute."
+    return f"The AI model returned an error (HTTP {status}). Try again."
 
 
 def _first_message(payload: Any) -> Message:

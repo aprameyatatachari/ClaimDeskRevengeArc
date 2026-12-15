@@ -70,3 +70,78 @@ def test_a_reply_without_a_message_becomes_a_model_call_error(tmp_path: Path) ->
 def test_without_a_key_the_agents_are_unavailable(tmp_path: Path) -> None:
     with pytest.raises(AgentUnavailableError):
         OpenAICompatibleModel(configured(tmp_path, llm_api_key=None))
+
+
+def respond_in_turn(*responses: httpx.Response) -> tuple[httpx.MockTransport, list[int]]:
+    """A transport that answers with each response in order, counting the calls."""
+    calls: list[int] = []
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return responses[len(calls) - 1]
+
+    return httpx.MockTransport(handler), calls
+
+
+def ok_reply() -> httpx.Response:
+    return httpx.Response(
+        200, json={"choices": [{"message": {"role": "assistant", "content": "hi"}}]}
+    )
+
+
+def test_a_busy_model_is_retried_and_then_answers(tmp_path: Path) -> None:
+    transport, calls = respond_in_turn(httpx.Response(503, json={}), ok_reply())
+    waits: list[float] = []
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=waits.append)
+
+    reply = model.complete([{"role": "user", "content": "hi"}], [])
+
+    assert reply["content"] == "hi"
+    assert len(calls) == 2
+    assert waits == [2]
+
+
+def test_a_model_that_stays_busy_gives_up_with_a_plain_message(tmp_path: Path) -> None:
+    busy = httpx.Response(503, json={"error": {"message": "The model is overloaded."}})
+    transport, calls = respond_in_turn(busy, busy, busy)
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=lambda _: None)
+
+    with pytest.raises(ModelCallError, match="busy right now"):
+        model.complete([{"role": "user", "content": "hi"}], [])
+    assert len(calls) == 3
+
+
+def test_a_rejected_request_is_not_retried(tmp_path: Path) -> None:
+    transport, calls = respond_in_turn(httpx.Response(400, json={"error": {"message": "bad"}}))
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=lambda _: None)
+
+    with pytest.raises(ModelCallError, match="HTTP 400"):
+        model.complete([{"role": "user", "content": "hi"}], [])
+    assert len(calls) == 1
+
+
+def test_logs_the_providers_reason(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    body = [{"error": {"message": "API key not valid."}}]
+    transport, _ = respond_in_turn(httpx.Response(400, json=body))
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=lambda _: None)
+
+    with pytest.raises(ModelCallError):
+        model.complete([{"role": "user", "content": "hi"}], [])
+
+    assert "API key not valid." in caplog.text
+    assert "test-key" not in caplog.text
+
+
+def test_sends_the_reasoning_effort_when_set(tmp_path: Path) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return ok_reply()
+
+    for effort in ("low", None):
+        settings = configured(tmp_path, llm_reasoning_effort=effort)
+        OpenAICompatibleModel(settings, httpx.MockTransport(handler)).complete([], [])
+
+    assert json.loads(seen[0].content)["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in json.loads(seen[1].content)
