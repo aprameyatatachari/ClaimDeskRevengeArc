@@ -192,6 +192,278 @@
       "zero_dep_addon": false,
       "ncb_percent": 0,
       "base_od_premium_inr": 13000
+    },
+    {
+      "policy_no": "MP-1013",
+      "holder_first_name": "Suresh",
+      "city": "Lucknow",
+      "vehicle": {
+        "make_model": "Maruti Alto K10",
+        "reg_no": "UP-32-KL-1010",
+        "first_registration_date": "2017-01-25"
+      },
+      "idv_inr": 160000,
+      "start_date": "2026-01-25",
+      "end_date": "2027-01-24",
+      "zero_dep_addon": false,
+      "ncb_percent": 50,
+      "base_od_premium_inr": 5500
+    },
+    {
+      "policy_no": "MP-1014",
+      "holder_first_name": "Farhan",
+      "city": "Mumbai",
+      "vehicle": {
+        "make_model": "Tata Tiago",
+        "reg_no": "MH-01-AA-2121",
+        "first_registration_date": "2022-02-10"
+      },
+      "idv_inr": 380000,
+      "start_date": "2026-02-10",
+      "end_date": "2027-02-09",
+      "zero_dep_addon": false,
+      "ncb_percent": 35,
+      "base_od_premium_inr": 7000
+    },
+    {
+      "policy_no": "MP-1015",
+      "holder_first_name": "Gurpreet",
+      "city": "Chandigarh",
+      "vehicle": {
+        "make_model": "Mahindra Scorpio-N",
+        "reg_no": "CH-01-JK-2525",
+        "first_registration_date": "2023-05-30"
+      },
+      "idv_inr": 1500000,
+      "start_date": "2026-05-30",
+      "end_date": "2027-05-29",
+      "zero_dep_addon": false,
+      "ncb_percent": 35,
+      "base_od_premium_inr": 28000
+    },
+    {
+      "policy_no": "MP-1016",
+      "holder_first_name": "Tanvi",
+      "city": "Kolkata",
+      "vehicle": {
+        "make_model": "MG ZS EV",
+        "reg_no": "WB-02-HJ-6060",
+        "first_registration_date": "2025-04-18"
+      },
+      "idv_inr": 2100000,
+      "start_date": "2026-04-18",
+      "end_date": "2027-04-17",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 40000
+    },
+    {
+      "policy_no": "MP-1017",
+      "holder_first_name": "Nikhil",
+      "city": "Pune",
+      "vehicle": {
+        "make_model": "Audi Q3",
+        "reg_no": "MH-12-GH-3030",
+        "first_registration_date": "2022-07-07"
+      },
+      "idv_inr": 3200000,
+      "start_date": "2026-07-07",
+      "end_date": "2027-07-06",
+      "zero_dep_addon": true,
+      "ncb_percent": 35,
+      "base_od_premium_inr": 58000
+    },
+    {
+      "policy_no": "MP-1018",
+      "holder_first_name": "Lakshmi",
+      "city": "Chennai",
+      "vehicle": {
+        "make_model": "Toyota Fortuner",
+        "reg_no": "TN-07-BC-8080",
+        "first_registration_date": "2024-03-12"
+      },
+      "idv_inr": 3600000,
+      "start_date": "2026-03-12",
+      "end_date": "2027-03-11",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 62000
+    },
+    {
+      "policy_no": "MP-1019",
+      "holder_first_name": "Karan",
+      "city": "Delhi",
+      "vehicle": {
+        "make_model": "Mercedes-Benz E-Class",
+        "reg_no": "DL-3C-CD-4545",
+        "first_registration_date": "2025-06-01"
+      },
+      "idv_inr": 6800000,
+      "start_date": "2026-06-01",
+      "end_date": "2027-05-31",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 140000
+    },
+    {
+      "policy_no": "MP-1020",
+      "holder_first_name": "Ritu",
+      "city": "Gurugram",
+      "vehicle": {
+        "make_model": "BMW X5",
+        "reg_no": "HR-26-DE-7171",
+        "first_registration_date": "2024-09-15"
+      },
+      "idv_inr": 8900000,
+      "start_date": "2026-09-15",
+      "end_date": "2027-09-14",
+      "zero_dep_addon": true,
+      "ncb_percent": 25,
+      "base_od_premium_inr": 175000
+    },
+    {
+      "policy_no": "MP-1021",
+      "holder_first_name": "Meera",
+      "city": "Hyderabad",
+      "vehicle": {
+        "make_model": "Land Rover Defender",
+        "reg_no": "TS-07-FG-1100",
+        "first_registration_date": "2023-10-20"
+      },
+      "idv_inr": 9800000,
+      "start_date": "2026-10-20",
+      "end_date": "2027-10-19",
+      "zero_dep_addon": true,
+      "ncb_percent": 35,
+      "base_od_premium_inr": 195000
+    },
+    {
+      "policy_no": "MP-1022",
+      "holder_first_name": "Aditya",
+      "city": "Mumbai",
+      "vehicle": {
+        "make_model": "Porsche 911 Carrera",
+        "reg_no": "MH-01-EF-0911",
+        "first_registration_date": "2025-12-05"
+      },
+      "idv_inr": 17500000,
+      "start_date": "2026-12-05",
+      "end_date": "2027-12-04",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 360000
+    },
+    {
+      "policy_no": "MP-1023",
+      "holder_first_name": "Pooja",
+      "city": "Chennai",
+      "vehicle": {
+        "make_model": "TVS Jupiter",
+        "reg_no": "TN-09-QR-1100",
+        "first_registration_date": "2020-02-02"
+      },
+      "idv_inr": 45000,
+      "start_date": "2026-02-02",
+      "end_date": "2027-02-01",
+      "zero_dep_addon": false,
+      "ncb_percent": 50,
+      "base_od_premium_inr": 900
+    },
+    {
+      "policy_no": "MP-1024",
+      "holder_first_name": "Rahul",
+      "city": "Pune",
+      "vehicle": {
+        "make_model": "Honda Activa 6G",
+        "reg_no": "MH-12-MN-4040",
+        "first_registration_date": "2023-08-01"
+      },
+      "idv_inr": 62000,
+      "start_date": "2026-08-01",
+      "end_date": "2027-07-31",
+      "zero_dep_addon": false,
+      "ncb_percent": 25,
+      "base_od_premium_inr": 1200
+    },
+    {
+      "policy_no": "MP-1025",
+      "holder_first_name": "Deepak",
+      "city": "Lucknow",
+      "vehicle": {
+        "make_model": "Bajaj Pulsar NS200",
+        "reg_no": "UP-32-PQ-2000",
+        "first_registration_date": "2021-06-14"
+      },
+      "idv_inr": 85000,
+      "start_date": "2025-12-01",
+      "end_date": "2026-11-30",
+      "zero_dep_addon": false,
+      "ncb_percent": 45,
+      "base_od_premium_inr": 1500
+    },
+    {
+      "policy_no": "MP-1026",
+      "holder_first_name": "Ananya",
+      "city": "Hyderabad",
+      "vehicle": {
+        "make_model": "Ola S1 Pro",
+        "reg_no": "TS-08-RS-0101",
+        "first_registration_date": "2025-01-20"
+      },
+      "idv_inr": 110000,
+      "start_date": "2026-01-20",
+      "end_date": "2027-01-19",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 2200
+    },
+    {
+      "policy_no": "MP-1027",
+      "holder_first_name": "Harsh",
+      "city": "Jaipur",
+      "vehicle": {
+        "make_model": "Royal Enfield Classic 350",
+        "reg_no": "RJ-14-NP-3500",
+        "first_registration_date": "2024-11-11"
+      },
+      "idv_inr": 175000,
+      "start_date": "2026-11-11",
+      "end_date": "2027-11-10",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 2800
+    },
+    {
+      "policy_no": "MP-1028",
+      "holder_first_name": "Zoya",
+      "city": "Mumbai",
+      "vehicle": {
+        "make_model": "Kawasaki Ninja ZX-10R",
+        "reg_no": "MH-02-ST-1010",
+        "first_registration_date": "2025-03-03"
+      },
+      "idv_inr": 1650000,
+      "start_date": "2026-03-03",
+      "end_date": "2027-03-02",
+      "zero_dep_addon": true,
+      "ncb_percent": 20,
+      "base_od_premium_inr": 32000
+    },
+    {
+      "policy_no": "MP-1029",
+      "holder_first_name": "Vivek",
+      "city": "Delhi",
+      "vehicle": {
+        "make_model": "Harley-Davidson Fat Boy",
+        "reg_no": "DL-1S-TU-1114",
+        "first_registration_date": "2024-05-05"
+      },
+      "idv_inr": 2300000,
+      "start_date": "2026-05-05",
+      "end_date": "2027-05-04",
+      "zero_dep_addon": true,
+      "ncb_percent": 25,
+      "base_od_premium_inr": 41000
     }
   ]
 }
