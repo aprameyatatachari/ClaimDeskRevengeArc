@@ -354,7 +354,8 @@ Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed 
 The researched customer and ops feature list, with what is built and what is left for later, is in [`handbook/features.md`](handbook/features.md). The main ones:
 
 - **Customer:**
-  - sign in with policy and registration numbers
+  - a landing page for signed-out visitors that explains the product and lets them try the payout sums on example claims
+  - email-and-password accounts holding one or more policies, proved once with the policy and registration numbers
   - an accident checklist
   - a guided five-step claim form with a live payout receipt and a draft saved on the device
   - a city-first garage picker with cashless badges
@@ -386,7 +387,7 @@ The researched customer and ops feature list, with what is built and what is lef
 - [x] Level 3: both agents (see above)
 - [x] Tests:
   - backend: 349 pytest tests (engine, API, SLA, agents with a scripted model)
-  - frontend: 143 Vitest + Testing Library tests across `shared`, `customer` and `ops`
+  - frontend: 160 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
 - [x] **Ops sign-in.** Staff sign in with email and password and get one of three roles (ops, senior ops, admin).
 - [x] **Admin console.** Admins manage policies, garages and customer accounts from the ops app.

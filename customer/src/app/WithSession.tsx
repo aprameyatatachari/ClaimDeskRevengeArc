@@ -7,8 +7,14 @@ import { useSession } from '@/features/session/use-session'
 import { PageFallback } from './PageFallback'
 import { SignInPage } from './pages'
 
-/** Renders the page only for a signed-in customer; everyone else sees sign-in. */
-export function WithSession({ render }: { render: (session: Session) => ReactNode }) {
+type Props = {
+  render: (session: Session) => ReactNode
+  /** What a signed-out visitor sees instead. Sign-in unless the route says otherwise. */
+  signedOut?: ReactNode
+}
+
+/** Renders the page only for a signed-in customer; everyone else sees `signedOut`. */
+export function WithSession({ render, signedOut = <SignInPage /> }: Props) {
   const session = useSession()
   if (session.isPending) return <PageFallback />
   if (session.isError)
@@ -24,7 +30,7 @@ export function WithSession({ render }: { render: (session: Session) => ReactNod
     )
   return (
     <Suspense fallback={<PageFallback />}>
-      {session.data ? render(session.data) : <SignInPage />}
+      {session.data ? render(session.data) : signedOut}
     </Suspense>
   )
 }

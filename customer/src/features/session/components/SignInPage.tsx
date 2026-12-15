@@ -1,4 +1,5 @@
 import { Camera, Car, Clock, ShieldCheck } from 'lucide-react'
+import { useSearchParams } from 'react-router'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
@@ -30,6 +31,9 @@ const FIRST_STEPS = [
 
 /** First screen: the promise, then sign-in or sign-up, then what to do in the first minutes. */
 export function SignInPage() {
+  const [search] = useSearchParams()
+  // The landing page's "Create your account" opens straight on the register tab.
+  const firstTab = search.get('tab') === 'register' ? 'register' : 'sign-in'
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-[1.15fr_1fr] md:gap-x-16 md:py-16">
       <section aria-labelledby="hero-title">
@@ -52,7 +56,7 @@ export function SignInPage() {
         <h2 id="signin-title" className="sr-only">
           Your ClaimDesk account
         </h2>
-        <Tabs defaultValue="sign-in">
+        <Tabs defaultValue={firstTab}>
           <TabsList variant="ink" className="mb-6">
             <TabsTrigger value="sign-in">Sign in</TabsTrigger>
             <TabsTrigger value="register">Create account</TabsTrigger>

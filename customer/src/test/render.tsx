@@ -4,8 +4,11 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 
-/** Render inside the providers the app uses, with retries off so errors show at once. */
-export function renderWithProviders(ui: ReactElement) {
+/**
+ * Render inside the providers the app uses, with retries off so errors show at once.
+ * `route` is the address the page is opened at.
+ */
+export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?: string } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -14,7 +17,7 @@ export function renderWithProviders(ui: ReactElement) {
     client,
     ...render(
       <QueryClientProvider client={client}>
-        <MemoryRouter>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
       </QueryClientProvider>,
     ),
   }

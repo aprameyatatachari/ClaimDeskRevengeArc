@@ -11,7 +11,7 @@ afterEach(() => {
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string) => ({
-    matches: query.includes('reduce'),
+    matches: query.includes(': reduce'),
     media: query,
     onchange: null,
     addListener: () => {},
