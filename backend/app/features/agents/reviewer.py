@@ -45,6 +45,8 @@ How to work:
 - After submitting, reply to the reviewer in 3 to 6 short sentences: your recommendation,
   the main reasons with clause ids, and anything they should check themselves.
 - Amounts are whole Indian rupees. Write them like ₹12,345.
+- Write plain text, because the chat shows text exactly as written: no Markdown, no
+  asterisks, no tables, no headings. Use short paragraphs and lists numbered "1.".
 - The customer message you draft must be plain, calm English with no internal status
   names, flags or rule ids.
 """
