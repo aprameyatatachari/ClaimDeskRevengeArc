@@ -20,6 +20,8 @@ logger = logging.getLogger("claimdesk.agents")
 RETRYABLE_STATUSES = {HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.SERVICE_UNAVAILABLE}
 MAX_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 2
+# Longest wait honoured from a provider's retry-after header, so a turn never hangs.
+MAX_RETRY_WAIT_SECONDS = 30
 REASON_LOG_CHARS = 300
 
 Message = dict[str, Any]
@@ -95,7 +97,7 @@ class OpenAICompatibleModel:
             )
             if status not in RETRYABLE_STATUSES or attempt == MAX_ATTEMPTS:
                 raise ModelCallError(_message_for_status(status))
-            self._sleep(RETRY_WAIT_SECONDS * attempt)
+            self._sleep(_retry_wait_seconds(response, attempt))
         raise AssertionError("unreachable: the loop always returns or raises")
 
     def _post(self, body: dict[str, Any]) -> httpx.Response:
@@ -109,6 +111,15 @@ class OpenAICompatibleModel:
         except httpx.RequestError as error:
             logger.warning("Model call failed: %s", type(error).__name__)
             raise ModelCallError("Couldn't reach the AI model. Try again.") from error
+
+
+def _retry_wait_seconds(response: httpx.Response, attempt: int) -> float:
+    """How long to wait before retrying: the provider's retry-after, else a backoff."""
+    try:
+        asked = float(response.headers.get("retry-after", ""))
+    except ValueError:
+        return RETRY_WAIT_SECONDS * attempt
+    return min(max(asked, 0), MAX_RETRY_WAIT_SECONDS)
 
 
 def _provider_reason(response: httpx.Response) -> str:

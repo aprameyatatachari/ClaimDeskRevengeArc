@@ -145,3 +145,25 @@ def test_sends_the_reasoning_effort_when_set(tmp_path: Path) -> None:
 
     assert json.loads(seen[0].content)["reasoning_effort"] == "low"
     assert "reasoning_effort" not in json.loads(seen[1].content)
+
+
+def test_waits_as_long_as_the_provider_asks_before_retrying(tmp_path: Path) -> None:
+    limited = httpx.Response(429, headers={"retry-after": "17"}, json={})
+    transport, _ = respond_in_turn(limited, ok_reply())
+    waits: list[float] = []
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=waits.append)
+
+    model.complete([{"role": "user", "content": "hi"}], [])
+
+    assert waits == [17]
+
+
+def test_caps_a_long_retry_after(tmp_path: Path) -> None:
+    limited = httpx.Response(429, headers={"retry-after": "600"}, json={})
+    transport, _ = respond_in_turn(limited, ok_reply())
+    waits: list[float] = []
+    model = OpenAICompatibleModel(configured(tmp_path), transport, sleep=waits.append)
+
+    model.complete([{"role": "user", "content": "hi"}], [])
+
+    assert waits == [30]
