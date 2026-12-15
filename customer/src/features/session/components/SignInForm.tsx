@@ -11,6 +11,8 @@ const DEMO_POLICIES = [
   { policyNo: 'MP-1006', regNo: 'KA-03-LM-4321', label: 'Neha · Baleno' },
   { policyNo: 'MP-1011', regNo: 'GJ-01-WX-7788', label: 'Manoj · Dzire' },
   { policyNo: 'MP-1002', regNo: 'MH-12-CD-5678', label: 'Sneha · Swift' },
+  { policyNo: 'MP-1022', regNo: 'MH-01-EF-0911', label: 'Aditya · Porsche 911' },
+  { policyNo: 'MP-1027', regNo: 'RJ-14-NP-3500', label: 'Harsh · Royal Enfield' },
 ]
 
 /** Find your policy with the two numbers printed on your policy and RC. */

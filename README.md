@@ -24,7 +24,7 @@ On Windows you can instead double-click **`start.bat`** (or run `.\start.bat` fr
 | Ops app | http://localhost:3001 | [`ops/`](ops) |
 | Backend API | http://localhost:8000 (OpenAPI at `/docs`) | [`backend/`](backend) |
 
-To sign in to the customer app, tap one of the demo policies on the sign-in screen, for example `MP-1006` / `KA-03-LM-4321`.
+To sign in to the customer app, tap one of the demo policies on the sign-in screen, for example `MP-1006` / `KA-03-LM-4321`. The demo data has 29 policies, from a ₹1.6 lakh Alto K10 to a ₹1.75 crore Porsche 911, including seven two-wheelers (scooters, an EV and superbikes), and 28 garages across 13 cities.
 
 Other commands, run from the repo root: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format`. Backend: `uv --directory backend run pytest`, `uv --directory backend run ruff check .`, `uv --directory backend run mypy`.
 
