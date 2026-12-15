@@ -32,6 +32,16 @@ Without a key everything else works and both apps hide the agents. Any OpenAI-co
 | Ops app      | http://localhost:3001                      | [`ops/`](ops)           |
 | Backend API  | http://localhost:8000 (OpenAPI at `/docs`) | [`backend/`](backend)   |
 
+To sign in to the ops app, click one of the demo staff accounts on its sign-in screen. All three use the password `claimdesk-demo`:
+
+| Account                 | Role       | Can                                                                      |
+| ----------------------- | ---------- | ------------------------------------------------------------------------ |
+| `ops@claimdesk.test`    | Ops        | Work the queue, request documents, message customers, escalate           |
+| `senior@claimdesk.test` | Senior ops | Everything ops can, plus approve, reject and enter amounts and estimates |
+| `admin@claimdesk.test`  | Admin      | Everything senior ops can, plus policies, garages and customer accounts  |
+
+Demo accounts exist only in demo mode. With `CLAIMDESK_DEMO_MODE=false`, set `CLAIMDESK_ADMIN_EMAIL` and `CLAIMDESK_ADMIN_PASSWORD` to create the first administrator on start.
+
 To sign in to the customer app, tap one of the demo policies on the sign-in screen, for example `MP-1006` / `KA-03-LM-4321`. The demo data has 29 policies, from a ₹1.6 lakh Alto K10 to a ₹1.75 crore Porsche 911, including seven two-wheelers (scooters, an EV and superbikes), and 28 garages across 13 cities.
 
 Other commands, run from the repo root: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format`. Backend: `uv --directory backend run pytest`, `uv --directory backend run ruff check .`, `uv --directory backend run mypy`.
@@ -188,7 +198,18 @@ These need the `claimdesk_session` cookie from `POST /api/customer/session`, whi
 
 ### Ops endpoints
 
-The ops app is an internal tool with no sign-in in this demo; see _What isn't done_.
+Every `/api/ops/*` endpoint needs a staff session (401 without one). Staff roles form a ladder: `ops` < `senior_ops` < `admin`; each role can do everything below it.
+
+#### `POST /api/staff/session`
+
+- **What it does:** signs a staff member in with email and password and sets an HTTP-only session cookie (8 hours by default).
+- **Request body:** `{"email": "ops@claimdesk.test", "password": "claimdesk-demo"}`.
+- **Rules:** a wrong email and a wrong password get the same 401. Five wrong passwords in a row lock the account for 15 minutes.
+- **Response:** `{user_id, email, full_name, role}`.
+
+#### `GET /api/staff/session` · `DELETE /api/staff/session`
+
+- **What they do:** return the signed-in staff member (401 if none), or sign out (204).
 
 #### `GET /api/ops/claims`
 
@@ -318,7 +339,8 @@ The researched customer and ops feature list, with what is built and what is lef
   - backend: 205 pytest tests (engine, API, SLA, agents with a scripted model)
   - frontend: 104 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
-- [ ] **Ops sign-in.** The ops app has no authentication. Before real use it needs SSO and roles (reviewer, senior reviewer, lead).
+- [x] **Ops sign-in.** Staff sign in with email and password and get one of three roles (ops, senior ops, admin).
+- [ ] **SSO and HTTPS-only cookies.** Staff passwords live in ClaimDesk; real use needs company SSO, and session cookies marked `Secure` behind HTTPS.
 - [ ] **Real messaging.** Messages go to an outbox table; nothing is sent by SMS, email or WhatsApp.
 - [ ] **`@shadcn/lint` rules.** The plugin is registered but no rules are enabled yet. Choosing what the design system allows is still open.
 - [ ] **Later customer features** are listed in `handbook/features.md` (for example OTP sign-in, payment tracking, Hindi).
