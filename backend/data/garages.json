@@ -65,6 +65,108 @@
       "name": "Edappally Auto Care",
       "city": "Kochi",
       "network": true
+    },
+    {
+      "garage_id": "G-12",
+      "name": "Bandra Prestige Motors",
+      "city": "Mumbai",
+      "network": true
+    },
+    {
+      "garage_id": "G-13",
+      "name": "Powai Two Wheeler Hub",
+      "city": "Mumbai",
+      "network": true
+    },
+    {
+      "garage_id": "G-14",
+      "name": "Golf Course Road Auto Studio",
+      "city": "Gurugram",
+      "network": true
+    },
+    {
+      "garage_id": "G-15",
+      "name": "Cyber City Car Care",
+      "city": "Gurugram",
+      "network": false
+    },
+    {
+      "garage_id": "G-16",
+      "name": "Kothrud Bike Point",
+      "city": "Pune",
+      "network": true
+    },
+    {
+      "garage_id": "G-17",
+      "name": "Wakad Motors",
+      "city": "Pune",
+      "network": false
+    },
+    {
+      "garage_id": "G-18",
+      "name": "Jubilee Hills Luxury Auto",
+      "city": "Hyderabad",
+      "network": true
+    },
+    {
+      "garage_id": "G-19",
+      "name": "Madhapur EV Service",
+      "city": "Hyderabad",
+      "network": true
+    },
+    {
+      "garage_id": "G-20",
+      "name": "Anna Nagar Two Wheelers",
+      "city": "Chennai",
+      "network": true
+    },
+    {
+      "garage_id": "G-21",
+      "name": "Guindy Car Works",
+      "city": "Chennai",
+      "network": false
+    },
+    {
+      "garage_id": "G-22",
+      "name": "Saket Premium Motors",
+      "city": "Delhi",
+      "network": true
+    },
+    {
+      "garage_id": "G-23",
+      "name": "Karol Bagh Bike Bazaar",
+      "city": "Delhi",
+      "network": false
+    },
+    {
+      "garage_id": "G-24",
+      "name": "Sector 17 Auto Care",
+      "city": "Chandigarh",
+      "network": true
+    },
+    {
+      "garage_id": "G-25",
+      "name": "Gomti Nagar Motors",
+      "city": "Lucknow",
+      "network": true
+    },
+    {
+      "garage_id": "G-26",
+      "name": "Hazratganj Bike Clinic",
+      "city": "Lucknow",
+      "network": false
+    },
+    {
+      "garage_id": "G-27",
+      "name": "C-Scheme Bike Works",
+      "city": "Jaipur",
+      "network": true
+    },
+    {
+      "garage_id": "G-28",
+      "name": "New Town Auto Hub",
+      "city": "Kolkata",
+      "network": false
     }
   ]
 }
