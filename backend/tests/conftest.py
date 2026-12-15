@@ -65,3 +65,14 @@ def png_bytes(color: str = "red") -> bytes:
 def sign_in(client: TestClient, policy_no: str, reg_no: str) -> None:
     response = client.post("/api/customer/session", json={"policy_no": policy_no, "reg_no": reg_no})
     assert response.status_code == 200, response.text
+
+
+DEMO_PASSWORD = "claimdesk-demo"
+ADMIN_EMAIL = "admin@claimdesk.test"
+SENIOR_OPS_EMAIL = "senior@claimdesk.test"
+OPS_EMAIL = "ops@claimdesk.test"
+
+
+def sign_in_staff(client: TestClient, email: str = ADMIN_EMAIL) -> None:
+    response = client.post("/api/staff/session", json={"email": email, "password": DEMO_PASSWORD})
+    assert response.status_code == 200, response.text

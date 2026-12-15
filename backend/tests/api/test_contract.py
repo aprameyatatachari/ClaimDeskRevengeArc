@@ -7,6 +7,15 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.conftest import sign_in_staff
+
+
+@pytest.fixture(autouse=True)
+def signed_in_staff(client: TestClient) -> None:
+    """These flows run as an administrator, who may take every ops action."""
+    sign_in_staff(client)
+
+
 PRACTICE_IDS = ["PC-1", "PC-2", "PC-3", "PC-4", "PC-5", "PC-6", "PC-7"]
 
 
@@ -156,4 +165,5 @@ def test_data_survives_a_restart(settings: Any, practice_claims: dict[str, dict[
     with TestClient(create_app(settings)) as first:
         first.post("/api/claims", json=practice_claims["PC-1"])
     with TestClient(create_app(settings)) as second:
+        sign_in_staff(second)
         assert second.get("/api/ops/claims/PC-1").status_code == 200

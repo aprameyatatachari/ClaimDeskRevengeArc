@@ -9,6 +9,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.features.auth.seed import load_demo_users
 from app.features.claims import messages, repository
 from app.features.claims.activity import EventInput, record_event
 from app.features.claims.schemas import SeedClaimIn
@@ -191,7 +192,11 @@ def load_seed(connection: sqlite3.Connection, data_dir: Path) -> int:
 
 
 def reset_to_seed(connection: sqlite3.Connection, data_dir: Path) -> int:
-    """Delete everything and reload the seed, atomically. Returns the number of claims."""
+    """Delete everything and reload the seed and demo accounts, atomically.
+
+    Returns the number of claims. Reset exists only in demo mode, so the demo accounts
+    always come back with it.
+    """
     with transaction(connection):
         for table in DATA_TABLES:
             connection.execute(f"DELETE FROM {table}")
@@ -199,4 +204,6 @@ def reset_to_seed(connection: sqlite3.Connection, data_dir: Path) -> int:
             "DELETE FROM sqlite_sequence WHERE name IN ('claim_photos', 'claim_events', "
             "'notifications')"
         )
-        return load_seed(connection, data_dir)
+        claims = load_seed(connection, data_dir)
+        load_demo_users(connection, data_dir)
+        return claims

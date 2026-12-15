@@ -4,10 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.features.agents.llm import Message
 from tests.agents.fakes import ScriptedModel, calls, says, tool_results, use_model
+from tests.conftest import sign_in_staff
+
+
+@pytest.fixture(autouse=True)
+def signed_in_staff(client: TestClient) -> None:
+    """These flows run as an administrator, who may take every ops action."""
+    sign_in_staff(client)
+
 
 MANUAL = "CL-0115"
 SENIOR = "CL-0116"

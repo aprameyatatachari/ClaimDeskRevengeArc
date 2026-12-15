@@ -7,7 +7,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import png_bytes, sign_in
+from tests.conftest import png_bytes, sign_in, sign_in_staff
+
+
+@pytest.fixture(autouse=True)
+def signed_in_staff(client: TestClient) -> None:
+    """These flows run as an administrator, who may take every ops action."""
+    sign_in_staff(client)
 
 
 def patch(client: TestClient, claim_id: str, **body: Any) -> Any:

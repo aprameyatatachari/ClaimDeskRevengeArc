@@ -5,10 +5,18 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.api.test_customer import NEHA, customer_claim
-from tests.conftest import png_bytes, sign_in
+from tests.conftest import png_bytes, sign_in, sign_in_staff
+
+
+@pytest.fixture(autouse=True)
+def signed_in_staff(client: TestClient) -> None:
+    """These flows run as an administrator, who may take every ops action."""
+    sign_in_staff(client)
+
 
 GARAGE_LINES = [
     {"item": "Rear bumper", "part_type": "plastic", "amount_inr": 7000},

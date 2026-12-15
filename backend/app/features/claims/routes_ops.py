@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal, get_args
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 
+from app.features.auth.staff_session import current_staff
 from app.features.claims import activity, garage_quote, ops_service, repository, views
 from app.features.claims.schemas import GarageQuoteIn, OpsUpdateIn
 from app.features.claims.views import ops_queue_row
@@ -16,7 +17,7 @@ from app.shared.database import transaction
 from app.shared.dependencies import Connection
 from app.shared.errors import NotFoundError
 
-router = APIRouter(prefix="/api/ops", tags=["ops"])
+router = APIRouter(prefix="/api/ops", tags=["ops"], dependencies=[Depends(current_staff)])
 
 View = Literal[
     "needs_action",

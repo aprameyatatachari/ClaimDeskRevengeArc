@@ -1,6 +1,6 @@
 """SQLite connection handling and schema.
 
-One file holds everything (claims, photos, audit events, outbox) so a change and its
+One file holds everything (claims, photos, audit events, outbox, accounts) so a change and its
 audit record always commit together, and reset can restore the seed in one step.
 """
 
@@ -132,9 +132,22 @@ CREATE TABLE IF NOT EXISTS agent_conversations (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_agent_conversations_claim ON agent_conversations (claim_id);
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    failed_logins INTEGER NOT NULL DEFAULT 0,
+    locked_until TEXT,
+    created_at TEXT NOT NULL
+);
 """
 
 DATA_TABLES = (
+    "users",
     "agent_conversations",
     "notifications",
     "claim_events",
