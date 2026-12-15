@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight, MessageSquareText, Plus } from 'lucide-react'
+import { agentsStatusKey, fetchAgentsStatus } from '@claimdesk/shared/agents'
 import { CLAIM_TYPE_LABELS, formatDate, formatInr } from '@claimdesk/shared/format'
 
 import { Button } from '@/shared/ui/button'
@@ -62,6 +63,7 @@ function ClaimTicket({ claim }: { claim: ClaimSummary }) {
 /** Home after sign-in: your policy at a glance and every claim on it. */
 export function MyClaimsPage({ session }: { session: Session }) {
   const claims = useQuery({ queryKey: claimKeys.all, queryFn: fetchMyClaims })
+  const agents = useQuery({ queryKey: agentsStatusKey, queryFn: fetchAgentsStatus })
   const { policy } = session
   const open = (claims.data ?? []).filter(
     (claim) => !['settled', 'rejected', 'closed', 'withdrawn'].includes(claim.status),
@@ -80,12 +82,27 @@ export function MyClaimsPage({ session }: { session: Session }) {
               : `${open.length} open claim${open.length === 1 ? '' : 's'}. Here's where each one stands.`}
           </p>
         </div>
-        <Button asChild size="lg" className="h-12 px-5 text-base font-bold">
-          <Link to="/claims/new">
-            <Plus aria-hidden="true" />
-            Start a claim
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {agents.data?.enabled ? (
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="border-ink h-12 border-2 px-5 text-base font-bold"
+            >
+              <Link to="/assistant">
+                <MessageSquareText aria-hidden="true" />
+                Tell us in your words
+              </Link>
+            </Button>
+          ) : null}
+          <Button asChild size="lg" className="h-12 px-5 text-base font-bold">
+            <Link to="/claims/new">
+              <Plus aria-hidden="true" />
+              Start a claim
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <dl className="border-ink bg-hairline mt-8 grid grid-cols-2 gap-px border-2 sm:grid-cols-4">

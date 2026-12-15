@@ -8,18 +8,21 @@ import { OutboxList } from '@/shared/components/OutboxList'
 import { SlaBadge } from '@/shared/components/SlaBadge'
 import { StatusTag } from '@/shared/components/StatusTag'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { CopilotPanel } from '@/features/copilot'
 
 import { fetchOpsClaim, opsClaimKey } from '../api'
+import { useCopilotDraft } from '../use-copilot-draft'
 import { ActionPanel } from './ActionPanel'
 import { DecisionCard } from './DecisionCard'
 import { EvidencePanel } from './EvidencePanel'
 import { HistoryList } from './HistoryList'
 import { PayoutTable } from './PayoutTable'
 
-/** One claim on one page: decision and evidence on the left, actions on the right. */
+/** One claim on one page: decision, copilot and evidence on the left, actions on the right. */
 export function ClaimDetailPage() {
   const { claimId = '' } = useParams()
   const claim = useQuery({ queryKey: opsClaimKey(claimId), queryFn: () => fetchOpsClaim(claimId) })
+  const copilot = useCopilotDraft(claimId)
 
   if (claim.isPending)
     return (
@@ -78,12 +81,25 @@ export function ClaimDetailPage() {
       <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_24rem]">
         <div className="space-y-5">
           <DecisionCard claim={data} />
+          <CopilotPanel
+            claimId={data.claim_id}
+            status={data.status}
+            isOutcomePending={copilot.isOutcomePending}
+            onUse={copilot.use}
+            onDismiss={copilot.dismiss}
+            onClaimChanged={copilot.refreshClaim}
+          />
           <PayoutTable claim={data} />
           <EvidencePanel claim={data} />
           <HistoryList events={data.history} />
         </div>
         <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
-          <ActionPanel key={data.status_updated_at} claim={data} />
+          <ActionPanel
+            key={`${data.status_updated_at}-${copilot.draft?.conversationId ?? 'blank'}`}
+            claim={data}
+            initialForm={copilot.draft?.form}
+            onSaved={copilot.onSaved}
+          />
           <section aria-labelledby="customer-view-title" className="border-ink border-2">
             <h2
               id="customer-view-title"

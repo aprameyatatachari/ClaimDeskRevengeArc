@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { LoaderCircle, Send } from 'lucide-react'
+
+import { Button } from '@/shared/ui/button'
+import { Label } from '@/shared/ui/label'
+import { Textarea } from '@/shared/ui/textarea'
+
+type Props = {
+  draft: string
+  onDraftChange: (text: string) => void
+  isSending: boolean
+  onSend: (message: string) => void
+}
+
+/** Where the customer types. Enter sends; Shift+Enter starts a new line. */
+export function ChatComposer({ draft, onDraftChange, isSending, onSend }: Props) {
+  const [isComposing, setIsComposing] = useState(false)
+  const send = () => {
+    if (isSending || !draft.trim()) return
+    onSend(draft.trim())
+  }
+  return (
+    <div className="border-ink bg-paper sticky bottom-0 border-t-2 py-3">
+      <div className="flex items-end gap-2">
+        <Label htmlFor="assistant-message" className="sr-only">
+          Your message
+        </Label>
+        <Textarea
+          id="assistant-message"
+          rows={2}
+          maxLength={2000}
+          placeholder="Tell us what happened…"
+          className="border-ink min-h-12 flex-1 border-2 text-base"
+          value={draft}
+          onChange={(event) => onDraftChange(event.target.value)}
+          onCompositionStart={() => setIsComposing(true)}
+          onCompositionEnd={() => setIsComposing(false)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !isComposing) {
+              event.preventDefault()
+              send()
+            }
+          }}
+        />
+        <Button
+          className="h-12 px-5 text-base font-bold"
+          disabled={isSending || !draft.trim()}
+          onClick={send}
+        >
+          {isSending ? (
+            <LoaderCircle aria-hidden="true" className="animate-spin" />
+          ) : (
+            <Send aria-hidden="true" />
+          )}
+          Send
+        </Button>
+      </div>
+    </div>
+  )
+}

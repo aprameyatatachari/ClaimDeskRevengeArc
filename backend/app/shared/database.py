@@ -119,9 +119,23 @@ CREATE TABLE IF NOT EXISTS notifications (
     payload TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS ix_notifications_claim ON notifications (claim_id, at);
+
+CREATE TABLE IF NOT EXISTS agent_conversations (
+    conversation_id TEXT PRIMARY KEY,
+    agent TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    claim_id TEXT,
+    messages TEXT NOT NULL,
+    tool_calls TEXT NOT NULL,
+    result TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_agent_conversations_claim ON agent_conversations (claim_id);
 """
 
 DATA_TABLES = (
+    "agent_conversations",
     "notifications",
     "claim_events",
     "claim_photos",
