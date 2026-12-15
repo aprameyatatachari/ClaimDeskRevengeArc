@@ -85,7 +85,10 @@ export function GarageQuotePanel({ claim }: { claim: OpsClaim }) {
                   value={row.partType}
                   onValueChange={(partType) => updateRow(index, { partType })}
                 >
-                  <SelectTrigger aria-label={`Line ${index + 1} type`} className="border-ink h-9 w-full">
+                  <SelectTrigger
+                    aria-label={`Line ${index + 1} type`}
+                    className="border-ink h-9 w-full"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
