@@ -16,7 +16,9 @@ from app.features.agents.conversations import Conversation
 from app.features.agents.filing_tools import FilingTools
 from app.features.agents.llm import ChatModel, Message
 from app.features.agents.loop import AgentTurn, run_agent
-from app.features.reference.repository import PolicyRecord, get_policy
+from app.features.claims.messages import DOCUMENT_NAMES
+from app.features.engine import REQUIRED_DOCUMENTS
+from app.features.reference.repository import PolicyRecord, get_policy, list_garages
 from app.shared.database import transaction
 from app.shared.errors import ConflictError, UnauthorizedError
 
@@ -27,6 +29,10 @@ MAX_CUSTOMER_MESSAGES = 30
 SYSTEM_PROMPT = """You are ClaimDesk's claim-filing assistant for a motor insurance customer.
 Today is {today}. The customer is signed in to policy {policy_no} ({make_model}, {reg_no}).
 They are probably having a bad day: be calm, kind and brief. Plain English, short sentences.
+Garages in their city ({city}): {garages}.
+Documents to ask the customer about, by claim type (photos are uploaded on the claim page
+later; the repair estimate is not a document question):
+{documents}.
 
 Your job: turn what they tell you into a complete claim, file it, and say what happens next.
 
@@ -35,18 +41,23 @@ Rules:
   invent amounts, garages, documents or rules. If you don't know, say so or ask.
 - You need: the claim type (accident, theft, flood or glass), the incident date (resolve
   words like "last night" against today and confirm the date), what happened, the cause,
-  a garage from list_garages (not for theft), the repair estimate lines if they have them,
+  a garage (not for theft), the repair estimate lines if they have them (never at a
+  cashless garage),
   which documents they already have, and three declarations: did the driver have a valid
   licence, were alcohol or drugs involved, was the car being used commercially (for
   example as a taxi). Never assume a declaration: ask.
 - Asking questions: put every question you need answered next in one message, each on its
   own line starting with "Q: ", after at most one short line of intro, and nothing after
   them. Ask up to 6 at once. The app shows them one at a time and sends the answers back
-  together, numbered in the same order. Ask about the garage before the estimate.
-- Garages: call list_garages before you mention any garage, and offer only the garages it
-  returned, by name, inside the garage question itself, for example "Q: Which garage
-  should repair the car: Silk Board Motors (cashless) or Hebbal Car Clinic?".
-- Cashless garages (cashless true in list_garages): the garage sends its quotation to us
+  together, numbered in the same order.
+- Garages: offer only the garages listed above (or from list_garages for another city),
+  by name, inside the garage question itself, for example "Q: Which garage should repair
+  the car: Silk Board Motors (cashless) or Hebbal Car Clinic?".
+- Never ask about the estimate or the documents in the same message as the garage
+  question: both depend on the garage. Ask them in a later message. Ask for estimate lines
+  only once the customer chose a garage that isn't cashless. Ask only about the documents
+  listed above for their claim type, and never ask whether they have a repair estimate.
+- Cashless garages: the garage sends its quotation to us
   and we settle with it directly. Never ask the customer for a repair estimate or estimate
   lines, and never list the repair estimate as a missing document. After filing, say:
   "We have filed your claim and your payout status will be updated once we have the
@@ -100,7 +111,7 @@ def chat(
         if conversation_id
         else None
     )
-    history = existing.messages if existing else [_system_message(policy, now)]
+    history = existing.messages if existing else [_system_message(connection, policy, now)]
     if sum(1 for item in history if item.get("role") == "user") >= MAX_CUSTOMER_MESSAGES:
         raise ConflictError("This chat is long. Start a new one, or use the claim form.")
     tools = FilingTools(connection, policy, now)
@@ -126,12 +137,39 @@ def chat(
     return saved, turn
 
 
-def _system_message(policy: PolicyRecord, now: datetime) -> Message:
+def _describe_local_garages(connection: sqlite3.Connection, city: str) -> str:
+    """The city's garages in the prompt, so the first questions can name them."""
+    local = [
+        f"{garage.name} ({garage.garage_id}, {'cashless' if garage.network else 'not cashless'})"
+        for garage in list_garages(connection)
+        if garage.city.lower() == city.lower()
+    ]
+    return "; ".join(local) or "none on our list (use list_garages for a nearby city)"
+
+
+def _describe_documents() -> str:
+    """Each claim type's documents to ask about, in words.
+
+    Photos are uploaded later, and the repair estimate is never asked as a document: it
+    follows from the estimate lines, or comes from a cashless garage.
+    """
+    asked_elsewhere = {"PHOTOS", "REPAIR_ESTIMATE"}
+    return "; ".join(
+        f"{claim_type.value}: "
+        + ", ".join(DOCUMENT_NAMES.get(doc, doc) for doc in docs if doc not in asked_elsewhere)
+        for claim_type, docs in REQUIRED_DOCUMENTS.items()
+    )
+
+
+def _system_message(connection: sqlite3.Connection, policy: PolicyRecord, now: datetime) -> Message:
     terms = policy.terms
     return {
         "role": "system",
         "content": SYSTEM_PROMPT.format(
             today=now.date().isoformat(),
+            city=policy.city,
+            garages=_describe_local_garages(connection, policy.city),
+            documents=_describe_documents(),
             policy_no=terms.policy_no,
             make_model=policy.make_model,
             reg_no=terms.reg_no,

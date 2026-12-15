@@ -78,4 +78,66 @@ def test_the_prompt_asks_questions_the_app_can_show_one_at_a_time(client: TestCl
     system_prompt = model.requests[0][0]["content"]
     assert 'starting with "Q: "' in system_prompt
     assert "cashless" in system_prompt
-    assert "call list_garages before you mention any garage" in system_prompt
+    assert "offer only the garages listed above" in system_prompt
+
+
+def test_the_prompt_knows_the_garages_so_it_never_asks_cashless_customers_for_an_estimate(
+    client: TestClient,
+) -> None:
+    sign_in(client, *NEHA)
+    model = ScriptedModel(says("Q: What happened?"))
+    use_model(client, model)
+
+    send(client, "Hi")
+
+    system_prompt = model.requests[0][0]["content"]
+    assert "Silk Board Motors (G-01, cashless)" in system_prompt
+    assert "Hebbal Car Clinic (G-02, not cashless)" in system_prompt
+    assert "Never ask about the estimate or the documents in the same message" in system_prompt
+    assert "glass: registration certificate (RC)" in system_prompt
+
+
+def file_through_chat(client: TestClient, **overrides: object) -> dict[str, object]:
+    model = ScriptedModel(calls(("file_claim", bumper_claim(**overrides))), says("Filed."))
+    use_model(client, model)
+    claim_id = send(client, "Yes, file it").json()["filed_claim_id"]
+    claim: dict[str, object] = client.get(f"/api/customer/claims/{claim_id}").json()
+    return claim
+
+
+def test_estimate_lines_count_as_the_estimate_document(client: TestClient) -> None:
+    sign_in(client, *NEHA)
+
+    claim = file_through_chat(client, garage_id="G-02")
+
+    documents = claim["documents"]
+    assert isinstance(documents, dict)
+    assert "REPAIR_ESTIMATE" in documents["submitted"]
+
+
+def test_a_cashless_claim_never_records_a_customer_estimate(client: TestClient) -> None:
+    sign_in(client, *NEHA)
+
+    claim = file_through_chat(
+        client, estimate=[], documents_submitted=["RC", "DRIVING_LICENCE", "REPAIR_ESTIMATE"]
+    )
+
+    documents = claim["documents"]
+    assert isinstance(documents, dict)
+    assert "REPAIR_ESTIMATE" not in documents["submitted"]
+    assert claim["payout_pending"] is True
+
+
+def test_the_prompt_never_lists_the_estimate_as_a_document_to_ask_for(
+    client: TestClient,
+) -> None:
+    sign_in(client, *NEHA)
+    model = ScriptedModel(says("Q: What happened?"))
+    use_model(client, model)
+
+    send(client, "Hi")
+
+    prompt = model.requests[0][0]["content"]
+    documents_line = prompt.split("not a document question):\n")[1].split("\n")[0]
+    assert documents_line.startswith("accident: registration certificate (RC), driving licence")
+    assert "estimate" not in documents_line

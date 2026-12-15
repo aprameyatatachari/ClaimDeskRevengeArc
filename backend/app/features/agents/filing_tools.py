@@ -28,6 +28,7 @@ from app.features.reference.repository import PolicyRecord, list_garages
 from app.shared.database import transaction
 
 ACTOR = "customer"
+ESTIMATE_DOCUMENT = "REPAIR_ESTIMATE"
 NO_EXCLUSION = Declarations(True, False, False, "collision")
 PAYOUT_AFTER_ESTIMATE = "The payout will be confirmed once the repair estimate is provided."
 CASHLESS_FILED = (
@@ -137,12 +138,23 @@ class FilingTools:
             <= terms.end_date,
         }
 
+    def _with_estimate_document(self, body: CustomerClaimIn) -> CustomerClaimIn:
+        """Decide the estimate document from the facts, not from what the model ticked.
+
+        Estimate lines mean the customer has an estimate. At a cashless garage the garage
+        sends the quotation, so the customer never submits one.
+        """
+        documents = [doc for doc in body.documents_submitted if doc != ESTIMATE_DOCUMENT]
+        if body.estimate and not self._is_cashless(body.garage_id):
+            documents.append(ESTIMATE_DOCUMENT)
+        return body.model_copy(update={"documents_submitted": documents})
+
     def file_claim(self, arguments: dict[str, Any]) -> dict[str, Any]:
         if self.filed_claim_id:
             raise ToolInputError(f"This chat already filed {self.filed_claim_id}.")
         if arguments.get("customer_confirmed") is not True:
             raise ToolInputError("Show the customer a summary and file only after they say yes.")
-        body = _claim_body(arguments)
+        body = self._with_estimate_document(_claim_body(arguments))
         draft = build_draft(
             body, policy_no=self._policy.terms.policy_no, ncb_acknowledged=body.ncb_acknowledged
         )
@@ -262,7 +274,10 @@ def _file_claim_schema(claim_type: dict[str, Any], estimate_lines: dict[str, Any
             "documents_submitted": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Document codes the customer says they have (not PHOTOS).",
+                "description": (
+                    "Document codes the customer says they have (not PHOTOS). The repair "
+                    "estimate is worked out from the estimate lines."
+                ),
             },
             "estimate": estimate_lines,
             "ncb_acknowledged": {"type": "boolean"},
