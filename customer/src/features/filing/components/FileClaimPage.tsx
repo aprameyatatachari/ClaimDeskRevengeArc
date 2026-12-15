@@ -5,13 +5,21 @@ import { ArrowLeft, ArrowRight, LoaderCircle, Send } from 'lucide-react'
 import { formatInr } from '@claimdesk/shared/format'
 
 import { Button } from '@/shared/ui/button'
+import { PayoutPendingNote } from '@/features/claims/components/PayoutPendingNote'
 import { PayoutReceipt } from '@/features/claims/components/PayoutReceipt'
 import { claimKeys } from '@/features/claims/api'
 import type { Session } from '@/features/session/api'
 import { cn } from '@/shared/lib/utils'
 
 import { fetchGarages, fetchMeta, fileClaim } from '../api'
-import { STEP_TITLES, stepProblems, stepsFor, type StepId } from '../draft'
+import {
+  customerDocuments,
+  isCashless,
+  STEP_TITLES,
+  stepProblems,
+  stepsFor,
+  type StepId,
+} from '../draft'
 import { useDraft } from '../use-draft'
 import type { ClaimDetail } from '@/features/claims/types'
 import { PostingAnimation } from './posting/PostingAnimation'
@@ -46,11 +54,17 @@ export function FileClaimPage({ session }: Props) {
 
   const meta = useQuery({ queryKey: ['meta'], queryFn: fetchMeta, staleTime: Infinity })
   const garages = useQuery({ queryKey: ['garages'], queryFn: fetchGarages, staleTime: Infinity })
-  const preview = useEstimatePreview(draft)
-  const required = draft.claimType ? (meta.data?.required_documents[draft.claimType] ?? []) : []
+  const garage = garages.data?.find((option) => option.garage_id === draft.garageId)
+  const cashless = isCashless(draft, garage)
+  const preview = useEstimatePreview(draft, { cashless })
+  const required = customerDocuments(
+    draft.claimType ? (meta.data?.required_documents[draft.claimType] ?? []) : [],
+    { cashless },
+  )
 
   const submit = useMutation({
-    mutationFn: (ncbAcknowledged: boolean) => fileClaim(draft, photos, { ncbAcknowledged }),
+    mutationFn: (ncbAcknowledged: boolean) =>
+      fileClaim(draft, photos, { ncbAcknowledged, cashless }),
     onSuccess: (claim) => {
       discard()
       void queryClient.invalidateQueries({ queryKey: claimKeys.all })
@@ -59,7 +73,7 @@ export function FileClaimPage({ session }: Props) {
     },
   })
 
-  const steps = stepsFor(draft.claimType)
+  const steps = stepsFor(draft.claimType, { cashless })
   const index = steps.indexOf(step)
   const problems = stepProblems(step, draft, today)
 
@@ -77,7 +91,9 @@ export function FileClaimPage({ session }: Props) {
     goTo(steps[index + 1])
   }
 
-  const payout = preview.data?.payout
+  const isPayoutPending = preview.data?.payout_pending === true
+  // No estimate yet means no payout figure: never show ₹0.
+  const payout = isPayoutPending ? undefined : preview.data?.payout
   const send = () => {
     // Claiming would cost more in lost bonus than it pays: let the customer decide first.
     if (preview.data?.ncb_advisory) return setIsNcbWarningOpen(true)
@@ -160,7 +176,8 @@ export function FileClaimPage({ session }: Props) {
             {step === 'review' ? (
               <ReviewStep
                 draft={draft}
-                garage={garages.data?.find((garage) => garage.garage_id === draft.garageId)}
+                garage={garage}
+                cashless={cashless}
                 required={required}
                 photoCount={photos.length}
                 onEdit={goTo}
@@ -230,7 +247,9 @@ export function FileClaimPage({ session }: Props) {
           aria-label="Payout estimate"
           className="hidden self-start md:sticky md:top-6 md:block"
         >
-          {payout ? (
+          {isPayoutPending ? (
+            <PayoutPendingNote cashless={cashless} isFiled={false} />
+          ) : payout ? (
             <PayoutReceipt payout={payout} ncbAtStakeInr={preview.data?.ncb_at_stake_inr} />
           ) : (
             <div className="border-ink text-graphite border-2 border-dashed p-5 text-sm">
@@ -248,6 +267,9 @@ export function FileClaimPage({ session }: Props) {
           </p>
         </aside>
       </div>
+      {step === 'review' && isPayoutPending ? (
+        <PayoutPendingNote cashless={cashless} isFiled={false} className="mt-8 md:hidden" />
+      ) : null}
       {step === 'review' && payout ? (
         <div className="mt-8 md:hidden">
           <PayoutReceipt payout={payout} ncbAtStakeInr={preview.data?.ncb_at_stake_inr} />

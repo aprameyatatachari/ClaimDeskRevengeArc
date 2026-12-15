@@ -4,6 +4,7 @@ export const VIEWS = [
   'needs_action',
   'sla_risk',
   'docs_pending',
+  'garage_quote',
   'senior_review',
   'decision_needed',
   'closed',
@@ -15,6 +16,7 @@ export const VIEW_LABELS: Record<QueueView, string> = {
   needs_action: 'Needs action',
   sla_risk: 'SLA risk',
   docs_pending: 'Docs pending',
+  garage_quote: 'Garage quote',
   senior_review: 'Senior review',
   decision_needed: 'Customer deciding',
   closed: 'Closed',
@@ -33,6 +35,8 @@ export type QueueRow = {
   reported_at: string
   description: string
   estimated_payable_inr: number
+  /** True while there are no estimate lines yet, so the payout is not known. */
+  payout_pending: boolean
   approved_amount_inr: number | null
   ncb_at_stake_inr: number
   status_updated_at: string

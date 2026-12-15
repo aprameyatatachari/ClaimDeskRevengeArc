@@ -5,12 +5,48 @@ import { cn } from '@/shared/lib/utils'
 import { describeToolCall } from '../tool-labels'
 import type { ChatEntry } from '../use-assistant-chat'
 
-/** One line of the chat. The assistant's lines list every step it took, in plain words. */
-export function ChatLine({ entry }: { entry: ChatEntry }) {
-  const isCustomer = entry.role === 'user'
+type Props = {
+  entry: ChatEntry
+  /** The customer's answers to this line's questions so far. */
+  answers?: string[]
+  /** The questions are still being answered: show them only up to the current one. */
+  isAsking?: boolean
+}
+
+function Speaker({ isCustomer }: { isCustomer: boolean }) {
+  return <span className="text-graphite text-xs font-bold">{isCustomer ? 'You' : 'ClaimDesk'}</span>
+}
+
+function CustomerText({ text }: { text: string }) {
   return (
-    <li className={cn('flex flex-col', isCustomer ? 'items-end' : 'items-start')}>
-      <span className="text-graphite text-xs font-bold">{isCustomer ? 'You' : 'ClaimDesk'}</span>
+    <p className="border-ink bg-paper-2 mt-1 max-w-[85%] border-2 px-4 py-2.5 text-base leading-relaxed whitespace-pre-line">
+      {text}
+    </p>
+  )
+}
+
+function AssistantText({ text }: { text: string }) {
+  return <p className="mt-1 max-w-[42rem] text-lg leading-relaxed whitespace-pre-line">{text}</p>
+}
+
+/**
+ * One line of the chat. The assistant's lines list every step it took, in plain words, then
+ * its questions one at a time, each followed by the customer's answer.
+ */
+export function ChatLine({ entry, answers = [], isAsking = false }: Props) {
+  if (entry.role === 'user')
+    return (
+      <li className="flex flex-col items-end">
+        <Speaker isCustomer />
+        <CustomerText text={entry.content} />
+      </li>
+    )
+
+  const total = entry.questions.length
+  const shown = isAsking ? Math.min(answers.length + 1, total) : total
+  return (
+    <li className="flex flex-col items-start">
+      <Speaker isCustomer={false} />
       {entry.toolCalls.length > 0 ? (
         <ul aria-label="What ClaimDesk checked" className="mt-1 space-y-0.5">
           {entry.toolCalls.map((call, index) => (
@@ -29,14 +65,36 @@ export function ChatLine({ entry }: { entry: ChatEntry }) {
           ))}
         </ul>
       ) : null}
-      <p
-        className={cn(
-          'mt-1 max-w-[42rem] text-lg leading-relaxed whitespace-pre-line',
-          isCustomer && 'border-ink bg-paper-2 max-w-[85%] border-2 px-4 py-2.5 text-base',
-        )}
-      >
-        {entry.content}
-      </p>
+      {entry.content ? <AssistantText text={entry.content} /> : null}
+      {total > 0 ? (
+        <ol aria-label="Questions" className="mt-3 w-full space-y-4">
+          {entry.questions.slice(0, shown).map((question, index) => (
+            <li key={index} className="flex flex-col">
+              <div className="flex flex-col items-start">
+                {total > 1 ? (
+                  <span className="text-graphite text-xs font-bold">
+                    Question {index + 1} of {total}
+                  </span>
+                ) : null}
+                <p
+                  className={cn(
+                    'mt-0.5 max-w-[42rem] text-lg leading-relaxed font-semibold',
+                    isAsking && index === answers.length && 'marker-text',
+                  )}
+                >
+                  {question}
+                </p>
+              </div>
+              {answers[index] !== undefined ? (
+                <div className="mt-2 flex flex-col items-end">
+                  <Speaker isCustomer />
+                  <CustomerText text={answers[index]} />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </li>
   )
 }

@@ -14,6 +14,8 @@ from app.features.engine import (
     REQUIRED_DOCUMENTS,
     TERMINAL_STATUSES,
     ClaimStatus,
+    ClaimType,
+    awaits_garage_quote,
 )
 from app.features.reference.repository import GarageRecord, PolicyRecord, get_garage, get_policy
 from app.shared.clock import to_iso
@@ -62,8 +64,12 @@ def _next_action_view(action: progress.NextAction) -> dict[str, Any]:
     }
 
 
-def _documents_view(record: ClaimRecord) -> dict[str, Any]:
+def _documents_view(record: ClaimRecord, garage: GarageRecord | None) -> dict[str, Any]:
     required = list(REQUIRED_DOCUMENTS[record.claim_type])
+    engine_garage = garage.to_engine() if garage else None
+    if awaits_garage_quote(record.to_engine_input(), engine_garage):
+        # The partner garage sends the estimate, so it isn't the customer's to upload.
+        required.remove("REPAIR_ESTIMATE")
     return {
         "required": required,
         "submitted": sorted(record.documents),
@@ -103,6 +109,8 @@ def _claim_basics(record: ClaimRecord) -> dict[str, Any]:
         "reported_at": to_iso(record.reported_at),
         "description": record.description,
         "estimated_payable_inr": record.estimated_payable_inr,
+        # No estimate lines yet: the payout isn't known, so don't show it as ₹0.
+        "payout_pending": not record.estimate and record.claim_type != ClaimType.THEFT,
         "approved_amount_inr": record.approved_amount_inr,
         "ncb_at_stake_inr": record.ncb_at_stake_inr,
         "status_updated_at": to_iso(record.status_updated_at),
@@ -140,7 +148,7 @@ def customer_claim_detail(connection: sqlite3.Connection, record: ClaimRecord) -
     ]
     is_open = record.status not in TERMINAL_STATUSES
     return customer_claim_summary(record, garage) | {
-        "documents": _documents_view(record),
+        "documents": _documents_view(record, garage),
         "estimate": _estimate_view(record),
         "payout": payout,
         "photos": _photos_view(connection, record, CUSTOMER_PHOTO_URL),
@@ -223,7 +231,7 @@ def ops_claim_detail(
             "commercial_use": record.declarations.commercial_use,
             "cause": record.declarations.cause,
         },
-        "documents": _documents_view(record),
+        "documents": _documents_view(record, garage),
         "estimate": _estimate_view(record),
         "decision": record.decision,
         "photos": _photos_view(connection, record, OPS_PHOTO_URL),

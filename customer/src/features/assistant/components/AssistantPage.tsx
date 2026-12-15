@@ -31,7 +31,7 @@ export function AssistantPage() {
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [chat.entries.length, chat.send.isPending])
+  }, [chat.entries.length, chat.pendingAnswers.length, chat.send.isPending])
 
   if (status.isPending)
     return (
@@ -55,7 +55,7 @@ export function AssistantPage() {
 
   const send = (message: string) => {
     setDraft('')
-    chat.send.mutate(message, { onError: () => setDraft(message) })
+    chat.submit(message, () => setDraft(message))
   }
   return (
     <div className="mx-auto flex max-w-2xl flex-col px-4 pt-8 md:pt-12">
@@ -87,9 +87,20 @@ export function AssistantPage() {
         </div>
       ) : (
         <ol aria-label="Conversation" aria-live="polite" className="mt-8 space-y-6 pb-6">
-          {chat.entries.map((entry) => (
-            <ChatLine key={entry.id} entry={entry} />
-          ))}
+          {chat.entries.map((entry, index) => {
+            // Answers to questions are shown under each question, not as one numbered message.
+            if (entry.role === 'user' && entry.answers.length > 0) return null
+            const next = chat.entries[index + 1]
+            const isLast = index === chat.entries.length - 1
+            return (
+              <ChatLine
+                key={entry.id}
+                entry={entry}
+                answers={isLast ? chat.pendingAnswers : (next?.answers ?? [])}
+                isAsking={isLast && chat.currentQuestion !== null}
+              />
+            )
+          })}
         </ol>
       )}
 
@@ -108,6 +119,7 @@ export function AssistantPage() {
       {chat.filedClaimId ? (
         <div className="border-ink bg-marker mb-6 border-2 p-4">
           <p className="text-lg font-black">Claim {chat.filedClaimId} is filed.</p>
+          {chat.filedNote ? <p className="mt-1">{chat.filedNote}</p> : null}
           <p className="mt-1">
             Add photos of the damage next. We can't take them in this chat, and your claim waits for
             them.
@@ -128,6 +140,11 @@ export function AssistantPage() {
         onDraftChange={setDraft}
         isSending={chat.send.isPending}
         onSend={send}
+        question={
+          chat.currentQuestion && chat.questionCount > 1
+            ? `Answer question ${chat.pendingAnswers.length + 1} of ${chat.questionCount}`
+            : null
+        }
       />
       {chat.entries.length > 0 ? (
         <button

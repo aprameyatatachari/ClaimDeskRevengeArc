@@ -42,6 +42,68 @@ describe('AssistantPage', () => {
     })
   })
 
+  it('asks the questions one at a time and sends the answers together', async () => {
+    const fetchMock = queueResponses(
+      ENABLED,
+      {
+        status: 200,
+        body: {
+          conversation_id: 'conv-1',
+          reply: 'Sorry to hear that.\nQ: When did it happen?\nQ: Which garage?',
+          tool_calls: [],
+          filed_claim_id: null,
+        },
+      },
+      {
+        status: 200,
+        body: { conversation_id: 'conv-1', reply: 'Thanks.', tool_calls: [], filed_claim_id: null },
+      },
+    )
+    const { user } = renderWithProviders(<AssistantPage />)
+
+    await user.type(await screen.findByLabelText('Your message'), 'Bumper hit{Enter}')
+
+    expect(await screen.findByText('When did it happen?')).toBeInTheDocument()
+    expect(screen.queryByText('Which garage?')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Answer question 1 of 2'), 'Last night{Enter}')
+
+    expect(screen.getByText('Which garage?')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    await user.type(screen.getByLabelText('Answer question 2 of 2'), 'Silk Board{Enter}')
+
+    await screen.findByText('Thanks.')
+    expect(screen.getByText('Last night')).toBeInTheDocument()
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string).message).toBe(
+      '1. When did it happen?\nAnswer: Last night\n\n2. Which garage?\nAnswer: Silk Board',
+    )
+  })
+
+  it('shows the cashless message once the claim is filed', async () => {
+    const note =
+      'We have filed your claim and your payout status will be updated once we have the quotation from our partner garage.'
+    queueResponses(ENABLED, {
+      status: 200,
+      body: {
+        conversation_id: 'conv-1',
+        reply: 'Filed.',
+        tool_calls: [
+          {
+            name: 'file_claim',
+            arguments: {},
+            result: { claim_id: 'CL-0120', tell_the_customer: note },
+            ok: true,
+          },
+        ],
+        filed_claim_id: 'CL-0120',
+      },
+    })
+    const { user } = renderWithProviders(<AssistantPage />)
+
+    await user.type(await screen.findByLabelText('Your message'), 'Yes, file it{Enter}')
+
+    expect(await screen.findByText(note)).toBeInTheDocument()
+  })
+
   it('continues the same conversation with the next message', async () => {
     const reply = (text: string) => ({
       status: 200,

@@ -193,7 +193,7 @@ The ops app is an internal tool with no sign-in in this demo; see _What isn't do
 #### `GET /api/ops/claims`
 
 - **What it does:** the work queue.
-- **Query:** `view` = `all` (default) | `needs_action` | `sla_risk` | `docs_pending` | `senior_review` | `decision_needed` | `closed` | `all`. Optional filters: `q` (claim, policy, name or registration), `status`, `claim_type`, `flag`, `network` (`true`/`false`). Sort with `sort` = `reported_at` | `status_updated_at` | `estimated_payable_inr` | `incident_date` and `order` = `asc` | `desc`.
+- **Query:** `view` = `all` (default) | `needs_action` | `sla_risk` | `docs_pending` | `garage_quote` | `senior_review` | `decision_needed` | `closed` | `all`. Optional filters: `q` (claim, policy, name or registration), `status`, `claim_type`, `flag`, `network` (`true`/`false`). Sort with `sort` = `reported_at` | `status_updated_at` | `estimated_payable_inr` | `incident_date` and `order` = `asc` | `desc`.
 - **Response:** `{"claims": [{claim_id, status, flags, missing_documents, holder_first_name, city, make_model, reg_no, garage, next_action_owner, matched_rule, reason, sla {state, hours_in_status, deadline}, ...}], "counts": {"needs_action": 2, ...}, "total": 2, "generated_at": "..."}`.
 - **Example:** `curl 'localhost:8000/api/ops/claims?view=sla_risk&sort=status_updated_at'`
 
@@ -213,6 +213,13 @@ The ops app is an internal tool with no sign-in in this demo; see _What isn't do
   - `APPROVED` needs an amount from ₹1 up to the IDV, and an `internal_note` if the amount is above the estimate.
 - **Response:** the updated full claim.
 - **Example:** `{"status": "APPROVED", "approved_amount_inr": 21600, "public_message": "Approved after the survey."}`
+
+#### `POST /api/ops/claims/{claim_id}/garage-quote`
+
+- **What it does:** enters the partner garage's quotation for a cashless claim waiting in `AWAITING_GARAGE_QUOTE`, then re-runs triage.
+- **Request body:** `{"estimate": [{"item", "part_type", "amount_inr"}]}`, 1 to 50 lines.
+- **Rules:** 409 unless the claim is in `AWAITING_GARAGE_QUOTE`. The quotation also counts as the repair estimate document.
+- **Response:** the updated full claim.
 
 #### `GET /api/ops/claims/{claim_id}/photos/{photo_id}`
 
@@ -272,7 +279,7 @@ Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed 
 ## Level 3 option chosen: both agents
 
 - **3B, reviewer copilot (ops).** On a claim in review, the copilot calls `get_claim`, `get_policy`, `get_claim_history`, `calculate_payout`, `check_flags` and `get_rules`, then `submit_recommendation` with a decision, reasons, clause ids (M-6, R5, D3.2) and a draft customer message. It can't submit until it has looked up the policy, claim history, payout and flags. The reviewer can use it to fill the action panel, edit it, or dismiss it. Nothing changes until they press the action panel's own button. The audit trail records the proposal and what the reviewer did with it.
-- **3A, filing assistant (customer).** The customer describes the incident in their own words. The assistant asks for what's missing (including the three declarations, which it never assumes), estimates the payout, warns when claiming costs more than the no-claim bonus, shows a summary, and calls `file_claim` only after the customer says yes. It files through the same service as the claim form. Photos still go on the claim page.
+- **3A, filing assistant (customer).** The customer describes the incident in their own words. The assistant asks everything it needs in one reply, one question per line starting `Q:`; the chat shows the questions one at a time and sends the answers back together, so a round costs one model call. It asks for the three declarations (never assumed), never asks for an estimate at a cashless partner garage, estimates the payout (or says it's pending when there are no estimate lines), warns when claiming costs more than the no-claim bonus, shows a summary, and calls `file_claim` only after the customer says yes. It files through the same service as the claim form. Photos still go on the claim page.
 - **Guardrails.** Both act only through their tools and never touch the database directly. Every tool call is stored with the conversation and shown in the UI. Neither can approve money or reject a claim: the copilot only proposes, and a filed claim goes through the normal rules engine. Tool errors go back to the model so it can correct itself or tell the person; a model failure changes nothing.
 - **Model.** `openai/gpt-oss-120b` on Groq through its OpenAI-compatible endpoint, called with a small `httpx` loop rather than an SDK, so any compatible gateway works. Assistant messages are stored and sent back unchanged, so provider-specific fields survive the tool loop. Busy or rate-limited calls are retried twice, waiting as long as the provider's `retry-after` asks (up to 30 seconds). Groq's free tier allows about 8,000 tokens a minute, roughly three agent steps, so a long turn can pause while it waits.
 
@@ -308,8 +315,8 @@ The researched customer and ops feature list, with what is built and what is lef
 - [x] Level 2: `python docs/check_practice.py http://localhost:8000` gives **7/7**
 - [x] Level 3: both agents (see above)
 - [x] Tests:
-  - backend: 172 pytest tests (engine, API, SLA, agents with a scripted model)
-  - frontend: 81 Vitest + Testing Library tests across `shared`, `customer` and `ops`
+  - backend: 205 pytest tests (engine, API, SLA, agents with a scripted model)
+  - frontend: 104 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
 - [ ] **Ops sign-in.** The ops app has no authentication. Before real use it needs SSO and roles (reviewer, senior reviewer, lead).
 - [ ] **Real messaging.** Messages go to an outbox table; nothing is sent by SMS, email or WhatsApp.

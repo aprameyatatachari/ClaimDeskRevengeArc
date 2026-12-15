@@ -186,6 +186,12 @@ class NcbDecisionIn(BaseModel):
     choice: Annotated[str, Field(pattern="^(proceed|withdraw)$")]
 
 
+class GarageQuoteIn(BaseModel):
+    """The partner garage's quotation for a cashless claim."""
+
+    estimate: Annotated[list[EstimateLineIn], Field(min_length=1, max_length=MAX_ESTIMATE_LINES)]
+
+
 class OpsUpdateIn(BaseModel):
     """An ops change: any mix of status, amount, requested documents and messages."""
 

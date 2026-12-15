@@ -3,17 +3,17 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 
 import { previewEstimate } from './api'
-import { priceableLines, type ClaimDraft } from './draft'
+import { customerEstimate, priceableLines, type ClaimDraft, type RepairOptions } from './draft'
 
 const PREVIEW_DELAY_MS = 350
 
 /** The live payout preview for the draft, recalculated a moment after the customer stops typing. */
-export function useEstimatePreview(draft: ClaimDraft) {
+export function useEstimatePreview(draft: ClaimDraft, repair: RepairOptions = {}) {
   const body = useDebouncedValue(
     {
       claim_type: draft.claimType,
       incident_date: draft.incidentDate,
-      estimate: draft.claimType === 'theft' ? [] : priceableLines(draft.estimate),
+      estimate: priceableLines(customerEstimate(draft, repair)),
     },
     PREVIEW_DELAY_MS,
   )

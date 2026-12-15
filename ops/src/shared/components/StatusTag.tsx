@@ -8,6 +8,7 @@ const TONE: Record<ClaimStatus, string> = {
   SENIOR_REVIEW: 'bg-marker',
   REJECT_RECOMMENDED: 'bg-marker',
   DOCS_PENDING: 'bg-sky',
+  AWAITING_GARAGE_QUOTE: 'bg-sky',
   CUSTOMER_CONFIRMATION_PENDING: 'bg-sky',
   FAST_TRACK_APPROVED: 'bg-ink text-paper',
   APPROVED: 'bg-ink text-paper',

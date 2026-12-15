@@ -3,10 +3,12 @@ import { apiFetch } from '@claimdesk/shared/http'
 
 import type { ClaimDetail } from '@/features/claims/types'
 
-import { toClaimPayload, type ClaimDraft } from './draft'
+import { toClaimPayload, type ClaimDraft, type RepairOptions } from './draft'
 
 export type EstimatePreview = {
   payout: Payout
+  /** No estimate lines yet, so the payout isn't known (it is not ₹0). */
+  payout_pending: boolean
   ncb_at_stake_inr: number
   ncb_advisory: boolean
   policy_active: boolean
@@ -42,12 +44,12 @@ export function previewEstimate(body: {
 export function fileClaim(
   draft: ClaimDraft,
   photos: File[],
-  { ncbAcknowledged }: { ncbAcknowledged: boolean },
+  { ncbAcknowledged, cashless }: { ncbAcknowledged: boolean } & RepairOptions,
 ): Promise<ClaimDetail> {
   const form = new FormData()
   form.append(
     'claim',
-    JSON.stringify({ ...toClaimPayload(draft), ncb_acknowledged: ncbAcknowledged }),
+    JSON.stringify({ ...toClaimPayload(draft, { cashless }), ncb_acknowledged: ncbAcknowledged }),
   )
   photos.forEach((photo) => form.append('files', photo))
   return apiFetch('/api/customer/claims', { method: 'POST', body: form })

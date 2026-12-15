@@ -28,7 +28,17 @@ from app.features.reference.repository import PolicyRecord, list_garages
 from app.shared.database import transaction
 
 ACTOR = "customer"
+ESTIMATE_DOCUMENT = "REPAIR_ESTIMATE"
 NO_EXCLUSION = Declarations(True, False, False, "collision")
+PAYOUT_AFTER_ESTIMATE = "The payout will be confirmed once the repair estimate is provided."
+CASHLESS_FILED = (
+    "We have filed your claim and your payout status will be updated once we have the "
+    "quotation from our partner garage."
+)
+CASHLESS_ESTIMATE = (
+    "This is a cashless partner garage: it sends its quotation to us directly and we "
+    "settle with it, so the customer needs no repair estimate. " + CASHLESS_FILED
+)
 
 
 def _required_text(arguments: dict[str, Any], name: str) -> str:
@@ -82,6 +92,11 @@ class FilingTools:
             ],
         }
 
+    def _is_cashless(self, garage_id: object) -> bool:
+        garages = {garage.garage_id: garage for garage in list_garages(self._connection)}
+        garage = garages.get(str(garage_id or "").strip().upper())
+        return garage is not None and garage.network
+
     def estimate_payout(self, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             body = EstimatePreviewIn.model_validate(arguments)
@@ -92,6 +107,15 @@ class FilingTools:
             raise ToolInputError("The incident date can't be in the future.")
         if body.incident_date < terms.first_registration_date:
             raise ToolInputError("The incident date is before the car was first registered.")
+        if not body.estimate:
+            # Without estimate lines the engine would say ₹0, which isn't the real payout.
+            cashless = self._is_cashless(arguments.get("garage_id"))
+            return {
+                "payout_pending": True,
+                "cashless": cashless,
+                "claiming_costs_more_than_ncb": False,
+                "note": CASHLESS_ESTIMATE if cashless else PAYOUT_AFTER_ESTIMATE,
+            }
         claim = ClaimInput(
             claim_id="PREVIEW",
             claim_type=body.claim_type,
@@ -105,6 +129,7 @@ class FilingTools:
         payout = compute_payout(claim, terms, prior)
         stake = ncb_at_stake_inr(terms)
         return {
+            "payout_pending": False,
             "payout": asdict(payout),
             "ncb_at_stake_inr": stake,
             "claiming_costs_more_than_ncb": stake > 0 and payout.payout_inr < stake,
@@ -113,12 +138,23 @@ class FilingTools:
             <= terms.end_date,
         }
 
+    def _with_estimate_document(self, body: CustomerClaimIn) -> CustomerClaimIn:
+        """Decide the estimate document from the facts, not from what the model ticked.
+
+        Estimate lines mean the customer has an estimate. At a cashless garage the garage
+        sends the quotation, so the customer never submits one.
+        """
+        documents = [doc for doc in body.documents_submitted if doc != ESTIMATE_DOCUMENT]
+        if body.estimate and not self._is_cashless(body.garage_id):
+            documents.append(ESTIMATE_DOCUMENT)
+        return body.model_copy(update={"documents_submitted": documents})
+
     def file_claim(self, arguments: dict[str, Any]) -> dict[str, Any]:
         if self.filed_claim_id:
             raise ToolInputError(f"This chat already filed {self.filed_claim_id}.")
         if arguments.get("customer_confirmed") is not True:
             raise ToolInputError("Show the customer a summary and file only after they say yes.")
-        body = _claim_body(arguments)
+        body = self._with_estimate_document(_claim_body(arguments))
         draft = build_draft(
             body, policy_no=self._policy.terms.policy_no, ncb_acknowledged=body.ncb_acknowledged
         )
@@ -135,10 +171,16 @@ class FilingTools:
                 "claim_id",
                 "status_label",
                 "next_action",
-                "estimated_payable_inr",
+                "payout_pending",
                 "needs_ncb_decision",
             )
         }
+        if not detail["payout_pending"]:
+            summary["estimated_payable_inr"] = detail["estimated_payable_inr"]
+        elif self._is_cashless(record.garage_id):
+            summary["tell_the_customer"] = CASHLESS_FILED
+        else:
+            summary["tell_the_customer"] = PAYOUT_AFTER_ESTIMATE
         # Names, not codes, so the reply to the customer reads naturally.
         missing = detail["documents"]["missing"]
         return summary | {"still_needed": [DOCUMENT_NAMES.get(doc, doc) for doc in missing]}
@@ -191,12 +233,17 @@ class FilingTools:
             ),
             Tool(
                 "estimate_payout",
-                "Estimate the payout and whether claiming costs more than the NCB.",
+                "Estimate the payout and whether claiming costs more than the NCB. With no "
+                "estimate lines the payout is pending, never zero.",
                 {
                     "type": "object",
                     "properties": {
                         "claim_type": claim_type,
                         "incident_date": {"type": "string", "description": "YYYY-MM-DD"},
+                        "garage_id": {
+                            "type": ["string", "null"],
+                            "description": "The chosen garage, from list_garages.",
+                        },
                         "estimate": estimate_lines,
                     },
                     "required": ["claim_type", "incident_date"],
@@ -227,7 +274,10 @@ def _file_claim_schema(claim_type: dict[str, Any], estimate_lines: dict[str, Any
             "documents_submitted": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Document codes the customer says they have (not PHOTOS).",
+                "description": (
+                    "Document codes the customer says they have (not PHOTOS). The repair "
+                    "estimate is worked out from the estimate lines."
+                ),
             },
             "estimate": estimate_lines,
             "ncb_acknowledged": {"type": "boolean"},

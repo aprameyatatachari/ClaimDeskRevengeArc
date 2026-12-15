@@ -32,6 +32,10 @@ export function describeToolCall(call: AgentToolCall): string {
     case 'get_required_documents':
       return `Checked the documents needed for ${claimTypeLabel(args.claim_type)}`
     case 'estimate_payout': {
+      if (call.result.payout_pending === true)
+        return call.result.cashless === true
+          ? 'Checked your payout: our partner garage will quote it'
+          : 'Checked your payout: confirmed once the repair estimate is in'
       const payout = payoutOf(call)
       return payout === null
         ? 'Estimated your payout'

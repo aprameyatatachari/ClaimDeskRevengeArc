@@ -6,8 +6,8 @@ from typing import Annotated, Any, Literal, get_args
 
 from fastapi import APIRouter, Query, Response
 
-from app.features.claims import activity, ops_service, repository, views
-from app.features.claims.schemas import OpsUpdateIn
+from app.features.claims import activity, garage_quote, ops_service, repository, views
+from app.features.claims.schemas import GarageQuoteIn, OpsUpdateIn
 from app.features.claims.views import ops_queue_row
 from app.features.engine import REVIEW_STATUSES, TERMINAL_STATUSES, ClaimStatus
 from app.features.reference.repository import list_garages, list_policies
@@ -19,7 +19,14 @@ from app.shared.errors import NotFoundError
 router = APIRouter(prefix="/api/ops", tags=["ops"])
 
 View = Literal[
-    "needs_action", "sla_risk", "docs_pending", "senior_review", "decision_needed", "closed", "all"
+    "needs_action",
+    "sla_risk",
+    "docs_pending",
+    "garage_quote",
+    "senior_review",
+    "decision_needed",
+    "closed",
+    "all",
 ]
 SortKey = Literal["reported_at", "status_updated_at", "estimated_payable_inr", "incident_date"]
 HUMAN_STATUSES = REVIEW_STATUSES | {ClaimStatus.REJECT_RECOMMENDED}
@@ -31,6 +38,7 @@ def _in_view(row: dict[str, Any], view: View) -> bool:
         "needs_action": status in HUMAN_STATUSES,
         "sla_risk": row["sla"]["state"] in ("due_soon", "breached"),
         "docs_pending": status == ClaimStatus.DOCS_PENDING,
+        "garage_quote": status == ClaimStatus.AWAITING_GARAGE_QUOTE,
         "senior_review": status == ClaimStatus.SENIOR_REVIEW,
         "decision_needed": status == ClaimStatus.CUSTOMER_CONFIRMATION_PENDING,
         "closed": status in TERMINAL_STATUSES,
@@ -121,6 +129,15 @@ def update_claim(claim_id: str, body: OpsUpdateIn, connection: Connection) -> di
     """Change status, approve, reject, request documents, message the customer or add a note."""
     with transaction(connection):
         ops_service.apply_ops_update(connection, claim_id, body, now_ist())
+    return read_claim(claim_id, connection)
+
+
+@router.post("/claims/{claim_id}/garage-quote")
+def add_garage_quote(claim_id: str, body: GarageQuoteIn, connection: Connection) -> dict[str, Any]:
+    """Enter the partner garage's quotation for a cashless claim; triage runs again."""
+    lines = tuple(line.to_engine() for line in body.estimate)
+    with transaction(connection):
+        garage_quote.add_garage_quote(connection, claim_id, lines, now_ist())
     return read_claim(claim_id, connection)
 
 

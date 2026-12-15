@@ -37,6 +37,17 @@ def docs_missing_message(claim_id: str, missing: tuple[str, ...] | list[str]) ->
     )
 
 
+def garage_quote_pending_message(claim_id: str) -> str:
+    return (
+        f"We have filed claim {claim_id}. Your payout status will be updated once we have "
+        "the quotation from our partner garage."
+    )
+
+
+def garage_quote_received_message(claim_id: str) -> str:
+    return f"Our partner garage has sent the quotation for claim {claim_id}."
+
+
 def approved_message(claim_id: str, amount_inr: int) -> str:
     return f"Good news: claim {claim_id} is approved for {format_inr(amount_inr)}."
 
@@ -83,6 +94,10 @@ def withdrawn_message(claim_id: str) -> str:
 
 TRIAGE_TIMELINE: dict[ClaimStatus, str] = {
     ClaimStatus.DOCS_PENDING: "We checked your claim. A few documents are still needed.",
+    ClaimStatus.AWAITING_GARAGE_QUOTE: (
+        "We've filed your claim. Your payout will be updated once our partner garage "
+        "sends its quotation."
+    ),
     ClaimStatus.MANUAL_REVIEW: "A claims reviewer is checking your claim.",
     ClaimStatus.SENIOR_REVIEW: "A senior claims reviewer is checking your claim.",
     ClaimStatus.REJECT_RECOMMENDED: "A claims reviewer is checking your claim.",

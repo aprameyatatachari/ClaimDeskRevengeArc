@@ -125,6 +125,8 @@ def _announce(
             missing = list(assessment.missing_documents)
             text = messages.docs_missing_message(claim_id, missing)
             payload = {"missing_documents": missing}
+        elif template == Template.GARAGE_QUOTE_PENDING:
+            text, payload = messages.garage_quote_pending_message(claim_id), {}
         elif template == Template.APPROVED:
             amount = assessment.estimated_payable_inr
             text, payload = messages.approved_message(claim_id, amount), {"amount_inr": amount}
