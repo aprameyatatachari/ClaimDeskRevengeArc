@@ -31,7 +31,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "N", "RUF"]
 
 [tool.mypy]
 strict = true
-packages = ["app"]
+packages = ["app", "scripts"]
 plugins = []
 
 [[tool.mypy.overrides]]
