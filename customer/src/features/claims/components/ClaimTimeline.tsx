@@ -6,7 +6,7 @@ import type { TimelineEntry } from '../types'
 export function ClaimTimeline({ entries }: { entries: TimelineEntry[] }) {
   const newestFirst = [...entries].reverse()
   return (
-    <section aria-labelledby="timeline-title">
+    <section aria-labelledby="timeline-title" className="claim-timeline">
       <h2 id="timeline-title" className="desk-h3">
         What’s happened so far
       </h2>

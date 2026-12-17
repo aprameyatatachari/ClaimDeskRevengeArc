@@ -20,7 +20,7 @@ import { NextStepPanel } from './NextStepPanel'
 import { PayoutPendingNote } from './PayoutPendingNote'
 import { WithdrawButton } from './WithdrawButton'
 
-/** One claim: where it stands and whose move it is, the money, the evidence, and its history. */
+/** One claim: where it stands and whose move it is, what has happened so far, the money and the evidence. */
 export function ClaimPage() {
   const { claimId = '' } = useParams()
   const location = useLocation()
@@ -84,6 +84,7 @@ export function ClaimPage() {
           <NextStepPanel claim={data} />
           {data.needs_ncb_decision ? <NcbDecisionPanel claim={data} /> : null}
           {canAddMissing ? <AddMissingPanel claim={data} /> : null}
+          <ClaimTimeline entries={data.timeline} />
           <ClaimMoney claim={data} />
         </div>
 
@@ -131,7 +132,6 @@ export function ClaimPage() {
 
       <div className="claim-history">
         <MessagesList messages={data.messages} />
-        <ClaimTimeline entries={data.timeline} />
       </div>
     </div>
   )
