@@ -1,19 +1,32 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useState, useRef } from 'react'
+import { LocalPhoto } from './LocalPhoto'
 import { Camera, X } from 'lucide-react'
 
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogCancel,
+  AlertDialogDescription,
+} from '@/shared/ui/alert-dialog'
 import { Button } from '@/shared/ui/button'
 
 export const MAX_PHOTOS = 10
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 const ACCEPTED = 'image/jpeg,image/png,image/webp'
 
-type Props = { photos: File[]; onChange: (photos: File[]) => void; error?: string | null }
+type Props = {
+  photos: File[]
+  onChange: (photos: File[]) => void
+  error?: string | null
+  status?: 'Selected on device' | 'Uploading' | 'Upload failed'
+}
 
 /** Take or choose damage photos, with previews. Rejects files the server would refuse. */
-export function PhotoPicker({ photos, onChange, error }: Props) {
+export function PhotoPicker({ photos, onChange, error, status = 'Selected on device' }: Props) {
   const input = useRef<HTMLInputElement>(null)
-  const previews = useMemo(() => photos.map((photo) => URL.createObjectURL(photo)), [photos])
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews])
+  const [active, setActive] = useState<number | null>(null)
+  const opener = useRef<HTMLButtonElement | null>(null)
 
   const tooBig = photos.filter((photo) => photo.size > MAX_PHOTO_BYTES)
 
@@ -34,17 +47,24 @@ export function PhotoPicker({ photos, onChange, error }: Props) {
         }}
       />
       {photos.length > 0 ? (
-        <ul className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <ul aria-label="Selected photos" className="mb-3 flex gap-2 overflow-x-auto py-2">
           {photos.map((photo, index) => (
             <li
               key={`${photo.name}-${index}`}
-              className="border-ink relative aspect-square border-2"
+              className="border-ink bg-paper-2 relative w-32 shrink-0 border p-1.5"
             >
-              <img
-                src={previews[index]}
-                alt={`Photo ${index + 1}: ${photo.name}`}
-                className="size-full object-cover"
-              />
+              <button
+                type="button"
+                aria-label={`Open photo ${index + 1}`}
+                className="block aspect-square w-full"
+                onClick={(event) => {
+                  opener.current = event.currentTarget
+                  setActive(index)
+                }}
+              >
+                <LocalPhoto file={photo} className="size-full object-cover" />
+              </button>
+              <p className="mt-1 text-xs font-bold">{status}</p>
               <button
                 type="button"
                 aria-label={`Remove photo ${index + 1}`}
@@ -56,6 +76,50 @@ export function PhotoPicker({ photos, onChange, error }: Props) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {active !== null && photos[active] ? (
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setActive(null)
+          }}
+        >
+          <AlertDialogContent
+            className="max-h-[92dvh] sm:max-w-4xl"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              opener.current?.focus()
+            }}
+          >
+            <AlertDialogTitle>
+              Photo {active + 1} of {photos.length}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="break-all">
+              {photos[active].name} · {status}
+            </AlertDialogDescription>
+            <LocalPhoto
+              className="mx-auto max-h-[62dvh] max-w-full object-contain"
+              file={photos[active]}
+            />
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button
+                variant="outline"
+                disabled={active === 0}
+                onClick={() => setActive(active - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                disabled={active === photos.length - 1}
+                onClick={() => setActive(active + 1)}
+              >
+                Next
+              </Button>
+              <AlertDialogCancel>Close</AlertDialogCancel>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
       ) : null}
       <Button
         type="button"

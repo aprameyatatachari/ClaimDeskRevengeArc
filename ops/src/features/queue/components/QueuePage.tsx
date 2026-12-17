@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { parseApiDate } from '@claimdesk/shared/format'
 
 import { PageMessage } from '@/shared/components/PageMessage'
@@ -13,6 +13,7 @@ import { VIEW_LABELS, VIEWS } from '../types'
 import { useQueueQuery } from '../use-queue-query'
 import { useQueueKeys } from '../use-queue-keys'
 import { QueueFilters } from './QueueFilters'
+import { QueuePreview } from './QueuePreview'
 import { QueueTickets } from './QueueTickets'
 
 const SEARCH_DELAY_MS = 250
@@ -29,19 +30,34 @@ export function QueuePage() {
     refetchInterval: REFRESH_MS,
   })
   // The selection belongs to one result set; a new query starts again at the top.
-  const resultKey = JSON.stringify(settled)
-  const [selection, setSelection] = useState({ resultKey, index: 0 })
-  const selected = selection.resultKey === resultKey ? selection.index : 0
-  const setSelected = (index: number) => setSelection({ resultKey, index })
+  const [params, setParams] = useSearchParams()
+  const returnTo = params.size ? `/?${params}` : '/'
   const search = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const rows = queue.data?.claims ?? []
 
+  const selected = Math.max(
+    0,
+    rows.findIndex((row) => row.claim_id === params.get('ticket')),
+  )
+  const setSelected = (index: number) => {
+    const row = rows[index]
+    if (!row) return
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        next.set('ticket', row.claim_id)
+        return next
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
   useQueueKeys({
     count: rows.length,
     onMove: (delta) =>
       setSelected(Math.min(Math.max(selected + delta, 0), Math.max(rows.length - 1, 0))),
-    onOpen: () => rows[selected] && navigate(`/claims/${rows[selected].claim_id}`),
+    onOpen: () =>
+      rows[selected] && navigate(`/claims/${rows[selected].claim_id}`, { state: { returnTo } }),
     onSearch: () => search.current?.focus(),
   })
 
@@ -49,8 +65,8 @@ export function QueuePage() {
   return (
     <div className="px-6 py-6">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-black tracking-tight">Claims queue</h1>
-        <p className="text-graphite text-xs">
+        <h1 className="text-headline font-black">Claims queue</h1>
+        <p className="text-graphite hidden text-xs sm:block">
           <kbd className="border-ink border px-1">/</kbd> search ·{' '}
           <kbd className="border-ink border px-1">j</kbd>{' '}
           <kbd className="border-ink border px-1">k</kbd> move ·{' '}
@@ -120,7 +136,16 @@ export function QueuePage() {
             </p>
           </div>
         ) : (
-          <QueueTickets rows={rows} selectedIndex={selected} onSelect={setSelected} now={now} />
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+            <QueueTickets
+              rows={rows}
+              selectedIndex={selected}
+              onSelect={setSelected}
+              now={now}
+              returnTo={returnTo}
+            />
+            <QueuePreview row={rows[selected]} returnTo={returnTo} />
+          </div>
         )}
       </div>
     </div>

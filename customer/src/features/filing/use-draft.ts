@@ -8,7 +8,15 @@ const SAVE_DELAY_MS = 400
 function readStored(policyNo: string): ClaimDraft {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + policyNo)
-    return raw ? { ...EMPTY_DRAFT, ...(JSON.parse(raw) as Partial<ClaimDraft>) } : EMPTY_DRAFT
+    if (!raw) return EMPTY_DRAFT
+    const draft = { ...EMPTY_DRAFT, ...(JSON.parse(raw) as Partial<ClaimDraft>) }
+    return {
+      ...draft,
+      estimate: draft.estimate.map((line) => ({
+        ...line,
+        rowId: line.rowId ?? crypto.randomUUID(),
+      })),
+    }
   } catch {
     return EMPTY_DRAFT
   }

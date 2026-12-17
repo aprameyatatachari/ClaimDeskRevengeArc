@@ -26,20 +26,31 @@ type Props = {
 export function NcbWarningDialog({ open, payoutInr, ncbAtStakeInr, onSend, onCancel }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => (isOpen ? undefined : onCancel())}>
-      <AlertDialogContent className="border-ink border-2">
+      <AlertDialogContent className="receipt-sheet">
         <AlertDialogHeader>
           <AlertDialogTitle>This claim costs more than it pays</AlertDialogTitle>
           <AlertDialogDescription>
-            It pays about <strong className="tabular">{formatInr(payoutInr)}</strong>, but a paid
-            claim resets your no-claim bonus, worth about{' '}
-            <strong className="tabular">{formatInr(ncbAtStakeInr)}</strong> at renewal. Paying for
-            the repair yourself would leave you about{' '}
-            <strong className="tabular">{formatInr(ncbAtStakeInr - payoutInr)}</strong> better off.
-            It's your choice either way.
+            <span className="mb-3 grid grid-cols-2 gap-3 border-b border-dashed pb-3">
+              <span>
+                Estimated payout
+                <strong className="tabular text-ink block text-2xl">{formatInr(payoutInr)}</strong>
+              </span>
+              <span>
+                Bonus at stake
+                <strong className="tabular text-ink block text-2xl">
+                  {formatInr(ncbAtStakeInr)}
+                </strong>
+              </span>
+            </span>
+            A paid claim resets your renewal discount. Paying for the repair yourself would leave
+            you about <strong className="tabular">{formatInr(ncbAtStakeInr - payoutInr)}</strong>{' '}
+            better off. It's your choice either way.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep my bonus, don't send</AlertDialogCancel>
+          <AlertDialogCancel className="bg-ink text-paper">
+            Keep my bonus, don't send
+          </AlertDialogCancel>
           <AlertDialogAction onClick={onSend}>Send anyway</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

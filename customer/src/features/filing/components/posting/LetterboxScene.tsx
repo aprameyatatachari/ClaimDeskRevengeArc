@@ -60,14 +60,18 @@ export function LetterboxScene({ claim, onLanded }: SceneProps) {
         </div>
         <div className="bg-paper border-ink absolute inset-x-0 top-20 h-20 border-x-2 border-dashed px-3 pt-2">
           <p className="font-bold">{CLAIM_TYPE_LABELS[claim.claim_type]}</p>
-          <p className="text-graphite text-sm">Estimate {formatInr(claim.estimated_payable_inr)}</p>
+          {claim.estimated_payable_inr != null && !claim.payout_pending ? (
+            <p className="text-graphite text-sm">
+              Estimate {formatInr(claim.estimated_payable_inr)}
+            </p>
+          ) : null}
         </div>
         <div
           data-part="bottom"
           className="bg-paper border-ink absolute inset-x-0 top-40 h-20 origin-top border-2 border-t-0 p-3 [transform-style:preserve-3d]"
         >
           <p className="text-graphite text-xs [backface-visibility:hidden]">
-            Photos and documents attached. We reply within 48 hours.
+            Track the next step on your claim ticket.
           </p>
         </div>
         <div
@@ -96,7 +100,7 @@ export function LetterboxScene({ claim, onLanded }: SceneProps) {
         aria-hidden="true"
         className="absolute bottom-0 left-1/2 z-20 w-72 -translate-x-1/2"
       >
-        <div className="bg-marker border-ink h-28 border-2 px-4 pt-3">
+        <div className="bg-paper-2 border-ink h-28 border-2 px-4 pt-3">
           <div className="bg-ink mx-auto h-2.5 w-44" />
           <p className="mt-4 text-center text-xs font-black tracking-[0.18em] uppercase">
             ClaimDesk post

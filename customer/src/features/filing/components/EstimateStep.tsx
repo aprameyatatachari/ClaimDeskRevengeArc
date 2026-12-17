@@ -12,10 +12,15 @@ import type { ClaimDraft } from '../draft'
 const CUSTOMER_PART_TYPES = ['metal', 'plastic', 'rubber', 'fibreglass', 'glass', 'paint', 'labour']
 const NEW_LINE: EstimateLine = { item: '', part_type: 'metal', amount_inr: 0 }
 
-type Props = { draft: ClaimDraft; update: (changes: Partial<ClaimDraft>) => void }
+type Props = {
+  draft: ClaimDraft
+  update: (changes: Partial<ClaimDraft>) => void
+  selectedRow?: string
+  onReturn: () => void
+}
 
 /** The garage's estimate, one line per part or job, copied from their quote. */
-export function EstimateStep({ draft, update }: Props) {
+export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
   if (draft.claimType === 'theft') {
     return (
       <p className="border-ink border-2 p-4">
@@ -38,15 +43,16 @@ export function EstimateStep({ draft, update }: Props) {
       <ol className="space-y-3">
         {lines.map((line, index) => (
           <li
-            key={index}
-            className="border-ink grid grid-cols-2 gap-2 border-2 p-3 sm:grid-cols-[1fr_9rem_8rem_auto] sm:items-end"
+            key={line.rowId}
+            data-selected={selectedRow === line.rowId || undefined}
+            className="border-ink data-[selected]:bg-sky grid grid-cols-2 gap-2 border-2 p-3 xl:grid-cols-[minmax(0,1fr)_8rem_6rem_auto] xl:items-end"
           >
-            <div className="col-span-2 sm:col-span-1">
-              <Label htmlFor={`item-${index}`} className="text-xs">
+            <div className="col-span-2 xl:col-span-1">
+              <Label htmlFor={`item-${line.rowId}`} className="text-xs">
                 Part or job
               </Label>
               <Input
-                id={`item-${index}`}
+                id={`item-${line.rowId}`}
                 value={line.item}
                 placeholder="Rear bumper"
                 maxLength={120}
@@ -102,6 +108,15 @@ export function EstimateStep({ draft, update }: Props) {
             >
               <Trash2 aria-hidden="true" />
             </Button>
+            {selectedRow === line.rowId && (
+              <button
+                type="button"
+                className="col-span-full justify-self-start text-sm font-semibold underline"
+                onClick={onReturn}
+              >
+                Back to payout receipt
+              </button>
+            )}
           </li>
         ))}
       </ol>
@@ -110,7 +125,9 @@ export function EstimateStep({ draft, update }: Props) {
           type="button"
           variant="outline"
           className="border-ink h-11 border-2 font-bold"
-          onClick={() => update({ estimate: [...lines, NEW_LINE] })}
+          onClick={() =>
+            update({ estimate: [...lines, { ...NEW_LINE, rowId: crypto.randomUUID() }] })
+          }
         >
           <Plus aria-hidden="true" />
           Add a line

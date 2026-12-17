@@ -1,3 +1,7 @@
+import { ChevronDown, ReceiptText } from 'lucide-react'
+import { Link } from 'react-router'
+import { GarageScene } from './GarageScene'
+import { PolicyEntry } from './PolicyEntry'
 import { Term } from '@/shared/components/Term'
 
 import { FormPart } from './FormPart'
@@ -7,42 +11,53 @@ import { SignUpLinks } from './SignUpLinks'
 import { TryTheSums } from './TryTheSums'
 import { WhoseTurn } from './WhoseTurn'
 
-/*
- * Direction contract.
- * THESIS: the page is the claim form itself, filled in and already doing the sums. It refuses
- * the usual insurance hero of a smiling family, a stock car and a row of icon cards.
- * OWN-WORLD: the ClaimDesk printed sheet. White paper, ink type at weight 900, 2px ink rules,
- * square corners, the receipt with its inverted ink total. Yellow, blue and green keep their
- * meanings: your move, our move, done.
- * STORY: the visitor sees what they would get before they file, learns how the claim moves,
- * and opens an account with their policy number.
- * FIRST VIEWPORT: the promise and both ways in on the left; a live receipt on the right
- * that reprices as they switch example claims.
- * FORM: claim-form parts in claim order, seventh of seven structures; seed 13082bff.
- */
-
-/** What ClaimDesk does for a policyholder, shown to anyone who isn't signed in. */
+/** Public policy entry and a working example of the payout receipt. */
 export function LandingPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
-      <article className="border-ink border-2">
-        <header className="grid grid-cols-[minmax(0,1fr)] gap-10 px-4 py-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-14 md:px-8 md:py-12">
-          <div className="space-y-6">
-            <h1 className="md:text-display text-[2.75rem] leading-[0.95] font-black tracking-[-0.04em] text-balance">
-              The claim form that <span className="marker-text">does the sums</span> for you.
+    <article>
+      <header className="entry-bay">
+        <div className="bay-inner">
+          <div className="bay-copy">
+            <h1>
+              Find your
+              <br className="desktop-break" /> policy<span>.</span>
             </h1>
-            <p className="text-graphite max-w-[46ch] text-lg leading-relaxed">
-              File a car damage, theft, flood or glass claim on your SureDrive policy in a few short
-              steps. See what you'll get, line by line, before you send it. Then follow every step
-              without phoning anyone.
+            <p>
+              File a motor claim, see what your policy pays, and follow the repair from one desk.
             </p>
-            <SignUpLinks />
-            <p className="text-graphite text-sm">
-              New here? You'll need your policy number and your car's registration number.
+            <PolicyEntry />
+            <p className="entry-return">
+              Already have an account?{' '}
+              <Link to="/sign-in">
+                Sign in <span aria-hidden="true">↗</span>
+              </Link>
+            </p>
+          </div>
+          <GarageScene />
+        </div>
+        <nav className="bay-foot" aria-label="Claim guide">
+          <a href="#payout-guide">
+            <ChevronDown aria-hidden="true" /> Explore the payout
+          </a>
+          <Link to="/sign-in#first-steps-title">Accident checklist ↗</Link>
+        </nav>
+      </header>
+      <div className="mx-auto max-w-6xl px-4 pb-12">
+        <section id="payout-guide" className="payout-guide">
+          <div>
+            <ReceiptText aria-hidden="true" className="mb-4 size-9 stroke-[1.25]" />
+            <h2>
+              Read your
+              <br />
+              payout receipt.
+            </h2>
+            <p>
+              Follow each part of a garage quote through depreciation and the deductible to see how
+              the final estimate is worked out.
             </p>
           </div>
           <TryTheSums />
-        </header>
+        </section>
 
         <FormPart
           number={1}
@@ -166,7 +181,7 @@ export function LandingPage() {
           </div>
           <SignUpLinks inverted />
         </footer>
-      </article>
-    </div>
+      </div>
+    </article>
   )
 }

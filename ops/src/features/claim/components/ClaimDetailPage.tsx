@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
+import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { CLAIM_TYPE_LABELS, formatInr } from '@claimdesk/shared/format'
 
@@ -23,6 +24,9 @@ import { PayoutTable } from './PayoutTable'
 
 /** One claim on one page: decision, copilot and evidence on the left, actions on the right. */
 export function ClaimDetailPage() {
+  const { state } = useLocation()
+  const returnTo =
+    typeof state?.returnTo === 'string' && state.returnTo.startsWith('/?') ? state.returnTo : '/'
   const { claimId = '' } = useParams()
   const claim = useQuery({ queryKey: opsClaimKey(claimId), queryFn: () => fetchOpsClaim(claimId) })
   const canDecide = useHasRole('senior_ops')
@@ -51,7 +55,7 @@ export function ClaimDetailPage() {
   return (
     <div className="px-6 py-5">
       <Link
-        to="/"
+        to={returnTo}
         className="inline-flex items-center gap-1 text-sm font-bold underline-offset-4 hover:underline"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -65,7 +69,8 @@ export function ClaimDetailPage() {
           </div>
           <p className="mt-1 text-sm">
             <span className="font-bold">{data.holder_first_name}</span> · {data.policy_no} ·{' '}
-            {data.make_model} · {data.reg_no} · {data.city} · {CLAIM_TYPE_LABELS[data.claim_type]}
+            {data.make_model} · <RegistrationPlate number={data.reg_no} /> · {data.city} ·{' '}
+            {CLAIM_TYPE_LABELS[data.claim_type]}
             {data.garage
               ? ` · ${data.garage.name} (${data.garage.network ? 'network' : 'non-network'})`
               : ''}
@@ -97,7 +102,7 @@ export function ClaimDetailPage() {
           <EvidencePanel claim={data} />
           <HistoryList events={data.history} />
         </div>
-        <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
+        <aside className="space-y-5 xl:sticky xl:top-20 xl:self-start">
           {data.status === 'AWAITING_GARAGE_QUOTE' ? (
             data.can_decide ? (
               <GarageQuotePanel claim={data} />

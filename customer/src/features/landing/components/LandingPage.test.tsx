@@ -4,7 +4,7 @@ import { renderWithProviders } from '@/test/render'
 
 import { LandingPage } from './LandingPage'
 
-const receiptTotal = () => screen.getByText('You could get').nextElementSibling
+const receiptTotal = () => screen.getByRole('status')
 
 describe('LandingPage', () => {
   it('offers both ways in', () => {

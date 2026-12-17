@@ -1,18 +1,12 @@
+import { Tickets } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 
-type Props = { className?: string }
-
-/** The ClaimDesk wordmark: heavy type, with the desk drawn as a highlighter block. */
-export function Wordmark({ className }: Props) {
+/** ClaimDesk's ticket mark and name. */
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn('inline-flex items-baseline text-xl font-black tracking-[-0.04em]', className)}
-      aria-label="ClaimDesk"
-    >
-      <span aria-hidden="true">Claim</span>
-      <span aria-hidden="true" className="bg-marker px-[0.12em]">
-        Desk
-      </span>
+    <span className={cn('desk-wordmark', className)}>
+      <Tickets aria-hidden="true" />
+      ClaimDesk
     </span>
   )
 }

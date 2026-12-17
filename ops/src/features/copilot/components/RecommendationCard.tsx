@@ -24,10 +24,10 @@ export function RecommendationCard({ recommendation, outcome, isBusy, onUse, onD
   const amount = recommendation.approved_amount_inr
   return (
     // Full-width bands inside the copilot panel, not a box within a box.
-    <div className="border-ink -mx-4 border-y-2">
+    <div className="receipt-sheet -mx-4">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="flex items-center gap-2 text-sm font-bold">
-          Recommends
+          Proposed decision
           <StatusTag status={recommendation.status} className="text-xs" />
         </p>
         {amount ? <p className="tabular text-2xl font-black">{formatInr(amount)}</p> : null}

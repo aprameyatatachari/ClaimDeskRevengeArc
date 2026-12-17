@@ -1,8 +1,13 @@
+import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
+import { TicketStub } from '@claimdesk/shared/desk/TicketStub'
+import { vehicleDrawing } from '@claimdesk/shared/art/vehicles.ts'
+import car from '@claimdesk/shared/art/motor-car.svg'
+import bike from '@claimdesk/shared/art/two-wheeler.svg'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ArrowRight, MessageSquareText, Plus } from 'lucide-react'
 import { agentsStatusKey, fetchAgentsStatus } from '@claimdesk/shared/agents'
-import { CLAIM_TYPE_LABELS, formatDate, formatInr } from '@claimdesk/shared/format'
+import { CLAIM_TYPE_LABELS, formatDate, formatDateTime, formatInr } from '@claimdesk/shared/format'
 
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -23,13 +28,7 @@ function ClaimTicket({ claim }: { claim: ClaimSummary }) {
   const yourMove = claim.next_action.owner === 'customer'
   return (
     <li className="ticket group grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]">
-      <div className="flex flex-col justify-between gap-2 p-3 sm:p-4">
-        <span className="text-graphite text-xs font-bold tracking-[0.06em] uppercase">Claim</span>
-        <span className="text-lg leading-none font-black tracking-tight sm:text-xl">
-          {claim.claim_id}
-        </span>
-        <span className="text-graphite text-xs">{formatDate(claim.incident_date)}</span>
-      </div>
+      <TicketStub reference={claim.claim_id} date={claim.incident_date} />
       <div className="ticket-perforation grid gap-x-4 gap-y-2 p-3 pl-5 sm:grid-cols-[1fr_auto] sm:p-4 sm:pl-6">
         <div>
           <StatusStamp status={claim.status} label={claim.status_label} />
@@ -43,10 +42,26 @@ function ClaimTicket({ claim }: { claim: ClaimSummary }) {
           </p>
           <p className="mt-1 text-sm">
             {yourMove ? (
-              <span className="marker-text font-bold">{claim.next_action.title}</span>
+              <Link
+                to={`/claims/${claim.claim_id}${claim.status === 'needs_documents' ? '#missing-title' : '#next-title'}`}
+                className="bg-marker relative z-10 px-1 font-bold underline underline-offset-2"
+              >
+                {claim.next_action.title}
+              </Link>
             ) : (
               claim.next_action.title
             )}
+          </p>
+          <p className="text-graphite mt-1 text-xs">
+            {
+              {
+                customer: 'Your turn',
+                ops: 'With the claims team',
+                garage: 'With the garage',
+                none: 'Complete',
+              }[claim.next_action.owner]
+            }
+            {claim.next_action.due_at ? ` · Due ${formatDateTime(claim.next_action.due_at)}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-4 sm:justify-end">
@@ -68,6 +83,7 @@ export function MyClaimsPage({ session }: { session: Session }) {
   const claims = useQuery({ queryKey: claimKeys.all, queryFn: fetchMyClaims })
   const agents = useQuery({ queryKey: agentsStatusKey, queryFn: fetchAgentsStatus })
   const { policy } = session
+  const drawing = vehicleDrawing(policy.vehicle.make_model)
   const open = (claims.data ?? []).filter(
     (claim) => !['settled', 'rejected', 'closed', 'withdrawn'].includes(claim.status),
   )
@@ -108,9 +124,16 @@ export function MyClaimsPage({ session }: { session: Session }) {
         </div>
       </div>
 
-      <dl className="border-ink bg-hairline mt-8 grid grid-cols-2 gap-px border-2 sm:grid-cols-4">
+      <section className="policy-strip mt-8" aria-label="Your vehicle">
+        <div>
+          <p className="text-sm">Policy {policy.policy_no}</p>
+          <h2 className="my-1 text-2xl font-bold">{policy.vehicle.make_model}</h2>
+          <RegistrationPlate number={policy.vehicle.reg_no} />
+        </div>
+        {drawing ? <img alt="" src={drawing === 'motor-car' ? car : bike} /> : null}
+      </section>
+      <dl className="border-ink bg-hairline grid grid-cols-2 gap-px border-2 sm:grid-cols-3">
         {[
-          ['Car', `${policy.vehicle.make_model}`, policy.vehicle.reg_no],
           ['Covered up to', formatInr(policy.idv_inr), 'IDV'],
           ['Renewal discount', `${policy.ncb_percent}%`, 'NCB'],
           [

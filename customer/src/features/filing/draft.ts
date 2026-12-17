@@ -10,7 +10,7 @@ export type ClaimDraft = {
   alcoholInvolved: boolean | null
   commercialUse: boolean | null
   garageId: string | null
-  estimate: EstimateLine[]
+  estimate: (EstimateLine & { rowId?: string })[]
   documents: string[]
 }
 
@@ -141,7 +141,11 @@ export function toClaimPayload(draft: ClaimDraft, repair: RepairOptions = {}) {
     documents_submitted: customerDocuments(draft.documents, repair).filter(
       (doc) => doc !== 'PHOTOS',
     ),
-    estimate: customerEstimate(draft, repair).map((line) => ({ ...line, item: line.item.trim() })),
+    estimate: customerEstimate(draft, repair).map(({ item, part_type, amount_inr }) => ({
+      item: item.trim(),
+      part_type,
+      amount_inr,
+    })),
   }
 }
 

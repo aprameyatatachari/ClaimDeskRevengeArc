@@ -90,7 +90,10 @@ export function PostingAnimation({ claim, onDone, scene: chosenScene }: Props) {
       className="bg-paper-2 fixed inset-0 z-50 grid place-items-center overflow-hidden px-4"
     >
       <div className="flex w-full max-w-sm flex-col items-center">
-        <div aria-hidden="true" className="relative h-[27rem] w-full motion-reduce:hidden">
+        <div
+          aria-hidden="true"
+          className="relative h-[min(27rem,62dvh)] w-full motion-reduce:hidden"
+        >
           <Scene claim={claim} onLanded={onLanded} />
         </div>
         <div ref={sent} data-part="sent" className="mt-6 text-center">
@@ -101,7 +104,7 @@ export function PostingAnimation({ claim, onDone, scene: chosenScene }: Props) {
             It's with the claims team now. Opening your claim.
           </p>
         </div>
-        <Button ref={skip} variant="ghost" className="mt-4 underline" onClick={finish}>
+        <Button ref={skip} className="mt-4" onClick={finish}>
           Go to my claim now
         </Button>
       </div>
