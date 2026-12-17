@@ -45,8 +45,9 @@ function findParts(root: HTMLElement): Parts | null {
 }
 
 /**
- * The landing page's one authored moment. On load the lens settles with a brief glint;
- * as the visitor scrolls past the hero a single amber reflection travels along a lens
+ * The landing page's one authored moment. On load the lens settles with a brief glint and,
+ * on desktop, the lamp comes alive: a WebGL light follows the pointer across its facets and
+ * flutes. As the visitor scrolls past the hero a single amber reflection travels along a lens
  * ridge and lands on the example receipt's total rule. Returns the teardown.
  */
 export function startLensScene(root: HTMLElement): () => void {
@@ -54,7 +55,10 @@ export function startLensScene(root: HTMLElement): () => void {
   if (!parts) return () => {}
   const media = gsap.matchMedia(root)
   media.add(IGNITION_QUERY, () => ignite(parts))
-  media.add(SCENE_QUERY, () => bindHandoff(parts))
+  media.add(SCENE_QUERY, () => {
+    bindHandoff(parts)
+    return lightLamp(parts)
+  })
   // Fonts change the receipt's height; measure again once they settle.
   void document.fonts?.ready.then(() => ScrollTrigger.refresh())
   return () => media.revert()
@@ -87,6 +91,19 @@ function ignite({ lensInner, image, ignitionGlint }: Parts) {
       timeline.play()
   })
   return () => window.removeEventListener('scroll', takeOver)
+}
+
+/** Hands the hero lamp to the live WebGL light, fetched only where the scene runs. */
+function lightLamp({ lensInner, hero }: Parts) {
+  let isCancelled = false
+  let stopLight = () => {}
+  void import('./headlamp-light').then(({ startHeadlampLight }) => {
+    if (!isCancelled) stopLight = startHeadlampLight({ host: lensInner, hero })
+  })
+  return () => {
+    isCancelled = true
+    stopLight()
+  }
 }
 
 function bindHandoff({ hero, lens, overlay, glint, sweep, rule }: Parts) {

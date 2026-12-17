@@ -96,6 +96,7 @@ Motion explains a change; it never decorates. All of it goes through `shared/src
 | --- | --- |
 | Lens handoff (landing, desktop with a mouse, motion allowed) | An amber reflection scrubs along the lens ridge and lands on the receipt's total rule (GSAP ScrollTrigger, loaded only by the landing page). Phone and reduced motion get the still image. |
 | Lens ignition | 720ms on first load, skipped when the scroll position is restored. |
+| Live headlamp (landing, same desktop conditions as the handoff) | A WebGL light relights the drawing: it follows the pointer across the hero and drifts slowly when idle. Reflector facets flash at their own angles, the lens flutes bend and streak, the amber marker warms, and the lamp falls into shadow away from the light. It warms up over 720ms, is loaded only by the landing scene, draws only while on screen, and leaves the still drawing in place if WebGL is missing or lost. |
 | Payout change | Changed line washes amber 0.22 to 0 over 320ms; the total underline draws in 180ms and fades over 140ms. The latest reply wins. |
 | Handover | 160ms. |
 | Filing steps | x ±10px and opacity 0.85 to 1 over 180ms; opacity only on phone. |

@@ -17,6 +17,19 @@ export const HEADLAMP = {
     control2: { x: 780, y: 640 },
     end: { x: 1150, y: 520 },
   },
+  /** The lamp's outline. The live light only falls inside it. */
+  housing:
+    'M150 330C330 190 760 140 1120 170C1170 175 1190 205 1188 250C1180 440 1120 620 990 740C780 850 430 830 230 720C120 660 80 470 150 330Z',
+  /** The amber side marker, which warms when the light comes near. */
+  amberInsert:
+    'M1004 616C1076 546 1126 428 1146 306C1150 288 1172 290 1170 312C1154 452 1104 572 1032 646C1018 660 994 630 1004 616Z',
+  /** The two faceted reflector bowls: centre, inner and outer radius, facets per ring. */
+  bowls: {
+    main: { x: 760, y: 445, inner: 96, outer: 252, facets: 36 },
+    side: { x: 395, y: 488, inner: 52, outer: 150, facets: 24 },
+  },
+  /** Vertical flutes in the clear lens: one every `step` units, each bent by the same S-curve. */
+  flutes: { from: 170, step: 17, top: 150, bottom: 860, bend: [14, -12, 4] },
 } as const
 
 export type Point = { x: number; y: number }

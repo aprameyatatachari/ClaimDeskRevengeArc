@@ -5,8 +5,8 @@
  *
  * Run from the repo root: node shared/scripts/generate-headlamp.mjs
  *
- * The geometry the landing scene measures against (view box, reflector centre and
- * the lens ridge) is mirrored in shared/src/art/headlamp.ts; a test checks they match.
+ * The geometry the landing scene measures against (view box, reflector bowls, housing,
+ * amber marker, flutes and the lens ridge) is mirrored in shared/src/art/headlamp.ts; a test checks they match.
  */
 import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
