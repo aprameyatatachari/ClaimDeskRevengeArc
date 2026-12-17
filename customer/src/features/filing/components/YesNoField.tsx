@@ -23,7 +23,7 @@ export function YesNoField({ question, value, onChange }: Props) {
           <Label
             key={option}
             htmlFor={`${id}-${option}`}
-            className="border-ink has-[[data-state=checked]]:bg-sky flex h-11 min-w-20 cursor-pointer items-center gap-2 border-2 px-3 font-bold"
+            className="border-hairline bg-field has-[[data-state=checked]]:border-ink has-[[data-state=checked]]:bg-paper-2 flex h-11 min-w-20 cursor-pointer items-center gap-2 rounded-md border px-3 font-semibold"
           >
             <RadioGroupItem id={`${id}-${option}`} value={option} />
             {option === 'yes' ? 'Yes' : 'No'}

@@ -22,9 +22,9 @@ export function ChatComposer({ draft, onDraftChange, isSending, onSend, question
     onSend(draft.trim())
   }
   return (
-    <div className="border-ink bg-paper sticky bottom-0 border-t-2 py-3">
+    <div className="border-ink bg-paper sticky bottom-0 border-t py-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
       {question ? (
-        <p aria-hidden="true" className="text-graphite mb-1.5 text-xs font-bold">
+        <p aria-hidden="true" className="text-graphite mb-1.5 text-xs font-semibold">
           {question}
         </p>
       ) : null}
@@ -37,7 +37,7 @@ export function ChatComposer({ draft, onDraftChange, isSending, onSend, question
           rows={2}
           maxLength={2000}
           placeholder={question ? 'Your answer…' : 'Tell us what happened…'}
-          className="border-ink min-h-12 flex-1 border-2 text-base"
+          className="min-h-12 flex-1 text-base"
           value={draft}
           onChange={(event) => onDraftChange(event.target.value)}
           onCompositionStart={() => setIsComposing(true)}
@@ -50,7 +50,7 @@ export function ChatComposer({ draft, onDraftChange, isSending, onSend, question
           }}
         />
         <Button
-          className="h-12 px-5 text-base font-bold"
+          className="h-12 px-5 text-base"
           disabled={isSending || !draft.trim()}
           onClick={send}
         >

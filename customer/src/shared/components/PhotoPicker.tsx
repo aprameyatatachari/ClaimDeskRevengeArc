@@ -51,7 +51,7 @@ export function PhotoPicker({ photos, onChange, error, status = 'Selected on dev
           {photos.map((photo, index) => (
             <li
               key={`${photo.name}-${index}`}
-              className="border-ink bg-paper-2 relative w-32 shrink-0 border p-1.5"
+              className="border-hairline bg-field relative w-32 shrink-0 rounded-md border p-1.5"
             >
               <button
                 type="button"
@@ -69,7 +69,7 @@ export function PhotoPicker({ photos, onChange, error, status = 'Selected on dev
                 type="button"
                 aria-label={`Remove photo ${index + 1}`}
                 onClick={() => onChange(photos.filter((_, i) => i !== index))}
-                className="bg-ink text-paper absolute top-1 right-1 grid size-7 place-items-center"
+                className="bg-ink text-paper absolute top-1 right-1 grid size-7 place-items-center rounded-md"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
@@ -124,7 +124,7 @@ export function PhotoPicker({ photos, onChange, error, status = 'Selected on dev
       <Button
         type="button"
         variant="outline"
-        className="border-ink h-12 w-full border-2 border-dashed text-base font-bold sm:w-auto"
+        className="border-ink h-12 w-full border border-dashed text-base font-semibold sm:w-auto"
         disabled={photos.length >= MAX_PHOTOS}
         onClick={() => input.current?.click()}
       >

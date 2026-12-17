@@ -1,75 +1,79 @@
-import { useViewArrival } from '@claimdesk/shared/motion'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { LogOut } from 'lucide-react'
 
 import { Wordmark } from '@/shared/components/Wordmark'
 import { Button } from '@/shared/ui/button'
 import { Toaster } from '@/shared/ui/sonner'
 
-import { PolicySwitcher } from '@/features/session/components/PolicySwitcher'
 import { useSession, useSignOut } from '@/features/session/use-session'
+
+const CUSTOMER_NAV = [
+  { to: '/', label: 'My claims', end: true },
+  { to: '/claims/new', label: 'File a claim', end: false },
+  { to: '/account', label: 'Account', end: false },
+]
 
 export function AppShell() {
   const session = useSession()
   const signOut = useSignOut()
   const account = session.data
   const { pathname } = useLocation()
-  const arrival = useViewArrival<HTMLElement>(pathname)
-  const onSignIn = pathname === '/sign-in'
-  const entry = !account && (onSignIn || pathname === '/')
+  const isLanding = !account && session.isSuccess && pathname === '/'
 
   return (
-    <div className={account ? 'customer-desk flex min-h-dvh flex-col' : 'flex min-h-dvh flex-col'}>
-      <a
-        href="#main"
-        className="focus:bg-marker sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:p-2"
-      >
+    <div className="app-frame" data-surface={isLanding ? 'landing' : 'desk'}>
+      <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className={entry ? 'entry-mast' : 'desk-mast'}>
+      <header className="mast" data-tone={isLanding ? 'dark' : 'light'}>
         <div className="mast-inner">
-          <Link to="/" className="focus-visible:outline-3">
+          <Link to="/" className="mast-home">
             <Wordmark />
           </Link>
-          {entry ? <span className="mast-context">Motor claims</span> : null}
           {account ? (
-            <nav aria-label="Customer navigation">
-              <Link to="/">My claims</Link>
-              <Link to="/claims/new">File a claim</Link>
-              <Link to="/account">Account</Link>
+            <>
+              <nav aria-label="Customer navigation" className="mast-nav">
+                {CUSTOMER_NAV.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.end}>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </nav>
+              <div className="mast-account">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => signOut.mutate()}
+                  disabled={signOut.isPending}
+                >
+                  <LogOut aria-hidden="true" />
+                  Sign out
+                </Button>
+              </div>
+            </>
+          ) : session.isSuccess ? (
+            <nav aria-label="ClaimDesk" className="mast-nav mast-public">
+              {isLanding ? (
+                <>
+                  <a href="#estimate">Try an estimate</a>
+                  <a href="#handoff">Whose move</a>
+                  <a href="#help">After an accident</a>
+                </>
+              ) : null}
+              {pathname === '/sign-in' ? null : (
+                <Link to="/sign-in" className="mast-signin">
+                  Sign in
+                </Link>
+              )}
             </nav>
-          ) : null}
-          {account ? (
-            <div className="flex items-center gap-3">
-              <Link
-                to="/account"
-                className="max-w-32 truncate text-sm font-bold underline-offset-4 hover:underline"
-              >
-                {account.account.full_name}
-              </Link>
-              <PolicySwitcher session={account} />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => signOut.mutate()}
-                disabled={signOut.isPending}
-              >
-                <LogOut aria-hidden="true" />
-                Sign out
-              </Button>
-            </div>
-          ) : session.isSuccess && !onSignIn ? (
-            <Button asChild variant="outline" size="sm" className="entry-signin">
-              <Link to="/sign-in">Sign in</Link>
-            </Button>
           ) : null}
         </div>
       </header>
-      <main ref={arrival} id="main" className="flex-1">
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-ink border-t-2">
-        <p className="text-muted-foreground mx-auto max-w-6xl px-4 py-4 text-xs">
+      <footer className="site-foot">
+        <p>
           ClaimDesk for SureDrive motor own-damage policies. All policies, garages and claims here
           are synthetic demo data.
         </p>

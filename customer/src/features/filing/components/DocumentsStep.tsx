@@ -27,11 +27,11 @@ export function DocumentsStep({ draft, update, required, photos, onPhotosChange 
   return (
     <div className="space-y-8">
       <fieldset>
-        <legend className="text-lg font-extrabold">Which of these do you have ready?</legend>
+        <legend className="text-lg font-semibold">Which of these do you have ready?</legend>
         <p className="text-graphite text-sm">
           Missing some? File anyway. We'll tell you exactly what's left and remind you.
         </p>
-        <div className="divide-hairline border-ink mt-3 divide-y border-y-2">
+        <div className="divide-hairline border-ink mt-3 divide-y border-y">
           {paperDocs.map((doc) => (
             <Label
               key={doc}
@@ -40,7 +40,7 @@ export function DocumentsStep({ draft, update, required, photos, onPhotosChange 
             >
               <Checkbox
                 id={`doc-${doc}`}
-                className="border-ink size-5 border-2"
+                className="size-5"
                 checked={draft.documents.includes(doc)}
                 onCheckedChange={(checked) => toggle(doc, checked === true)}
               />
@@ -51,7 +51,7 @@ export function DocumentsStep({ draft, update, required, photos, onPhotosChange 
       </fieldset>
       {required.includes('PHOTOS') ? (
         <section aria-labelledby="photos-title">
-          <h3 id="photos-title" className="text-lg font-extrabold">
+          <h3 id="photos-title" className="text-lg font-semibold">
             Damage photos
           </h3>
           <p className="text-graphite mb-3 text-sm">

@@ -47,7 +47,7 @@ export function AssistantPage() {
           title="The assistant isn't available right now"
           detail="You can still file your claim with the step-by-step form. It takes a few minutes."
         />
-        <Button asChild className="mt-4 h-12 px-5 text-base font-bold">
+        <Button asChild size="lg" className="mt-4">
           <Link to="/claims/new">Use the claim form</Link>
         </Button>
       </div>
@@ -59,24 +59,26 @@ export function AssistantPage() {
   }
   return (
     <div className="mx-auto flex max-w-2xl flex-col px-4 pt-8 md:pt-12">
-      <h1 className="text-headline md:text-display font-black">Tell us what happened.</h1>
+      <h1 className="font-display text-[clamp(2.25rem,6vw,3.5rem)] leading-none font-semibold tracking-[-0.035em]">
+        Tell us what happened.
+      </h1>
       <p className="text-graphite mt-2 text-lg">
         In your own words. We'll ask for anything missing, show you a summary, and file only when
         you say yes.{' '}
-        <Link to="/claims/new" className="text-ink font-bold underline underline-offset-4">
+        <Link to="/claims/new" className="text-link">
           Prefer a form?
         </Link>
       </p>
 
       {chat.entries.length === 0 ? (
         <div className="mt-8">
-          <p className="text-sm font-bold">Start with one of these, or write your own:</p>
+          <p className="text-sm font-semibold">Start with one of these, or write your own:</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {STARTERS.map((starter) => (
               <li key={starter}>
                 <Button
                   variant="outline"
-                  className="border-ink h-auto border-2 px-3 py-2 text-left font-semibold whitespace-normal"
+                  className="h-auto px-3 py-2 text-left font-medium whitespace-normal"
                   onClick={() => setDraft(starter)}
                 >
                   {starter}
@@ -105,26 +107,29 @@ export function AssistantPage() {
       )}
 
       {chat.send.isPending ? (
-        <p role="status" className="text-graphite flex items-center gap-2 pb-6 text-sm font-bold">
+        <p
+          role="status"
+          className="text-graphite flex items-center gap-2 pb-6 text-sm font-semibold"
+        >
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Checking…
         </p>
       ) : null}
       {chat.send.isError ? (
-        <p role="alert" className="border-alarm bg-alarm-soft mb-6 border-2 p-4 text-sm">
-          <span className="text-alarm font-bold">That didn't send.</span> {chat.send.error.message}{' '}
-          Your message is back in the box below.
+        <p role="alert" className="form-alert mb-6">
+          <span className="form-alert-title">That didn't send.</span> {chat.send.error.message} Your
+          message is back in the box below.
         </p>
       ) : null}
       {chat.filedClaimId ? (
-        <div className="border-ink bg-marker mb-6 border-2 p-4">
-          <p className="text-lg font-black">Claim {chat.filedClaimId} is filed.</p>
+        <div className="bg-mint text-mint-ink mb-6 rounded-md p-4">
+          <p className="font-display text-xl font-semibold">Claim {chat.filedClaimId} is filed.</p>
           {chat.filedNote ? <p className="mt-1">{chat.filedNote}</p> : null}
           <p className="mt-1">
             Add photos of the damage next. We can't take them in this chat, and your claim waits for
             them.
           </p>
-          <Button asChild className="mt-3 h-11 px-4 font-bold">
+          <Button asChild className="mt-3">
             <Link to={`/claims/${chat.filedClaimId}`}>
               Open my claim
               <ArrowRight aria-hidden="true" />

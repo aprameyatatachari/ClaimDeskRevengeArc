@@ -1,5 +1,3 @@
-import { cn } from '@/shared/lib/utils'
-
 /** The customer's words when a partner garage will quote the repair. */
 export const CASHLESS_PAYOUT_TEXT =
   'We have filed your claim and your payout status will be updated once we have the quotation from our partner garage.'
@@ -24,12 +22,16 @@ export function PayoutPendingNote({ cashless, isFiled, className }: Props) {
       : CASHLESS_FILING_TEXT
     : ESTIMATE_PENDING_TEXT
   return (
-    <div className={cn('border-ink border-2 p-5', cashless && 'bg-sky', className)}>
-      <p className="text-sm font-extrabold tracking-[0.06em] uppercase">
-        {cashless ? 'Cashless repair' : 'Payout'}
-      </p>
-      <p className="tabular mt-2 text-2xl font-black">To be confirmed</p>
-      <p className="mt-2 text-sm">{text}</p>
+    <div
+      className={className ? `receipt-pending ${className}` : 'receipt-pending'}
+      data-cashless={cashless || undefined}
+    >
+      <p className="receipt-title">{cashless ? 'Cashless repair' : 'Payout'}</p>
+      <p className="font-display mt-2 text-2xl font-semibold tracking-tight">To be confirmed</p>
+      {cashless ? (
+        <p className="text-graphite mt-1 text-sm">Supplied by: the partner garage</p>
+      ) : null}
+      <p className="mt-3 text-sm">{text}</p>
     </div>
   )
 }

@@ -7,31 +7,44 @@ import { LandingPage } from './LandingPage'
 const receiptTotal = () => screen.getByRole('status')
 
 describe('LandingPage', () => {
-  it('links the opening scene to policy access and the live estimate', () => {
+  it('opens with the promise and both working actions', () => {
     renderWithProviders(<LandingPage />)
-    expect(screen.getByRole('link', { name: 'Scroll to policy access' })).toHaveAttribute(
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'See how your claim adds up.' }),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Start a claim' })).toHaveAttribute(
       'href',
-      '#policy',
+      '/claims/new',
     )
-    expect(screen.getByLabelText('Policy number')).toBeEnabled()
-    expect(screen.getByRole('heading', { name: 'ClaimDesk.' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Find your policy' })).toHaveAttribute(
-      'href',
-      '#policy',
-    )
-    expect(screen.getByRole('link', { name: 'Payout preview' })).toHaveAttribute(
-      'href',
-      '#estimate',
-    )
+    expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/sign-in')
   })
 
-  it('offers both ways in', () => {
+  it('carries a policy number into account creation', async () => {
+    const { user } = renderWithProviders(<LandingPage />)
+
+    await user.type(screen.getByLabelText('Policy number'), 'MP-1001')
+
+    expect(screen.getByLabelText('Policy number')).toHaveValue('MP-1001')
+    expect(screen.getByRole('button', { name: 'Create your account' })).toBeEnabled()
+  })
+
+  it('labels the sample figures as an example', () => {
     renderWithProviders(<LandingPage />)
 
-    const create = screen.getAllByRole('link', { name: 'Create your account' })
-    const signIn = screen.getAllByRole('link', { name: 'Sign in' })
-    expect(create[0]).toHaveAttribute('href', '/sign-in?tab=register')
-    expect(signIn[0]).toHaveAttribute('href', '/sign-in')
+    expect(screen.getByText('Example')).toBeInTheDocument()
+    expect(receiptTotal()).toHaveTextContent('Example payout')
+  })
+
+  it('changes status, owner and instruction together on the handover slip', async () => {
+    const { user } = renderWithProviders(<LandingPage />)
+    const slip = screen.getByRole('article', { name: 'Handover slip' })
+
+    await user.click(screen.getByRole('radio', { name: 'Garage quote' }))
+
+    expect(slip).toHaveTextContent('With the garage')
+    expect(slip).toHaveTextContent('Partner garage')
+    expect(slip).toHaveTextContent('Nothing to do meanwhile')
   })
 
   it('reprices the receipt for each example claim and for zero-dep', async () => {

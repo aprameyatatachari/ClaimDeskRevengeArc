@@ -11,7 +11,7 @@ export function PolicySwitcher({ session }: { session: Session }) {
   const switchPolicy = useSwitchPolicy()
   const navigate = useNavigate()
   if (session.policies.length < 2)
-    return <span className="text-muted-foreground text-sm">{session.policy.vehicle.reg_no}</span>
+    return <span className="text-sm">{session.policy.vehicle.reg_no}</span>
 
   return (
     <Select
@@ -24,7 +24,7 @@ export function PolicySwitcher({ session }: { session: Session }) {
       }
       disabled={switchPolicy.isPending}
     >
-      <SelectTrigger aria-label="Vehicle" className="h-9 max-w-56 border-2" size="sm">
+      <SelectTrigger aria-label="Vehicle" className="on-dark h-9 max-w-64" size="sm">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

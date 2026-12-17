@@ -32,7 +32,7 @@ export function WhatHappenedStep({ draft, update, requiredDocuments, today }: Pr
   return (
     <div className="space-y-8">
       <fieldset>
-        <legend className="text-lg font-extrabold">What happened to your car?</legend>
+        <legend className="text-lg font-semibold">What happened to your car?</legend>
         <RadioGroup
           className="mt-3 grid gap-2 sm:grid-cols-2"
           value={draft.claimType ?? ''}
@@ -47,11 +47,11 @@ export function WhatHappenedStep({ draft, update, requiredDocuments, today }: Pr
               <Label
                 key={type}
                 htmlFor={`type-${type}`}
-                className="border-ink has-[[data-state=checked]]:bg-sky flex cursor-pointer items-start gap-3 border-2 p-4"
+                className="border-hairline bg-field has-[[data-state=checked]]:border-ink has-[[data-state=checked]]:bg-paper-2 flex cursor-pointer items-start gap-3 rounded-md border p-4"
               >
                 <RadioGroupItem id={`type-${type}`} value={type} className="mt-1" />
                 <span className="flex-1">
-                  <span className="flex items-center gap-2 text-base font-extrabold">
+                  <span className="flex items-center gap-2 text-base font-semibold">
                     <Icon aria-hidden="true" className="size-5" />
                     {CLAIM_TYPE_LABELS[type]}
                   </span>
@@ -74,13 +74,13 @@ export function WhatHappenedStep({ draft, update, requiredDocuments, today }: Pr
             max={today}
             value={draft.incidentDate}
             onChange={(event) => update({ incidentDate: event.target.value })}
-            className="h-11 border-2"
+            className="h-11"
           />
         </Field>
         <Field>
           <FieldLabel htmlFor="cause">What caused it?</FieldLabel>
           <Select value={draft.cause} onValueChange={(value) => update({ cause: value })}>
-            <SelectTrigger id="cause" className="border-ink h-11 w-full border-2">
+            <SelectTrigger id="cause" className="h-11 w-full">
               <SelectValue placeholder="Choose a cause" />
             </SelectTrigger>
             <SelectContent>
@@ -92,7 +92,7 @@ export function WhatHappenedStep({ draft, update, requiredDocuments, today }: Pr
             </SelectContent>
           </Select>
           {cause && !cause.covered ? (
-            <FieldDescription className="bg-marker text-ink p-2">
+            <FieldDescription className="text-ink bg-amber/25 rounded-md p-2">
               Own-damage policies don't cover breakdowns or wear and tear. You can still file, and a
               person will look at it, but it's likely to be declined.
             </FieldDescription>
@@ -109,12 +109,11 @@ export function WhatHappenedStep({ draft, update, requiredDocuments, today }: Pr
           placeholder="Rear-ended at a signal on MG Road. Bumper and tail lamp broken."
           value={draft.description}
           onChange={(event) => update({ description: event.target.value })}
-          className="border-2"
         />
       </Field>
 
       <div>
-        <h3 className="text-lg font-extrabold">About the driver and the car</h3>
+        <h3 className="text-lg font-semibold">About the driver and the car</h3>
         <p className="text-graphite text-sm">
           Answer honestly. These decide whether the policy applies, and we check them.
         </p>

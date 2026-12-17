@@ -9,16 +9,8 @@ import type {
 } from '@claimdesk/shared/api-types'
 
 /** The customer's view of a status: never reveals internal review states. */
-export type CustomerStatusKey =
-  | 'needs_documents'
-  | 'with_garage'
-  | 'under_review'
-  | 'decision_needed'
-  | 'approved'
-  | 'settled'
-  | 'rejected'
-  | 'closed'
-  | 'withdrawn'
+export type { CustomerStatusKey } from '@claimdesk/shared/status-tone'
+import type { CustomerStatusKey } from '@claimdesk/shared/status-tone'
 
 export type ClaimSummary = {
   claim_id: string

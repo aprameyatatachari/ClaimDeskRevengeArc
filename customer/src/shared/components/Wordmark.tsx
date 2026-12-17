@@ -1,11 +1,11 @@
-import { Route } from 'lucide-react'
+import { LensMark } from '@claimdesk/shared/desk/LensMark'
 import { cn } from '@/shared/lib/utils'
 
-/** ClaimDesk's ticket mark and name. */
+/** ClaimDesk's typographic wordmark with its lens mark. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn('desk-wordmark', className)}>
-      <Route aria-hidden="true" />
+      <LensMark />
       ClaimDesk
     </span>
   )

@@ -21,7 +21,7 @@ export function Term({ term, children }: Props) {
       <PopoverTrigger className="cursor-help underline decoration-dotted decoration-2 underline-offset-4 focus-visible:outline-3">
         {children ?? term}
       </PopoverTrigger>
-      <PopoverContent className="border-ink max-w-xs border-2 text-sm leading-relaxed">
+      <PopoverContent className="border-ink max-w-xs border text-sm leading-relaxed">
         <p className="font-bold">{children ?? term}</p>
         <p className="text-muted-foreground mt-1">{GLOSSARY[term]}</p>
       </PopoverContent>

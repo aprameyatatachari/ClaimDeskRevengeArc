@@ -23,7 +23,7 @@ type Props = {
 export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
   if (draft.claimType === 'theft') {
     return (
-      <p className="border-ink border-2 p-4">
+      <p className="border-ink rounded-md border p-4">
         For a stolen car there's no repair estimate. We pay your insured value (IDV) less the ₹1,000
         deductible once the police confirm the car hasn't been found.
       </p>
@@ -45,7 +45,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
           <li
             key={line.rowId}
             data-selected={selectedRow === line.rowId || undefined}
-            className="border-ink data-[selected]:bg-sky grid grid-cols-2 gap-2 border-2 p-3 xl:grid-cols-[minmax(0,1fr)_8rem_6rem_auto] xl:items-end"
+            className="border-hairline bg-field data-[selected]:border-ink data-[selected]:bg-sky grid grid-cols-2 gap-2 rounded-md border p-3 xl:grid-cols-[minmax(0,1fr)_8rem_6rem_auto] xl:items-end"
           >
             <div className="col-span-2 xl:col-span-1">
               <Label htmlFor={`item-${line.rowId}`} className="text-xs">
@@ -57,7 +57,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
                 placeholder="Rear bumper"
                 maxLength={120}
                 onChange={(event) => setLine(index, { item: event.target.value })}
-                className="mt-1 h-10 border-2"
+                className="mt-1 h-10"
               />
             </div>
             <div>
@@ -68,10 +68,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
                 value={line.part_type}
                 onValueChange={(part_type) => setLine(index, { part_type })}
               >
-                <SelectTrigger
-                  id={`type-${index}`}
-                  className="border-ink mt-1 h-10 w-full border-2"
-                >
+                <SelectTrigger id={`type-${index}`} className="mt-1 h-10 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -95,7 +92,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
                 onChange={(event) =>
                   setLine(index, { amount_inr: Number(event.target.value.replace(/\D/g, '')) || 0 })
                 }
-                className="tabular mt-1 h-10 border-2 text-right"
+                className="tabular mt-1 h-10 text-right"
               />
             </div>
             <Button
@@ -124,7 +121,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
         <Button
           type="button"
           variant="outline"
-          className="border-ink h-11 border-2 font-bold"
+          className="h-11"
           onClick={() =>
             update({ estimate: [...lines, { ...NEW_LINE, rowId: crypto.randomUUID() }] })
           }
@@ -135,7 +132,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
         {lines.length > 0 ? (
           <p className="text-sm">
             Garage total{' '}
-            <span className="tabular font-extrabold">
+            <span className="tabular font-semibold">
               {formatInr(lines.reduce((sum, line) => sum + (line.amount_inr || 0), 0))}
             </span>
           </p>

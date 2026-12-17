@@ -19,11 +19,14 @@ export function WithdrawButton({ claimId }: { claimId: string }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" className="font-bold underline underline-offset-4">
+        <Button
+          variant="ghost"
+          className="text-alarm justify-start px-0 underline underline-offset-4"
+        >
           Withdraw this claim
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="border-ink border-2">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Withdraw claim {claimId}?</AlertDialogTitle>
           <AlertDialogDescription>
