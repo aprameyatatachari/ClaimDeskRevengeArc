@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router'
+import { useViewArrival } from '@claimdesk/shared/motion'
+import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { Wordmark } from '@/shared/components/Wordmark'
 import { cn } from '@/shared/lib/utils'
@@ -13,6 +14,7 @@ const NAV = [
 ]
 
 export function AppShell() {
+  const arrival = useViewArrival<HTMLElement>(useLocation().pathname)
   const isAdmin = useHasRole('admin')
   const nav = isAdmin ? [...NAV, { to: '/admin', label: 'Admin', end: false }] : NAV
   return (
@@ -52,7 +54,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <main id="main">
+      <main ref={arrival} id="main">
         <Outlet />
       </main>
       <Toaster position="bottom-right" />

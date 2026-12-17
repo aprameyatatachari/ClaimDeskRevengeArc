@@ -1,3 +1,4 @@
+import { useViewArrival } from '@claimdesk/shared/motion'
 import { Link } from 'react-router'
 import { ArrowUpRight } from 'lucide-react'
 import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
@@ -7,6 +8,7 @@ import type { QueueRow } from '../types'
 
 /** The selected queue ticket, with its current owner and time limit. */
 export function QueuePreview({ row, returnTo }: { row: QueueRow; returnTo: string }) {
+  const arrival = useViewArrival<HTMLDivElement>(row.claim_id, 10)
   return (
     <aside
       className="queue-preview receipt-sheet sticky top-20 hidden self-start xl:block"
@@ -16,7 +18,7 @@ export function QueuePreview({ row, returnTo }: { row: QueueRow; returnTo: strin
         <h2 className="text-2xl font-black">{row.claim_id}</h2>
         <RegistrationPlate number={row.reg_no} />
       </div>
-      <div className="space-y-4 p-5">
+      <div ref={arrival} className="space-y-4 p-5">
         <p className="font-bold">{row.make_model}</p>
         {row.reason && <p>{row.reason}</p>}
         <dl className="space-y-2 border-y border-dashed py-3 text-sm">

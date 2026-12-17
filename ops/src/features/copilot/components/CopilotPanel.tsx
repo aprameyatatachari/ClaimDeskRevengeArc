@@ -191,25 +191,26 @@ export function CopilotPanel({
           </>
         ) : (
           <>
-            <p className="text-sm">
-              The copilot checks the claim, policy, claim history, payout and flags against the
-              rules, then proposes a decision with clause references and a draft message.
-            </p>
-            <div className="space-y-1.5">
-              <Label htmlFor="copilot-instruction">Anything to focus on? (optional)</Label>
-              <Textarea
-                id="copilot-instruction"
-                rows={2}
-                className="border-ink"
-                placeholder="For example: the garage says the bumper was already cracked."
-                value={instruction}
-                onChange={(event) => setInstruction(event.target.value)}
-              />
-            </div>
             <Button className="h-10 w-full font-bold" onClick={runReview}>
               <ScanSearch aria-hidden="true" />
               Review {claimId}
             </Button>
+            <details className="text-sm">
+              <summary className="text-graphite cursor-pointer text-xs font-bold underline-offset-4 hover:underline">
+                Point it at something
+              </summary>
+              <div className="mt-2 space-y-1.5">
+                <Label htmlFor="copilot-instruction">Anything to focus on? (optional)</Label>
+                <Textarea
+                  id="copilot-instruction"
+                  rows={2}
+                  className="border-ink"
+                  placeholder="For example: the garage says the bumper was already cracked."
+                  value={instruction}
+                  onChange={(event) => setInstruction(event.target.value)}
+                />
+              </div>
+            </details>
           </>
         )}
         {copilot.review.isError ? <ErrorLine message={copilot.review.error.message} /> : null}

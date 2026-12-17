@@ -1,3 +1,4 @@
+import { useViewArrival } from '@claimdesk/shared/motion'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
@@ -46,6 +47,7 @@ export function FileClaimPage({ session }: Props) {
   const [selectedRow, setSelectedRow] = useState<string>()
   const [receiptOpen, setReceiptOpen] = useState(false)
   const receipt = useRef<HTMLElement>(null)
+  const stepArrival = useViewArrival<HTMLDivElement>(step, 8)
   const [photos, setPhotos] = useState<File[]>([])
   const [showProblems, setShowProblems] = useState(false)
   const [posted, setPosted] = useState<ClaimDetail | null>(null)
@@ -154,7 +156,7 @@ export function FileClaimPage({ session }: Props) {
           >
             {STEP_TITLES[step]}
           </h1>
-          <div className="mt-6">
+          <div ref={stepArrival} className="mt-6">
             {step === 'what' ? (
               <WhatHappenedStep
                 draft={draft}

@@ -310,9 +310,13 @@ body [data-slot='button'] {
   border-radius: 99px;
 }
 body .vehicle-horizon {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   background:
-    linear-gradient(90deg, #08121ee8, transparent),
-    url('./art/night-drive.jpg') center 48% / cover;
+    radial-gradient(60% 120% at 72% 70%, #ff2a3a1f, transparent 70%),
+    linear-gradient(180deg, #0a0d14, #06080d);
+  border: 1px solid #ff3b4a26;
   border-radius: 0.9rem;
   padding: clamp(2rem, 5vw, 4rem);
   color: white;
@@ -322,6 +326,52 @@ body .desk-wordmark svg {
 }
 body .marker-text {
   color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-experience .road-index a,
+  .mast-inner nav a,
+  .review-nav nav a {
+    transition:
+      color 150ms ease,
+      background-color 150ms ease;
+  }
+  .portal-action,
+  [data-slot='button']:enabled {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      scale 120ms ease,
+      box-shadow 150ms ease;
+  }
+  .portal-action:active,
+  [data-slot='button']:enabled:active {
+    scale: 0.975;
+  }
+  [data-slot='input'],
+  [data-slot='textarea'] {
+    transition:
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .road-scroll svg,
+  .portal-action svg,
+  .ticket svg {
+    transition: translate 180ms ease;
+  }
+  .portal-action:is(:hover, :focus-visible) svg {
+    translate: 2px -2px;
+  }
+  .road-scroll:is(:hover, :focus-visible) svg {
+    translate: 0 3px;
+  }
+  .receipt-sheet summary svg {
+    transition: transform 180ms ease;
+  }
+  .ticket[aria-current] {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
 }
 @utility tabular {
   font-variant-numeric: tabular-nums;

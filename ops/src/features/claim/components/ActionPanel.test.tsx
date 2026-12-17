@@ -10,7 +10,7 @@ describe('ActionPanel', () => {
 
   it('previews the public message and keeps the internal note private', async () => {
     const { user } = renderWithProviders(<ActionPanel claim={makeOpsClaim()} />)
-    await user.type(screen.getByLabelText('Internal note'), 'Private inspection.')
+    await user.type(screen.getByLabelText('Internal note · ops only'), 'Private inspection.')
     await user.type(screen.getByLabelText('Message to the customer'), 'Please add a photo.')
     const ticket = screen.getByRole('region', { name: 'Customer preview' })
     expect(ticket).toHaveTextContent('Please add a photo.')
@@ -21,7 +21,7 @@ describe('ActionPanel', () => {
     const fetchMock = queueResponses({ status: 200, body: makeOpsClaim() })
     const { user } = renderWithProviders(<ActionPanel claim={makeOpsClaim()} />)
 
-    await user.type(screen.getByLabelText('Internal note'), 'Called the garage.')
+    await user.type(screen.getByLabelText('Internal note · ops only'), 'Called the garage.')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
@@ -53,7 +53,7 @@ describe('ActionPanel', () => {
       />,
     )
 
-    expect(screen.getByText(/Approving, rejecting and amounts need senior ops/)).toBeVisible()
+    expect(screen.getByText(/Decisions and amounts need senior ops/)).toBeVisible()
   })
 
   it('asks for a tag before escalating', async () => {

@@ -63,7 +63,8 @@ describe('CopilotPanel', () => {
     )
     const { user } = renderPanel()
 
-    await user.type(await screen.findByLabelText(/anything to focus on/i), 'Check the dates')
+    await user.click(await screen.findByText('Point it at something'))
+    await user.type(screen.getByLabelText(/anything to focus on/i), 'Check the dates')
     await user.click(screen.getByRole('button', { name: 'Review CL-0115' }))
 
     expect(await screen.findByText('Ask for the FIR before deciding (B2, R5).')).toBeInTheDocument()

@@ -1,3 +1,4 @@
+import { useViewArrival } from '@claimdesk/shared/motion'
 import { Link, Outlet, useLocation } from 'react-router'
 import { LogOut } from 'lucide-react'
 
@@ -13,6 +14,7 @@ export function AppShell() {
   const signOut = useSignOut()
   const account = session.data
   const { pathname } = useLocation()
+  const arrival = useViewArrival<HTMLElement>(pathname)
   const onSignIn = pathname === '/sign-in'
   const entry = !account && (onSignIn || pathname === '/')
 
@@ -63,7 +65,7 @@ export function AppShell() {
           ) : null}
         </div>
       </header>
-      <main id="main" className="flex-1">
+      <main ref={arrival} id="main" className="flex-1">
         <Outlet />
       </main>
       <footer className="border-ink border-t-2">

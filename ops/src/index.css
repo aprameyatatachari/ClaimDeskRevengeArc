@@ -114,3 +114,136 @@
     text-align: left;
   }
 }
+
+/* SLA fuse: burns down under the badge as the deadline nears, and smoulders once breached. */
+.sla-fuse {
+  position: relative;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  background: var(--hairline);
+}
+.sla-fuse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: 100% 50%;
+  transform: scaleX(calc(1 - var(--burnt)));
+  background: var(--sky-deep);
+  transition: transform 900ms var(--ease-out-expo);
+}
+.sla-badge[data-state='due_soon'] .sla-fuse::before {
+  background: var(--alarm);
+  box-shadow: 0 0 6px var(--alarm);
+}
+.sla-badge[data-state='breached'] .sla-fuse {
+  background: var(--alarm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sla-badge[data-state='breached'] .sla-fuse {
+    animation: sla-smoulder 2.4s ease-in-out infinite;
+  }
+}
+@keyframes sla-smoulder {
+  50% {
+    box-shadow: 0 0 10px 1px var(--alarm);
+    opacity: 0.55;
+  }
+}
+
+/* View counts roll like an odometer when the queue refreshes. */
+.rolling-count {
+  display: inline-flex;
+  justify-content: center;
+  overflow: hidden;
+}
+.rolling-digit {
+  display: inline-block;
+}
+
+/* The selection bar that glides between tickets on j/k. */
+.queue-cursor {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--sky-deep);
+  box-shadow: 0 0 12px var(--sky-deep);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Tickets drop their hover transition while Flip moves them, or the two fight. */
+.ticket.is-flipping,
+.ticket[data-leaving] {
+  transition: none;
+}
+
+/* Rule trace: one chip per rule on a line that runs to the rule that decided. */
+.trace-rail {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--alarm);
+  box-shadow: 0 0 8px var(--alarm);
+  transform-origin: 0 50%;
+}
+.trace-chip {
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+}
+.trace-chip.trace-matched {
+  border-color: var(--alarm);
+  color: var(--ink);
+}
+.trace-chip[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.trace-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--marker);
+  transform-origin: 0 50%;
+}
+.trace-route {
+  display: inline-block;
+}
+
+/* Copilot tool calls step in one after another when the log opens. */
+@media (prefers-reduced-motion: no-preference) {
+  details[open] > .tool-trace > li {
+    animation: tool-step 320ms var(--ease-out-expo) both;
+    animation-delay: calc(var(--step) * 60ms);
+  }
+}
+@keyframes tool-step {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* Opening a ticket morphs it into the claim page's header, and back. */
+::view-transition-group(claim-ticket),
+::view-transition-group(claim-reference),
+::view-transition-group(claim-status),
+::view-transition-group(claim-amount),
+::view-transition-group(claim-sla) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

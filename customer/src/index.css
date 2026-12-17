@@ -48,10 +48,73 @@ body:has(.road-scene) .entry-mast {
 .road-image {
   position: absolute;
   inset: -2%;
-  z-index: -1;
+  z-index: -2;
+}
+.road-photo {
+  position: absolute;
+  inset: 0;
+  transform-origin: 62% 64%;
   background:
     linear-gradient(180deg, #09111b20, #050b1742 45%, #05091148 74%, #040910d9),
     url('@claimdesk/shared/art/night-drive.jpg') center/cover;
+}
+/* Fades the scene into the page colour so the drive ends on policy access. */
+.road-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #0a101966, var(--paper) 78%);
+}
+.headlight-run {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  fill: none;
+  stroke-linecap: round;
+}
+/* The overlay is only meaningful while it moves; the still scene is the photograph. */
+.headlight-run,
+.headlight-flare {
+  opacity: 0;
+}
+.headlight-route {
+  stroke: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .headlight-run {
+    opacity: 1;
+  }
+  .drive-stage {
+    height: calc(max(38rem, 100svh) + 90svh);
+  }
+  .drive-stage .road-scene {
+    position: sticky;
+    top: 0;
+  }
+  html:has(.drive-stage) {
+    scroll-behavior: smooth;
+  }
+  /* Keyboard users who tab back into the faded title always see where focus is. */
+  .road-title:focus-within,
+  .road-index:focus-within,
+  .road-scroll:focus-visible {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  /* The photograph keeps its full width so the camera can pan to follow the car. */
+  .drive-stage .road-photo {
+    inset: 0 auto 0 50%;
+    width: auto;
+    aspect-ratio: 1672/941;
+    transform-origin: 50% 64%;
+  }
 }
 .road-title h1 {
   font-size: clamp(4.3rem, 12vw, 12rem);
@@ -219,13 +282,236 @@ body:has(.road-scene) .entry-mast {
   .mast-context {
     display: none;
   }
-  .road-image {
-    background-position: 57% center;
-  }
   .road-title h1 {
     font-size: 18vw;
   }
   .road-scene {
     min-height: max(32rem, 100svh);
+  }
+}
+
+/* The policyholder's own vehicle, drawn in neon behind the policy banner. */
+.vehicle-horizon .neon-vehicle {
+  position: absolute;
+  z-index: 0;
+  right: clamp(1rem, 4vw, 4rem);
+  bottom: 4%;
+  height: 90%;
+  max-width: 62%;
+}
+.neon-vehicle {
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.neon-vehicle .neon-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.neon-vehicle .neon-core {
+  stroke: #ff5a5f;
+}
+.neon-vehicle .neon-glow {
+  stroke: #ff1f3d;
+  opacity: 0.85;
+}
+.neon-vehicle .neon-ground {
+  opacity: 0.35;
+}
+@media (max-width: 640px) {
+  /* Behind the text on phones, so it must step back to keep the plate legible. */
+  .vehicle-horizon .neon-vehicle {
+    right: -18%;
+    max-width: none;
+    height: 100%;
+    opacity: 0.45;
+  }
+}
+
+/* The policy text sits above the drawing but only covers itself, so claim marks stay clickable. */
+.vehicle-horizon-copy {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+}
+
+/* Claims on the vehicle. */
+.neon-vehicle .neon-glass {
+  transition:
+    stroke 200ms ease,
+    opacity 200ms ease;
+}
+.neon-vehicle[data-glass-claim] .neon-core .neon-glass {
+  stroke: #ffd2cf;
+}
+.neon-vehicle[data-focus='glass'] .neon-glow .neon-glass {
+  stroke: #ff8a8f;
+  opacity: 1;
+}
+/* A stolen vehicle: the outline breaks into a dashed ghost once it has drawn in. */
+.neon-vehicle[data-ghost][data-drawn] .neon-lit .neon-stroke {
+  stroke-dasharray: 0.012 0.01;
+}
+.neon-vehicle[data-ghost][data-drawn] .neon-lit {
+  opacity: 0.6;
+}
+.neon-vehicle[data-focus='theft'] .neon-lit {
+  opacity: 0.85;
+}
+.neon-water .neon-wave-fill {
+  fill: url(#neon-water-fill);
+}
+.neon-water .neon-wave-crest {
+  fill: none;
+  stroke: #7fdcff;
+  opacity: 0.8;
+}
+.neon-vehicle[data-focus='flood'] .neon-wave-crest {
+  opacity: 1;
+}
+.claim-mark {
+  cursor: pointer;
+  outline: none;
+}
+.claim-mark .mark-ring {
+  fill: #0a0d14b3;
+  stroke: #ff5a5f;
+}
+.claim-mark .mark-dot {
+  fill: #ffe5e3;
+}
+.claim-mark[data-type='flood'] .mark-ring {
+  stroke: #7fdcff;
+}
+.claim-mark[data-type='flood'] .mark-pulse {
+  fill: #7fdcff33;
+}
+.claim-mark .mark-label {
+  fill: #f2f5fa;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke: #06080d;
+  stroke-width: 0.35em;
+}
+.claim-mark .mark-pulse {
+  fill: #ff5a5f33;
+  opacity: 0.5;
+}
+.claim-mark:is(:hover, :focus-visible, [data-active]) .mark-ring {
+  fill: #ff5a5f;
+  stroke: #ffe5e3;
+}
+.claim-mark:focus-visible .mark-ring {
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+/* A ticket lit from its mark on the vehicle. */
+.ticket[data-active] {
+  border-color: #ff5a5f;
+  box-shadow:
+    0 0 0 1px #ff5a5f,
+    0 10px 28px -14px #ff1f3d;
+}
+
+/* A claim's progress road: Filed to Paid, lit up to where the claim is now. */
+.claim-road {
+  margin-top: 0.9rem;
+  padding-bottom: 1.15rem;
+}
+.claim-road-track {
+  position: relative;
+  height: 2px;
+  margin: 0 0.3rem;
+  background: var(--hairline);
+}
+.claim-road-lit {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--road-progress) * 100%);
+  background: #ff4b55;
+  box-shadow: 0 0 8px #ff1f3d;
+}
+.claim-road-stop {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--stop) * 100%);
+  width: 0.45rem;
+  height: 0.45rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1.5px solid var(--graphite);
+  background: var(--paper);
+}
+.claim-road-stop[data-state='passed'] {
+  border-color: #ff4b55;
+  background: #ff4b55;
+}
+.claim-road-label {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 0.66rem;
+  color: var(--graphite);
+}
+/* End labels hug the ends of the road so they never spill past the ticket. */
+.claim-road-stop[data-edge='start'] .claim-road-label {
+  left: 0;
+  translate: 0 0;
+}
+.claim-road-stop[data-edge='end'] .claim-road-label {
+  left: auto;
+  right: 0;
+  translate: 0 0;
+}
+.claim-road-stop[data-state='current'] .claim-road-label {
+  color: var(--ink);
+  font-weight: 800;
+}
+.claim-road-head {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--road-progress) * 100%);
+  width: 0.7rem;
+  height: 0.7rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fff4dc;
+  box-shadow:
+    0 0 0 2px #ff4b55,
+    0 0 12px 3px #ff4b55b3;
+}
+.claim-road[data-left-road] .claim-road-track {
+  background: repeating-linear-gradient(90deg, var(--hairline) 0 6px, transparent 6px 11px);
+}
+@media (max-width: 640px) {
+  /* On a phone only the current stage is named. */
+  .claim-road-stop:not([data-state='current']) .claim-road-label {
+    display: none;
+  }
+  .claim-mark .mark-label {
+    display: none;
+  }
+}
+
+/* Opening a ticket morphs it into the claim page's header. */
+::view-transition-group(claim-ticket),
+::view-transition-group(claim-title),
+::view-transition-group(claim-stamp) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

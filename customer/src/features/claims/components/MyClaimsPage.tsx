@@ -1,5 +1,6 @@
 import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
 import { TicketStub } from '@claimdesk/shared/desk/TicketStub'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ArrowRight, MessageSquareText, Plus } from 'lucide-react'
@@ -11,27 +12,55 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { PageMessage } from '@/shared/components/PageMessage'
 import { Term } from '@/shared/components/Term'
 import type { Session } from '@/features/session/api'
+import { NeonVehicle, type ClaimMark } from '@/features/vehicle-art'
 
 import { claimKeys, fetchMyClaims } from '../api'
 import type { ClaimSummary } from '../types'
+import { isOpen, orderForHome } from '../claim-journey'
+import { useClaimMorph } from '../use-claim-morph'
+import { ClaimRoad } from './ClaimRoad'
 import { StatusStamp } from './StatusStamp'
 
+type TicketProps = {
+  claim: ClaimSummary
+  /** Lit when the claim's mark on the vehicle is hovered or focused. */
+  isActive: boolean
+  onActivate: (claimId: string | null) => void
+}
+
 /** One claim as a paper ticket: a stub with the claim number, the body with where it stands. */
-function ClaimTicket({ claim }: { claim: ClaimSummary }) {
+function ClaimTicket({ claim, isActive, onActivate }: TicketProps) {
+  const morph = useClaimMorph(claim.claim_id)
   // No estimate yet: the payout is unknown, not ₹0.
   const amount = claim.payout_pending
     ? null
     : (claim.approved_amount_inr ?? claim.estimated_payable_inr)
   const yourMove = claim.next_action.owner === 'customer'
   return (
-    <li className="ticket group grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]">
+    <li
+      className="ticket group grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]"
+      data-active={isActive ? '' : undefined}
+      style={{ viewTransitionName: morph.ticket }}
+      onPointerEnter={() => onActivate(claim.claim_id)}
+      onPointerLeave={() => onActivate(null)}
+      onFocus={() => onActivate(claim.claim_id)}
+      onBlur={() => onActivate(null)}
+    >
       <TicketStub reference={claim.claim_id} date={claim.incident_date} />
       <div className="ticket-perforation grid gap-x-4 gap-y-2 p-3 pl-5 sm:grid-cols-[1fr_auto] sm:p-4 sm:pl-6">
         <div>
-          <StatusStamp status={claim.status} label={claim.status_label} />
-          <p className="mt-2 text-xl font-extrabold tracking-tight">
+          <StatusStamp
+            status={claim.status}
+            label={claim.status_label}
+            style={{ viewTransitionName: morph.stamp }}
+          />
+          <p
+            className="mt-2 w-fit text-xl font-extrabold tracking-tight"
+            style={{ viewTransitionName: morph.title }}
+          >
             <Link
               to={`/claims/${claim.claim_id}`}
+              viewTransition
               className="after:absolute after:inset-0 focus-visible:outline-none"
             >
               {CLAIM_TYPE_LABELS[claim.claim_type]}
@@ -60,6 +89,7 @@ function ClaimTicket({ claim }: { claim: ClaimSummary }) {
             }
             {claim.next_action.due_at ? ` · Due ${formatDateTime(claim.next_action.due_at)}` : ''}
           </p>
+          <ClaimRoad status={claim.status} />
         </div>
         <div className="flex items-center gap-4 sm:justify-end">
           {amount !== null ? (
@@ -79,10 +109,16 @@ function ClaimTicket({ claim }: { claim: ClaimSummary }) {
 export function MyClaimsPage({ session }: { session: Session }) {
   const claims = useQuery({ queryKey: claimKeys.all, queryFn: fetchMyClaims })
   const agents = useQuery({ queryKey: agentsStatusKey, queryFn: fetchAgentsStatus })
+  const [activeClaimId, setActiveClaimId] = useState<string | null>(null)
   const { policy } = session
-  const open = (claims.data ?? []).filter(
-    (claim) => !['settled', 'rejected', 'closed', 'withdrawn'].includes(claim.status),
-  )
+  const ordered = orderForHome(claims.data ?? [])
+  const open = ordered.filter((claim) => isOpen(claim.status))
+  const marks: ClaimMark[] = open.map((claim) => ({
+    claimId: claim.claim_id,
+    type: claim.claim_type,
+    label: `${claim.claim_id}, ${CLAIM_TYPE_LABELS[claim.claim_type]}: ${claim.next_action.title}`,
+    href: `/claims/${claim.claim_id}`,
+  }))
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
@@ -121,7 +157,13 @@ export function MyClaimsPage({ session }: { session: Session }) {
       </div>
 
       <section className="vehicle-horizon mt-8" aria-label="Your vehicle">
-        <div>
+        <NeonVehicle
+          makeModel={policy.vehicle.make_model}
+          marks={marks}
+          activeClaimId={activeClaimId}
+          onActivate={setActiveClaimId}
+        />
+        <div className="vehicle-horizon-copy">
           <p className="text-sm">Policy {policy.policy_no}</p>
           <h2 className="my-1 text-2xl font-bold">{policy.vehicle.make_model}</h2>
           <RegistrationPlate number={policy.vehicle.reg_no} />
@@ -181,8 +223,13 @@ export function MyClaimsPage({ session }: { session: Session }) {
           </div>
         ) : (
           <ul className="mt-4 grid gap-4 2xl:grid-cols-2">
-            {claims.data.map((claim) => (
-              <ClaimTicket key={claim.claim_id} claim={claim} />
+            {ordered.map((claim) => (
+              <ClaimTicket
+                key={claim.claim_id}
+                claim={claim}
+                isActive={claim.claim_id === activeClaimId}
+                onActivate={setActiveClaimId}
+              />
             ))}
           </ul>
         )}

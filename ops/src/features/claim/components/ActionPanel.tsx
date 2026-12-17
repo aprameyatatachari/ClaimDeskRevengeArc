@@ -96,8 +96,7 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
 
         {claim.can_decide ? null : (
           <p className="bg-paper-2 text-graphite p-3 text-xs">
-            Approving, rejecting and amounts need senior ops. When a claim needs a decision, move it
-            to SENIOR_REVIEW with a tag.
+            Decisions and amounts need senior ops: move it to SENIOR_REVIEW with a tag.
           </p>
         )}
 
@@ -182,9 +181,6 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
             value={form.publicMessage}
             onChange={(event) => update({ publicMessage: event.target.value })}
           />
-          <p className="text-graphite text-xs">
-            Shown on their claim page and recorded in the outbox.
-          </p>
         </div>
         {form.publicMessage || form.requestedDocuments.length || form.status ? (
           <section aria-label="Customer preview" className="receipt-sheet p-4">
@@ -199,7 +195,9 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
           </section>
         ) : null}
         <div className="space-y-1.5">
-          <Label htmlFor="internal-note">Internal note</Label>
+          <Label htmlFor="internal-note">
+            Internal note <span className="text-graphite font-normal">· ops only</span>
+          </Label>
           <Textarea
             id="internal-note"
             rows={2}
@@ -207,7 +205,6 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
             value={form.internalNote}
             onChange={(event) => update({ internalNote: event.target.value })}
           />
-          <p className="text-graphite text-xs">Only ops can see this.</p>
         </div>
 
         {showProblems && problems.length > 0 ? (
