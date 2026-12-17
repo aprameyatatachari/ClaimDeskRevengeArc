@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { ClaimStatus } from '@claimdesk/shared/api-types'
 
 import { cn } from '@/shared/lib/utils'
@@ -18,10 +19,13 @@ const TONE: Record<ClaimStatus, string> = {
   WITHDRAWN: 'border border-ink',
 }
 
+type Props = { status: ClaimStatus; className?: string; style?: CSSProperties }
+
 /** The status by its exact rules name, so ops and the rulebook always match. */
-export function StatusTag({ status, className }: { status: ClaimStatus; className?: string }) {
+export function StatusTag({ status, className, style }: Props) {
   return (
     <span
+      style={style}
       className={cn(
         'inline-block px-1.5 py-0.5 text-[0.6875rem] font-bold tracking-[0.02em] whitespace-nowrap',
         TONE[status],

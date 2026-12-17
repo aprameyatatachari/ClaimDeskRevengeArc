@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
 import { parseApiDate } from '@claimdesk/shared/format'
@@ -15,6 +15,7 @@ import { useQueueKeys } from '../use-queue-keys'
 import { QueueFilters } from './QueueFilters'
 import { QueuePreview } from './QueuePreview'
 import { QueueTickets } from './QueueTickets'
+import { RollingCount } from './RollingCount'
 
 const SEARCH_DELAY_MS = 250
 const REFRESH_MS = 30_000
@@ -35,6 +36,10 @@ export function QueuePage() {
   const search = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const rows = queue.data?.claims ?? []
+  // Fetch the claim page's code ahead of time, so opening a ticket morphs at once.
+  useEffect(() => {
+    void import('@/features/claim/components/ClaimDetailPage')
+  }, [])
 
   const selected = Math.max(
     0,
@@ -57,7 +62,8 @@ export function QueuePage() {
     onMove: (delta) =>
       setSelected(Math.min(Math.max(selected + delta, 0), Math.max(rows.length - 1, 0))),
     onOpen: () =>
-      rows[selected] && navigate(`/claims/${rows[selected].claim_id}`, { state: { returnTo } }),
+      rows[selected] &&
+      navigate(`/claims/${rows[selected].claim_id}`, { state: { returnTo }, viewTransition: true }),
     onSearch: () => search.current?.focus(),
   })
 
@@ -100,7 +106,7 @@ export function QueuePage() {
                         : 'bg-paper-2',
                   )}
                 >
-                  {count}
+                  <RollingCount value={count} />
                 </span>
               ) : null}
             </button>
@@ -143,6 +149,7 @@ export function QueuePage() {
               onSelect={setSelected}
               now={now}
               returnTo={returnTo}
+              resultKey={JSON.stringify(settled)}
             />
             <QueuePreview row={rows[selected]} returnTo={returnTo} />
           </div>

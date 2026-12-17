@@ -9,6 +9,11 @@ const receiptTotal = () => screen.getByRole('status')
 describe('LandingPage', () => {
   it('links the opening scene to policy access and the live estimate', () => {
     renderWithProviders(<LandingPage />)
+    expect(screen.getByRole('link', { name: 'Scroll to policy access' })).toHaveAttribute(
+      'href',
+      '#policy',
+    )
+    expect(screen.getByLabelText('Policy number')).toBeEnabled()
     expect(screen.getByRole('heading', { name: 'ClaimDesk.' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Find your policy' })).toHaveAttribute(
       'href',

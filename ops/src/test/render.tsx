@@ -2,19 +2,23 @@ import type { ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 
-/** Render inside the providers the app uses, with retries off so errors show at once. */
+/**
+ * Render inside the providers the app uses, with retries off so errors show at once.
+ * A data router, like the app's, so view transitions and other data-router hooks work.
+ */
 export function renderWithProviders(ui: ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
+  const router = createMemoryRouter([{ path: '*', element: ui }])
   return {
     user: userEvent.setup(),
     client,
     ...render(
       <QueryClientProvider client={client}>
-        <MemoryRouter>{ui}</MemoryRouter>
+        <RouterProvider router={router} />
       </QueryClientProvider>,
     ),
   }

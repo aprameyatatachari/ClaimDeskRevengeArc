@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { addDocuments, claimKeys, decideNcb, fetchClaim, uploadPhotos, withdrawClaim } from './api'
-import type { ClaimDetail } from './types'
+import type { ClaimDetail, ClaimSummary } from './types'
+
+/** The claim's line from the claims list, if the list has been loaded. */
+export function useClaimSummary(claimId: string): ClaimSummary | undefined {
+  const queryClient = useQueryClient()
+  return queryClient
+    .getQueryData<ClaimSummary[]>(claimKeys.all)
+    ?.find((claim) => claim.claim_id === claimId)
+}
 
 export function useClaim(claimId: string) {
   return useQuery({ queryKey: claimKeys.detail(claimId), queryFn: () => fetchClaim(claimId) })

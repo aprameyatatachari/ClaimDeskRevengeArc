@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { AgentToolCall } from '@claimdesk/shared/agents'
 import { Check, X } from 'lucide-react'
 
@@ -19,10 +20,14 @@ export function ToolCallLog({ calls }: { calls: AgentToolCall[] }) {
       <summary className="cursor-pointer text-xs font-bold underline-offset-4 hover:underline">
         {calls.length} tool call{calls.length === 1 ? '' : 's'}: what the copilot looked at
       </summary>
-      <ol className="divide-hairline border-hairline mt-2 divide-y border-y text-xs">
+      <ol className="tool-trace divide-hairline border-hairline mt-2 divide-y border-y text-xs">
         {calls.map((call, index) => (
           // Calls repeat by name and never reorder, so the position is their identity.
-          <li key={`${index}-${call.name}`} className="py-1.5">
+          <li
+            key={`${index}-${call.name}`}
+            className="py-1.5"
+            style={{ '--step': index } as CSSProperties}
+          >
             <details>
               <summary className="flex cursor-pointer items-baseline gap-2">
                 {call.ok ? (

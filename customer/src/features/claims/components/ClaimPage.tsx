@@ -1,13 +1,13 @@
 import { useEffect } from 'react'
-import { TicketStub } from '@claimdesk/shared/desk/TicketStub'
 import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft, CircleCheck } from 'lucide-react'
-import { CLAIM_TYPE_LABELS, documentLabel, formatInr } from '@claimdesk/shared/format'
+import { documentLabel, formatInr } from '@claimdesk/shared/format'
 
 import { Skeleton } from '@/shared/ui/skeleton'
 import { PageMessage } from '@/shared/components/PageMessage'
 
-import { useClaim } from '../use-claim'
+import { useClaim, useClaimSummary } from '../use-claim'
+import { ClaimHeader } from './ClaimHeader'
 import { AddMissingPanel } from './AddMissingPanel'
 import { ClaimTimeline } from './ClaimTimeline'
 import { MessagesList } from './MessagesList'
@@ -15,7 +15,6 @@ import { NcbDecisionPanel } from './NcbDecisionPanel'
 import { NextStepPanel } from './NextStepPanel'
 import { PayoutPendingNote } from './PayoutPendingNote'
 import { PayoutReceipt } from './PayoutReceipt'
-import { StatusStamp } from './StatusStamp'
 import { WithdrawButton } from './WithdrawButton'
 
 /** One claim: where it stands, what's needed, the money, and its history. */
@@ -24,6 +23,7 @@ export function ClaimPage() {
   const location = useLocation()
   const justFiled = (location.state as { justFiled?: boolean } | null)?.justFiled === true
   const claim = useClaim(claimId)
+  const summary = useClaimSummary(claimId)
 
   useEffect(() => {
     if (claim.isSuccess) {
@@ -37,10 +37,14 @@ export function ClaimPage() {
 
   if (claim.isPending)
     return (
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-8">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-40" />
-        <Skeleton className="h-64" />
+      <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+        {/* The list already knows this claim's header: show it at once, so opening
+            a ticket can morph straight into it while the rest loads. */}
+        {summary ? <ClaimHeader claim={summary} /> : <Skeleton className="h-24" />}
+        <div className="mt-6 space-y-4">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-64" />
+        </div>
       </div>
     )
   if (claim.isError)
@@ -60,6 +64,7 @@ export function ClaimPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
       <Link
         to="/"
+        viewTransition
         className="inline-flex items-center gap-1 text-sm font-bold underline-offset-4 hover:underline"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -74,16 +79,7 @@ export function ClaimPage() {
           Claim {data.claim_id} is filed. We've sent you a copy of everything below.
         </p>
       ) : null}
-      <header className="ticket mt-4 flex flex-wrap items-center gap-4 pr-4">
-        <TicketStub reference={data.claim_id} date={data.incident_date} />
-        <div>
-          <p className="text-graphite text-sm">{data.garage?.name}</p>
-          <h1 id="claim-heading" tabIndex={-1} className="text-headline mt-1 font-black">
-            {CLAIM_TYPE_LABELS[data.claim_type]}
-          </h1>
-        </div>
-        <StatusStamp status={data.status} label={data.status_label} size="lg" />
-      </header>
+      <ClaimHeader claim={data} />
 
       <div className="mt-6 grid gap-8 md:grid-cols-[1fr_22rem] lg:grid-cols-[1fr_24rem]">
         <div className="space-y-8">

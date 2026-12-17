@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { cn } from '@/shared/lib/utils'
 
 import type { CustomerStatusKey } from '../types'
@@ -15,11 +17,18 @@ const STATUS_TONE: Record<CustomerStatusKey, string> = {
   withdrawn: 'border-2 border-ink text-ink',
 }
 
-type Props = { status: CustomerStatusKey; label: string; size?: 'sm' | 'lg'; className?: string }
+type Props = {
+  status: CustomerStatusKey
+  label: string
+  size?: 'sm' | 'lg'
+  className?: string
+  style?: CSSProperties
+}
 
-export function StatusStamp({ status, label, size = 'sm', className }: Props) {
+export function StatusStamp({ status, label, size = 'sm', className, style }: Props) {
   return (
     <span
+      style={style}
       className={cn(
         'inline-flex items-center font-extrabold tracking-[0.04em] uppercase',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
