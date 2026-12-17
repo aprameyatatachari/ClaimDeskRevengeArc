@@ -6,7 +6,8 @@
   "description": "Code both ClaimDesk frontends use: design tokens, API types, money and date formatting.",
   "exports": {
     "./desk/*": "./src/desk/*.tsx",
-    "./art/*": "./src/art/*",
+    "./art/*.svg": "./src/art/*.svg",
+    "./art/*": "./src/art/*.ts",
     "./theme.css": "./src/theme.css",
     "./*": "./src/*.ts"
   },
