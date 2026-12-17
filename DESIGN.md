@@ -48,8 +48,60 @@ Frontend and UI rules for AI coding agents. Read this for any UI work (component
 
 ## ClaimDesk visual system
 
-The public experience opens on an original mountain road at dusk. The photographic environment fills the viewport, with a centered title and lightweight navigation at its edges. Policy access and the payout example follow as independently addressable chapters.
+### World
+Light passing through a headlamp. One authored image, the headlamp lens, carries the material detail; every working screen is ivory paper with fine midnight rules, aligned rupee columns and space around the decision that matters. Tokens live in `shared/src/theme.css`; hex values are mirrored in `shared/src/palette.ts`, where contrast is tested.
 
-Customer and reviewer workspaces use midnight backgrounds, slate surfaces, rounded controls and a persistent navigation rail on desktop. Smaller screens keep navigation in normal document flow. Use photography for entry and policy identity, and solid surfaces for data entry and evidence. Keep status labels, due dates and tabular rupee amounts readable independently of colour.
+| Role | Token | Value |
+| --- | --- | --- |
+| Ink, dark surfaces | `--midnight` (`--ink`) | `#102331` |
+| Paper | `--ivory` (`--paper`) | `#F7F4EC` |
+| Rules, quiet text on dark | `--aluminium` | `#C1C9CB` |
+| Signal (primary action, the deciding rule, the lens glint) | `--amber` | `#F2AD43`, always with midnight text |
+| Input and panel fill | `--field` | `#FFFDF8` |
 
-Pointer movement adds a small amount of depth to the road scene on fine-pointer devices. Reduced motion keeps the scene stationary. Every destination and task is available through standard links and form controls.
+Amber is scarce: one primary action per view, the current step, the deciding rule. Never amber text on ivory.
+
+### Type
+- Display: Bricolage Grotesque (`font-display`), for page titles, the hero and the payout total only.
+- UI: Inter for everything else.
+- Rupee figures use `tabular-nums` and Indian digit grouping (`formatRupees`). Columns of money align right.
+
+### Status
+Every status maps to one of four tones in `shared/src/status-tone.ts` and renders through `StatusMarker`, which always shows an icon and words, never colour alone:
+- attention (amber): someone must act now.
+- neutral (aluminium): waiting, in progress, closed.
+- approval (green): approved or paid.
+- error (red): refused or failed.
+
+An amount that is not known yet is written in words ("Awaiting quote", "To be confirmed"), never as ₹0.
+
+### Customer app
+- Landing: the headline and actions on midnight, the headlamp filling the right half on desktop and a shallow lens crop under the actions on phone. Then the estimate receipt, the handover slip and first steps.
+- Working pages (`desk-page`): one column on phone; on desktop the main task sits beside a receipt or aside. Claim detail leads with status, then who acts next and what to do, then the receipt, documents, photos, messages and timeline.
+- Filing: the step sits beside the live receipt, with sticky Back and Continue. Paper documents marked as sent stay separate from photos actually uploaded.
+
+### Staff app
+- A fixed midnight rail from 1100px (brand, nav, the signed-in person and their role), a top bar below that.
+- Queue: a `role="table"` of aligned columns, keyboard `j`/`k`/`Enter`, the selected row in the address bar, and a side preview from 1536px.
+- Review detail groups recommendation and reason, money and evidence, history, and an Action aside. Words that reach the customer sit inside a blue rule; desk-only notes sit on dashed, striped grey.
+- Analytics opens with "Where is work waiting?". The copilot is optional and kept apart from the decision.
+
+### Avoid
+Side-stripe accent borders, gradient text, glass panels, decorative motion on working screens, and colour as the only signal.
+
+### Motion
+Motion explains a change; it never decorates. All of it goes through `shared/src/motion.ts` (`MOTION_OK`, `MOTION_REDUCED`, `useArrival`, `useStatusFlash`) and is skipped under reduced motion.
+
+| Moment | Motion |
+| --- | --- |
+| Lens handoff (landing, desktop with a mouse, motion allowed) | An amber reflection scrubs along the lens ridge and lands on the receipt's total rule (GSAP ScrollTrigger, loaded only by the landing page). Phone and reduced motion get the still image. |
+| Lens ignition | 720ms on first load, skipped when the scroll position is restored. |
+| Payout change | Changed line washes amber 0.22 to 0 over 320ms; the total underline draws in 180ms and fades over 140ms. The latest reply wins. |
+| Handover | 160ms. |
+| Filing steps | x ±10px and opacity 0.85 to 1 over 180ms; opacity only on phone. |
+| Upload confirmed | Check scales 0.9 to 1 over 160ms, after the server confirms. |
+| Submission stamp | The reference and "Go to my claim now" show at once; the stamp drops 8px and scales 1.08 to 1 (0 to 160ms), ink fades in (160 to 300ms), settles by 450ms. Skipping and finishing share one guarded handler; reduced motion navigates at once. |
+| Queue preview | Opacity 0.8 to 1 over 120ms. |
+| Disclosure chevron | Rotates 0 to 90 degrees over 140ms. |
+| Status flash | 0.2 to 0 over 240ms. |
+| Dialogs | Opacity 0.85 to 1, y 4px to 0, 140ms. |
