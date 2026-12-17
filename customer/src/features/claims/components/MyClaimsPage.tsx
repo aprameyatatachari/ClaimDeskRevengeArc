@@ -1,8 +1,5 @@
 import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
 import { TicketStub } from '@claimdesk/shared/desk/TicketStub'
-import { vehicleDrawing } from '@claimdesk/shared/art/vehicles.ts'
-import car from '@claimdesk/shared/art/motor-car.svg'
-import bike from '@claimdesk/shared/art/two-wheeler.svg'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ArrowRight, MessageSquareText, Plus } from 'lucide-react'
@@ -83,7 +80,6 @@ export function MyClaimsPage({ session }: { session: Session }) {
   const claims = useQuery({ queryKey: claimKeys.all, queryFn: fetchMyClaims })
   const agents = useQuery({ queryKey: agentsStatusKey, queryFn: fetchAgentsStatus })
   const { policy } = session
-  const drawing = vehicleDrawing(policy.vehicle.make_model)
   const open = (claims.data ?? []).filter(
     (claim) => !['settled', 'rejected', 'closed', 'withdrawn'].includes(claim.status),
   )
@@ -93,7 +89,7 @@ export function MyClaimsPage({ session }: { session: Session }) {
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <h1 className="text-headline md:text-display font-black">
-            Hi {policy.holder_first_name}.
+            {policy.holder_first_name}’s claims
           </h1>
           <p className="text-graphite mt-2 text-lg">
             {open.length === 0
@@ -124,13 +120,12 @@ export function MyClaimsPage({ session }: { session: Session }) {
         </div>
       </div>
 
-      <section className="policy-strip mt-8" aria-label="Your vehicle">
+      <section className="vehicle-horizon mt-8" aria-label="Your vehicle">
         <div>
           <p className="text-sm">Policy {policy.policy_no}</p>
           <h2 className="my-1 text-2xl font-bold">{policy.vehicle.make_model}</h2>
           <RegistrationPlate number={policy.vehicle.reg_no} />
         </div>
-        {drawing ? <img alt="" src={drawing === 'motor-car' ? car : bike} /> : null}
       </section>
       <dl className="border-ink bg-hairline grid grid-cols-2 gap-px border-2 sm:grid-cols-3">
         {[
@@ -185,7 +180,7 @@ export function MyClaimsPage({ session }: { session: Session }) {
             </p>
           </div>
         ) : (
-          <ul className="ticket-table mt-4 space-y-3 p-3 sm:p-4">
+          <ul className="mt-4 grid gap-4 2xl:grid-cols-2">
             {claims.data.map((claim) => (
               <ClaimTicket key={claim.claim_id} claim={claim} />
             ))}

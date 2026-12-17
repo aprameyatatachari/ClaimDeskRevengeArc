@@ -1,4 +1,4 @@
-import ticketDrawing from '@claimdesk/shared/art/claim-ticket.svg'
+import nightDrive from '@claimdesk/shared/art/night-drive.jpg'
 import { Wordmark } from '@/shared/components/Wordmark'
 
 import { StaffSignInForm } from './StaffSignInForm'
@@ -40,7 +40,7 @@ export function StaffSignInPage() {
             >
               Claims review desk.
             </h1>
-            <img src={ticketDrawing} alt="" className="mt-4 h-32 w-full object-contain" />
+            <img src={nightDrive} alt="" className="mt-4 h-56 w-full rounded-xl object-cover" />
           </div>
           <p className="text-graphite mt-5 max-w-[48ch] text-lg leading-relaxed">
             The ops desk is for ClaimDesk staff. What you can do on a claim depends on your role.

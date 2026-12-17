@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
-import { GarageScene } from '@/features/landing/components/GarageScene'
 import { Camera, Car, Clock, ShieldCheck } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
@@ -43,18 +42,17 @@ export function SignInPage() {
   const firstTab = search.get('tab') === 'register' ? 'register' : 'sign-in'
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-[1.15fr_1fr] md:gap-x-16 md:py-16">
-      <section aria-labelledby="hero-title" className="bg-ink text-paper p-5 md:p-8">
+      <section aria-labelledby="hero-title" className="auth-scene p-6 md:p-10">
         <h1
           id="hero-title"
           className="md:text-display text-[2.75rem] leading-[0.95] font-black tracking-[-0.04em]"
         >
           Your claim desk.
         </h1>
-        <p className="text-paper/80 my-4 max-w-[46ch] text-base">
+        <p className="my-4 max-w-[46ch] text-base">
           File in a few short steps, see what you'll get before you send it, and follow every step
           after. No phone queues.
         </p>
-        <GarageScene />
       </section>
 
       <section

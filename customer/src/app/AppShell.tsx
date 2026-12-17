@@ -17,7 +17,7 @@ export function AppShell() {
   const entry = !account && (onSignIn || pathname === '/')
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={account ? 'customer-desk flex min-h-dvh flex-col' : 'flex min-h-dvh flex-col'}>
       <a
         href="#main"
         className="focus:bg-marker sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:p-2"
@@ -30,6 +30,13 @@ export function AppShell() {
             <Wordmark />
           </Link>
           {entry ? <span className="mast-context">Motor claims</span> : null}
+          {account ? (
+            <nav aria-label="Customer navigation">
+              <Link to="/">My claims</Link>
+              <Link to="/claims/new">File a claim</Link>
+              <Link to="/account">Account</Link>
+            </nav>
+          ) : null}
           {account ? (
             <div className="flex items-center gap-3">
               <Link

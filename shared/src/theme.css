@@ -14,27 +14,27 @@
 @custom-variant data-vertical (&[data-orientation="vertical"]);
 
 :root {
-  --ink: #1d211d;
-  --paper: #f8f7ef;
-  --paper-2: #eaeae0;
-  --paper-3: #dadcd0;
-  --graphite: #4d4d47;
+  --ink: #f2f5fa;
+  --paper: #0a1019;
+  --paper-2: #141e2c;
+  --paper-3: #263649;
+  --graphite: #aab8cb;
   --rule: #0b0b0b;
-  --hairline: #d6d6cd;
-  --marker: #e2f65c;
+  --hairline: #354354;
+  --marker: #943322;
   --marker-deep: #f2e600;
-  --sky: #b8e4ff;
+  --sky: #253e61;
   --sky-deep: #6fc3f7;
-  --sky-ink: #063a5c;
-  --mint: #c9f2d6;
-  --mint-ink: #0b5a2f;
-  --alarm: #b42318;
-  --alarm-soft: #fde4e1;
+  --sky-ink: #daebff;
+  --mint: #173c34;
+  --mint-ink: #abf1cd;
+  --alarm: #ff998b;
+  --alarm-soft: #47292d;
 
-  --bay: #242724;
+  --bay: #0c1420;
   --bay-line: #73786f;
-  --bay-muted: #c6cabe;
-  --radius: 0rem;
+  --bay-muted: #c0ccda;
+  --radius: 0.65rem;
   --background: var(--paper);
   --foreground: var(--ink);
   --card: var(--paper);
@@ -51,7 +51,7 @@
   --accent-foreground: var(--ink);
   --destructive: var(--alarm);
   --border: var(--hairline);
-  --input: var(--ink);
+  --input: #53637a;
   --ring: var(--ink);
   --chart-1: var(--ink);
   --chart-2: var(--sky-deep);
@@ -266,6 +266,62 @@
 }
 .receipt-sheet details[open] summary svg {
   transform: rotate(180deg);
+}
+body {
+  color-scheme: dark;
+}
+body h1 {
+  font-weight: 540;
+  letter-spacing: -0.055em;
+}
+body h2 {
+  letter-spacing: -0.03em;
+}
+body .border-ink {
+  border-color: var(--hairline);
+}
+body .ticket,
+body .receipt-sheet {
+  border: 1px solid var(--hairline);
+  background: var(--paper-2);
+  box-shadow: none;
+  border-radius: 0.8rem;
+}
+body .ticket-perforation {
+  border: 0;
+}
+body .ticket-perforation::before,
+body .ticket-perforation::after,
+body .receipt-sheet::after {
+  display: none;
+}
+body .ticket-stub {
+  background: transparent;
+  color: var(--graphite);
+}
+body .ticket-table {
+  background: transparent;
+  padding: 0;
+}
+body .ticket[aria-current='true'] {
+  background: var(--sky);
+}
+body [data-slot='button'] {
+  border-radius: 99px;
+}
+body .vehicle-horizon {
+  background:
+    linear-gradient(90deg, #08121ee8, transparent),
+    url('./art/night-drive.jpg') center 48% / cover;
+  border-radius: 0.9rem;
+  padding: clamp(2rem, 5vw, 4rem);
+  color: white;
+}
+body .desk-wordmark svg {
+  color: #ff806a;
+}
+body .marker-text {
+  color: var(--ink);
 }
 @utility tabular {
   font-variant-numeric: tabular-nums;
