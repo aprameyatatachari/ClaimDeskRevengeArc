@@ -22,16 +22,15 @@ export function EvidencePanel({ claim }: { claim: OpsClaim }) {
   const required = claim.documents.required.length
   const received = required - missing.length
   return (
-    <section aria-labelledby="evidence-title" className="border-ink border-2">
-      <h2
-        id="evidence-title"
-        className="border-ink bg-paper-2 border-b-2 px-4 py-2 text-sm font-black"
-      >
+    <section aria-labelledby="evidence-title" className="staff-panel">
+      <h2 id="evidence-title" className="staff-panel-title">
         Evidence
       </h2>
       <div className="grid gap-6 p-4 md:grid-cols-2">
         <div>
-          <h3 className="text-graphite text-xs font-bold tracking-[0.06em] uppercase">Incident</h3>
+          <h3 className="text-graphite text-xs font-semibold tracking-[0.06em] uppercase">
+            Incident
+          </h3>
           <p className="mt-1 text-sm">
             Happened {formatDate(claim.incident_date)}, reported {formatDateTime(claim.reported_at)}{' '}
             via {claim.source}.
@@ -44,7 +43,7 @@ export function EvidencePanel({ claim }: { claim: OpsClaim }) {
           {problems.length > 0 ? (
             <ul aria-label="Declaration problems" className="mt-3 flex flex-wrap gap-1.5 text-xs">
               {problems.map((problem) => (
-                <li key={problem} className="bg-alarm text-paper px-1.5 py-0.5 font-bold">
+                <li key={problem} className="bg-alarm text-paper px-1.5 py-0.5 font-semibold">
                   {problem}
                 </li>
               ))}
@@ -57,18 +56,20 @@ export function EvidencePanel({ claim }: { claim: OpsClaim }) {
           )}
         </div>
         <div>
-          <h3 className="text-graphite text-xs font-bold tracking-[0.06em] uppercase">Documents</h3>
+          <h3 className="text-graphite text-xs font-semibold tracking-[0.06em] uppercase">
+            Documents
+          </h3>
           {missing.length > 0 ? (
             <ul aria-label="Missing documents" className="mt-1 space-y-1 text-sm">
               {missing.map((doc) => (
                 <li key={doc} className="flex justify-between gap-3">
                   <span>{documentLabel(doc)}</span>
-                  <span className="bg-marker px-1 font-bold">Missing</span>
+                  <span className="staff-missing">Missing</span>
                 </li>
               ))}
             </ul>
           ) : null}
-          <p className="text-mint-ink mt-1 text-sm font-bold">
+          <p className="text-mint-ink mt-1 text-sm font-semibold">
             {received} of {required} in
             {missing.length === 0 && required > 0 ? (
               <span className="text-graphite font-normal">

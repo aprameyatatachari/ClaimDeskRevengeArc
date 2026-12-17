@@ -23,18 +23,15 @@ export function PayoutTable({ claim }: { claim: OpsClaim }) {
     ],
   ]
   return (
-    <section aria-labelledby="payout-title" className="border-ink border-2">
-      <h2
-        id="payout-title"
-        className="border-ink bg-paper-2 border-b-2 px-4 py-2 text-sm font-black"
-      >
+    <section aria-labelledby="payout-title" className="staff-panel">
+      <h2 id="payout-title" className="staff-panel-title">
         Payout {payout.method === 'theft' ? '(theft: IDV less deductible)' : ''}
       </h2>
       <dl className="bg-hairline grid grid-cols-2 gap-px sm:grid-cols-4">
         {facts.map(([label, value]) => (
           <div key={label} className="bg-paper px-4 py-2">
             <dt className="text-graphite text-xs">{label}</dt>
-            <dd className="text-sm font-bold">{value}</dd>
+            <dd className="text-sm font-semibold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -76,20 +73,22 @@ export function PayoutTable({ claim }: { claim: OpsClaim }) {
           <dd>−{formatInr(payout.deductible_inr)}</dd>
         </div>
         {payout.capped_at_idv ? (
-          <div className="flex justify-between font-bold">
+          <div className="flex justify-between font-semibold">
             <dt>Capped at IDV</dt>
             <dd>{formatInr(payout.idv_inr)}</dd>
           </div>
         ) : null}
       </dl>
       <div className="bg-ink text-paper flex items-baseline justify-between px-4 py-2">
-        <span className="text-sm font-bold">Engine estimate</span>
-        <span className="tabular text-2xl font-black">{formatInr(payout.payout_inr)}</span>
+        <span className="text-sm font-semibold">Engine estimate</span>
+        <span className="tabular text-2xl font-semibold">{formatInr(payout.payout_inr)}</span>
       </div>
       {claim.approved_amount_inr !== null ? (
         <div className="bg-mint text-mint-ink flex items-baseline justify-between px-4 py-2">
-          <span className="text-sm font-bold">Approved</span>
-          <span className="tabular text-xl font-black">{formatInr(claim.approved_amount_inr)}</span>
+          <span className="text-sm font-semibold">Approved</span>
+          <span className="tabular text-xl font-semibold">
+            {formatInr(claim.approved_amount_inr)}
+          </span>
         </div>
       ) : null}
     </section>

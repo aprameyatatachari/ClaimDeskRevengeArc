@@ -1,11 +1,12 @@
 import { formatDateTime } from '@claimdesk/shared/format'
 import { Link } from 'react-router'
 
-import { cn } from '@/shared/lib/utils'
-
 import type { OutboxMessage } from '@/features/claim/types'
 
-/** Sent messages, newest first. Ops-lead alerts stand out from customer messages. */
+/**
+ * Sent messages, newest first, in aligned columns: when, to whom, which template and claim,
+ * then the words. Ops-lead alerts carry their own marker so they stand out from customer mail.
+ */
 export function OutboxList({
   messages,
   showClaim = false,
@@ -16,32 +17,28 @@ export function OutboxList({
   if (messages.length === 0)
     return <p className="text-graphite px-4 py-3 text-sm">No messages recorded yet.</p>
   return (
-    <ol className="divide-hairline divide-y text-sm">
+    <ol className="outbox-list" data-with-claim={showClaim || undefined}>
       {messages.map((message, index) => (
-        <li key={message.notification_id ?? `${message.at}-${index}`} className="px-4 py-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span
-              className={cn(
-                'px-1 font-bold',
-                message.recipient === 'ops_lead' ? 'bg-alarm text-paper' : 'bg-sky',
+        <li key={message.notification_id ?? `${message.at}-${index}`} className="outbox-row">
+          <time className="outbox-when tabular" dateTime={message.at}>
+            {formatDateTime(message.at)}
+          </time>
+          <span className="outbox-to" data-recipient={message.recipient}>
+            {message.recipient === 'ops_lead' ? 'Ops lead' : 'Customer'}
+          </span>
+          <span className="outbox-template">{message.template}</span>
+          {showClaim ? (
+            <span className="outbox-claim tabular">
+              {message.claim_id ? (
+                <Link to={`/claims/${message.claim_id}`} className="text-link">
+                  {message.claim_id}
+                </Link>
+              ) : (
+                '—'
               )}
-            >
-              {message.recipient === 'ops_lead' ? 'Ops lead' : 'Customer'}
             </span>
-            <span className="font-bold">{message.template}</span>
-            {showClaim && message.claim_id ? (
-              <Link
-                to={`/claims/${message.claim_id}`}
-                className="font-bold underline underline-offset-2"
-              >
-                {message.claim_id}
-              </Link>
-            ) : null}
-            <time className="text-graphite ml-auto" dateTime={message.at}>
-              {formatDateTime(message.at)}
-            </time>
-          </div>
-          <p className="mt-0.5">{message.message}</p>
+          ) : null}
+          <p className="outbox-message">{message.message}</p>
         </li>
       ))}
     </ol>

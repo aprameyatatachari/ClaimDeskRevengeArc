@@ -10,12 +10,12 @@ import { fetchOutbox, OUTBOX_LIMIT } from '../api'
 export function OutboxPage() {
   const outbox = useQuery({ queryKey: ['outbox'], queryFn: fetchOutbox, refetchInterval: 30_000 })
   return (
-    <div className="max-w-4xl px-6 py-6">
-      <h1 className="text-2xl font-black tracking-tight">Outbox</h1>
+    <div className="staff-page">
+      <h1 className="staff-title">Outbox</h1>
       <p className="text-graphite mt-1 text-sm">
         The latest {OUTBOX_LIMIT} customer messages and ops alerts recorded by the demo.
       </p>
-      <div className="border-ink mt-4 border-2">
+      <div className="staff-panel mt-4">
         {outbox.isPending ? (
           <Skeleton className="m-4 h-40" />
         ) : outbox.isError ? (

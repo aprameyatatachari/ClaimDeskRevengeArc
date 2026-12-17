@@ -23,13 +23,16 @@ export function BarList({ items, label, format = String, className }: Props) {
           <span className="truncate font-semibold" title={item.label}>
             {item.label}
           </span>
-          <span className="bg-paper-2 h-4" aria-hidden="true">
+          <span className="bg-paper-2 h-3 overflow-hidden rounded-sm" aria-hidden="true">
             <span
-              className={cn('block h-full', item.tone === 'alert' ? 'bg-alarm' : 'bg-ink')}
+              className={cn(
+                'block h-full rounded-sm',
+                item.tone === 'alert' ? 'bg-alarm' : 'bg-ink',
+              )}
               style={{ width: `${(item.value / max) * 100}%` }}
             />
           </span>
-          <span className="tabular text-right font-bold">{format(item.value)}</span>
+          <span className="tabular text-right font-semibold">{format(item.value)}</span>
         </li>
       ))}
     </ul>

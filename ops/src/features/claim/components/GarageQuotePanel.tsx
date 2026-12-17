@@ -45,11 +45,8 @@ export function GarageQuotePanel({ claim }: { claim: OpsClaim }) {
   }
 
   return (
-    <section aria-labelledby="garage-quote-title" className="border-ink border-2">
-      <h2
-        id="garage-quote-title"
-        className="border-ink bg-sky border-b-2 px-4 py-2 text-sm font-black"
-      >
+    <section aria-labelledby="garage-quote-title" className="staff-panel">
+      <h2 id="garage-quote-title" className="staff-panel-title" data-tone="neutral">
         Add garage quotation
       </h2>
       <div className="space-y-3 p-4">
@@ -125,7 +122,7 @@ export function GarageQuotePanel({ claim }: { claim: OpsClaim }) {
             Add line
           </Button>
           <p className="text-sm">
-            Quoted <span className="tabular font-bold">{formatInr(quoteTotalInr(rows))}</span>
+            Quoted <span className="tabular font-semibold">{formatInr(quoteTotalInr(rows))}</span>
           </p>
         </div>
         {showProblems && problems.length > 0 ? (
@@ -143,7 +140,7 @@ export function GarageQuotePanel({ claim }: { claim: OpsClaim }) {
             {save.error.message}
           </p>
         ) : null}
-        <Button className="h-10 w-full font-bold" disabled={save.isPending} onClick={submit}>
+        <Button className="h-10 w-full font-semibold" disabled={save.isPending} onClick={submit}>
           {save.isPending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
           Save quotation and run the rules
         </Button>

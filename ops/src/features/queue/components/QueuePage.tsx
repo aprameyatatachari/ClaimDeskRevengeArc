@@ -4,7 +4,6 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { parseApiDate } from '@claimdesk/shared/format'
 
 import { PageMessage } from '@/shared/components/PageMessage'
-import { cn } from '@/shared/lib/utils'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 
@@ -14,8 +13,7 @@ import { useQueueQuery } from '../use-queue-query'
 import { useQueueKeys } from '../use-queue-keys'
 import { QueueFilters } from './QueueFilters'
 import { QueuePreview } from './QueuePreview'
-import { QueueTickets } from './QueueTickets'
-import { RollingCount } from './RollingCount'
+import { QueueTable } from './QueueTable'
 
 const SEARCH_DELAY_MS = 250
 const REFRESH_MS = 30_000
@@ -36,7 +34,7 @@ export function QueuePage() {
   const search = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const rows = queue.data?.claims ?? []
-  // Fetch the claim page's code ahead of time, so opening a ticket morphs at once.
+  // Fetch the claim page's code ahead of time, so opening a claim is instant.
   useEffect(() => {
     void import('@/features/claim/components/ClaimDetailPage')
   }, [])
@@ -62,24 +60,26 @@ export function QueuePage() {
     onMove: (delta) =>
       setSelected(Math.min(Math.max(selected + delta, 0), Math.max(rows.length - 1, 0))),
     onOpen: () =>
-      rows[selected] &&
-      navigate(`/claims/${rows[selected].claim_id}`, { state: { returnTo }, viewTransition: true }),
+      rows[selected] && navigate(`/claims/${rows[selected].claim_id}`, { state: { returnTo } }),
     onSearch: () => search.current?.focus(),
   })
+  // Keep the selected row in view as j and k move through a long queue.
+  const selectedId = rows[selected]?.claim_id
+  useEffect(() => {
+    if (!selectedId) return
+    document.querySelector('.queue-row[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [selectedId])
 
   const now = queue.data ? parseApiDate(queue.data.generated_at) : undefined
   return (
-    <div className="px-6 py-6">
-      <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-headline font-black">Claims queue</h1>
-        <p className="text-graphite hidden text-xs sm:block">
-          <kbd className="border-ink border px-1">/</kbd> search ·{' '}
-          <kbd className="border-ink border px-1">j</kbd>{' '}
-          <kbd className="border-ink border px-1">k</kbd> move ·{' '}
-          <kbd className="border-ink border px-1">Enter</kbd> open
+    <div className="staff-page">
+      <div className="staff-page-head">
+        <h1 className="staff-title">Claims queue</h1>
+        <p className="queue-keys">
+          <kbd>/</kbd> search · <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> open
         </p>
       </div>
-      <nav aria-label="Saved views" className="border-ink mt-4 flex flex-wrap gap-0 border-b-2">
+      <nav aria-label="Saved views" className="queue-views">
         {VIEWS.map((view) => {
           const active = view === query.view
           const count = queue.data?.counts[view]
@@ -89,24 +89,21 @@ export function QueuePage() {
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => setQuery({ view })}
-              className={cn(
-                '-mb-0.5 flex items-center gap-2 border-b-4 px-3 py-2 text-sm font-bold transition-colors duration-150',
-                active ? 'border-ink' : 'text-graphite hover:text-ink border-transparent',
-              )}
+              className="queue-view"
             >
               {VIEW_LABELS[view]}
               {count !== undefined ? (
                 <span
-                  className={cn(
-                    'tabular min-w-6 px-1 text-xs',
+                  className="queue-view-count tabular"
+                  data-tone={
                     view === 'needs_action' && count > 0
-                      ? 'bg-marker text-ink'
+                      ? 'attention'
                       : view === 'sla_risk' && count > 0
-                        ? 'bg-alarm text-paper'
-                        : 'bg-paper-2',
-                  )}
+                        ? 'error'
+                        : undefined
+                  }
                 >
-                  <RollingCount value={count} />
+                  {count}
                 </span>
               ) : null}
             </button>
@@ -131,8 +128,8 @@ export function QueuePage() {
             onAction={() => void queue.refetch()}
           />
         ) : rows.length === 0 ? (
-          <div className="border-ink border-2 border-dashed p-6">
-            <p className="font-bold">
+          <div className="staff-empty">
+            <p className="font-semibold">
               Nothing in “{VIEW_LABELS[query.view]}”{query.q ? ` matching “${query.q}”` : ''}.
             </p>
             <p className="text-graphite mt-1 text-sm">
@@ -142,14 +139,13 @@ export function QueuePage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-            <QueueTickets
+          <div className="queue-layout">
+            <QueueTable
               rows={rows}
               selectedIndex={selected}
               onSelect={setSelected}
               now={now}
               returnTo={returnTo}
-              resultKey={JSON.stringify(settled)}
             />
             <QueuePreview row={rows[selected]} returnTo={returnTo} />
           </div>

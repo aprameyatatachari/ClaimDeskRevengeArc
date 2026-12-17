@@ -32,7 +32,7 @@ function ErrorLine({ message }: { message: string }) {
 
 function Working({ label }: { label: string }) {
   return (
-    <p role="status" className="flex items-center gap-2 text-sm font-bold">
+    <p role="status" className="flex items-center gap-2 text-sm font-semibold">
       <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
       {label}
     </p>
@@ -63,7 +63,7 @@ function FollowUps({
           {thread.map((line, index) => (
             <li
               key={`${index}-${line.role}`}
-              className={line.role === 'user' ? 'font-bold' : 'bg-paper-2 p-3'}
+              className={line.role === 'user' ? 'font-semibold' : 'bg-paper-2 p-3'}
             >
               {line.role === 'user' ? `You asked: ${line.content}` : line.content}
             </li>
@@ -91,7 +91,7 @@ function FollowUps({
         />
         <Button
           variant="outline"
-          className="border-ink h-10 border-2 font-bold"
+          className="h-10"
           disabled={isAsking || !question.trim()}
           onClick={ask}
         >
@@ -124,7 +124,7 @@ export function CopilotPanel({
   if (!copilot.isEnabled) {
     if (!isReviewable) return null
     return (
-      <p className="border-ink text-graphite border-2 border-dashed p-4 text-sm">
+      <p className="staff-empty text-graphite text-sm">
         The reviewer copilot is off. Set <code className="font-mono">CLAIMDESK_LLM_API_KEY</code> in{' '}
         <code className="font-mono">backend/.env</code> to turn it on.
       </p>
@@ -134,11 +134,9 @@ export function CopilotPanel({
 
   const runReview = () => copilot.review.mutate(instruction)
   return (
-    <section aria-labelledby="copilot-title" className="border-ink border-2">
-      <div className="border-ink bg-paper-2 flex flex-wrap items-center justify-between gap-2 border-b-2 px-4 py-2">
-        <h2 id="copilot-title" className="text-sm font-black">
-          Reviewer copilot
-        </h2>
+    <section aria-labelledby="copilot-title" className="staff-panel">
+      <div className="staff-panel-title flex flex-wrap items-center justify-between gap-2">
+        <h2 id="copilot-title">Reviewer copilot</h2>
         <span className="text-graphite text-xs">It proposes. You decide.</span>
       </div>
       <div className="space-y-4 p-4">
@@ -163,7 +161,7 @@ export function CopilotPanel({
                 onDismiss={() => onDismiss(latest.conversation_id)}
               />
             ) : (
-              <p className="border-ink border-2 border-dashed p-3 text-sm">
+              <p className="staff-empty text-sm">
                 No recommendation this time. Ask a follow-up, or review again with a note.
               </p>
             )}
@@ -181,7 +179,7 @@ export function CopilotPanel({
             {isReviewable ? (
               <Button
                 variant="ghost"
-                className="h-8 px-0 text-sm font-bold underline-offset-4 hover:underline"
+                className="h-8 px-0 text-sm font-semibold underline-offset-4 hover:underline"
                 onClick={runReview}
               >
                 <RotateCcw aria-hidden="true" className="size-3.5" />
@@ -191,12 +189,12 @@ export function CopilotPanel({
           </>
         ) : (
           <>
-            <Button className="h-10 w-full font-bold" onClick={runReview}>
+            <Button className="h-10 w-full font-semibold" onClick={runReview}>
               <ScanSearch aria-hidden="true" />
               Review {claimId}
             </Button>
             <details className="text-sm">
-              <summary className="text-graphite cursor-pointer text-xs font-bold underline-offset-4 hover:underline">
+              <summary className="text-graphite cursor-pointer text-xs font-semibold underline-offset-4 hover:underline">
                 Point it at something
               </summary>
               <div className="mt-2 space-y-1.5">

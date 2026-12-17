@@ -6,13 +6,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 
 /**
  * Render inside the providers the app uses, with retries off so errors show at once.
- * A data router, like the app's, so view transitions and other data-router hooks work.
+ * A data router, like the app's, so data-router hooks work. `route` is the address opened.
  */
-export function renderWithProviders(ui: ReactElement) {
+export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?: string } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  const router = createMemoryRouter([{ path: '*', element: ui }])
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [route] })
   return {
     user: userEvent.setup(),
     client,

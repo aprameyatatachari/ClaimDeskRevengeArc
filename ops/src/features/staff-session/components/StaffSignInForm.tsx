@@ -36,7 +36,7 @@ export function StaffSignInForm() {
           autoComplete="username"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="h-11 border-2"
+          className="h-11"
           required
         />
       </Field>
@@ -49,7 +49,7 @@ export function StaffSignInForm() {
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="h-11 border-2"
+          className="h-11"
           required
         />
       </Field>
@@ -57,7 +57,7 @@ export function StaffSignInForm() {
       <Button
         type="submit"
         size="lg"
-        className="h-11 w-full font-bold"
+        className="h-11 w-full font-semibold"
         disabled={signIn.isPending || !email.trim() || !password}
       >
         {signIn.isPending ? (

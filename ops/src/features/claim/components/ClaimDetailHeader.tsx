@@ -3,7 +3,6 @@ import { CLAIM_TYPE_LABELS, formatInr } from '@claimdesk/shared/format'
 
 import { SlaBadge } from '@/shared/components/SlaBadge'
 import { StatusTag } from '@/shared/components/StatusTag'
-import { useClaimMorph } from '@/shared/hooks/use-claim-morph'
 
 import type { QueueRow } from '@/features/queue/types'
 
@@ -26,28 +25,15 @@ export type ClaimHeaderFields = Pick<
 
 /** The claim's identity, holder, vehicle, SLA clock and estimate, across the top of its page. */
 export function ClaimDetailHeader({ claim }: { claim: ClaimHeaderFields }) {
-  const morph = useClaimMorph(claim.claim_id)
   return (
-    <header
-      className="border-ink mt-3 flex flex-wrap items-end justify-between gap-4 border-b-2 pb-4"
-      style={{ viewTransitionName: morph.ticket }}
-    >
-      <div>
-        <div className="flex items-center gap-3">
-          <h1
-            className="text-3xl font-black tracking-tight"
-            style={{ viewTransitionName: morph.reference }}
-          >
-            {claim.claim_id}
-          </h1>
-          <StatusTag
-            status={claim.status}
-            className="text-xs"
-            style={{ viewTransitionName: morph.status }}
-          />
+    <header className="review-head">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="review-id tabular">{claim.claim_id}</h1>
+          <StatusTag status={claim.status} />
         </div>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm">
-          <span className="font-bold">
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="font-semibold">
             {claim.holder_first_name} · {CLAIM_TYPE_LABELS[claim.claim_type]}
           </span>
           <span>{claim.make_model}</span>
@@ -63,11 +49,11 @@ export function ClaimDetailHeader({ claim }: { claim: ClaimHeaderFields }) {
           ].join(' · ')}
         </p>
       </div>
-      <div className="flex items-center gap-4">
-        <SlaBadge sla={claim.sla} style={{ viewTransitionName: morph.sla }} />
+      <div className="review-head-figures">
+        <SlaBadge sla={claim.sla} />
         <div className="text-right">
           <div className="text-graphite text-xs">Estimate</div>
-          <div className="tabular text-2xl font-black" style={{ viewTransitionName: morph.amount }}>
+          <div className="review-amount tabular">
             {claim.payout_pending ? 'Awaiting quote' : formatInr(claim.estimated_payable_inr)}
           </div>
         </div>

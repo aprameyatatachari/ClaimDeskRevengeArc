@@ -112,7 +112,7 @@ export function PolicyForm({ policy, onDone }: Props) {
       <FormAlert messages={showProblems ? problems : []} />
       <FormAlert messages={[save.error?.message, remove.error?.message].filter(isText)} />
       <div className="flex gap-2">
-        <Button className="h-9 flex-1 font-bold" disabled={save.isPending} onClick={submit}>
+        <Button className="h-9 flex-1 font-semibold" disabled={save.isPending} onClick={submit}>
           {save.isPending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
           {policy ? 'Save changes' : 'Issue policy'}
         </Button>

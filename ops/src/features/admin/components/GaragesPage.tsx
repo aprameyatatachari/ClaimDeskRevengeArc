@@ -27,7 +27,7 @@ export function GaragesPage() {
     )
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="border-ink overflow-x-auto border-2">
+      <div className="staff-table-wrap">
         {garages.isPending ? (
           <Skeleton className="m-4 h-64" />
         ) : (
@@ -60,7 +60,7 @@ export function GaragesPage() {
                   <TableCell>{garage.city}</TableCell>
                   <TableCell>{garage.network ? 'Cashless' : 'Reimbursement'}</TableCell>
                   <TableCell className="tabular text-right">{garage.claims}</TableCell>
-                  <TableCell className="text-xs font-bold">
+                  <TableCell className="text-xs font-semibold">
                     {garage.active ? 'Taking claims' : 'Removed'}
                   </TableCell>
                 </TableRow>

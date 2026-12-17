@@ -28,7 +28,7 @@ export function PoliciesPage() {
     )
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="border-ink overflow-x-auto border-2">
+      <div className="staff-table-wrap">
         {policies.isPending ? (
           <Skeleton className="m-4 h-64" />
         ) : (

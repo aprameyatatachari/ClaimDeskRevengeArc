@@ -81,7 +81,7 @@ export function NewCustomerForm({ onCreated }: { onCreated: (userId: string) => 
       </p>
       <FormAlert messages={showProblems ? problems : []} />
       <FormAlert messages={save.error ? [save.error.message] : []} />
-      <Button className="h-9 w-full font-bold" disabled={save.isPending} onClick={submit}>
+      <Button className="h-9 w-full font-semibold" disabled={save.isPending} onClick={submit}>
         {save.isPending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
         Open account
       </Button>

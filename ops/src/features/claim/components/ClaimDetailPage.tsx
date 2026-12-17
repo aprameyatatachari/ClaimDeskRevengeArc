@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { StatusMarker } from '@claimdesk/shared/desk/StatusMarker'
+import { customerStatusTone } from '@claimdesk/shared/status-tone'
 
 import { useHasRole } from '@/features/staff-session'
 import { PageMessage } from '@/shared/components/PageMessage'
@@ -20,7 +22,10 @@ import { GarageQuoteWaiting } from './GarageQuoteWaiting'
 import { HistoryList } from './HistoryList'
 import { PayoutTable } from './PayoutTable'
 
-/** One claim on one page: decision, copilot and evidence on the left, actions on the right. */
+/**
+ * One claim on one page, in the order a reviewer works it: the engine's recommendation and
+ * reason, the money and the evidence, then the action. The copilot is optional and sits apart.
+ */
 export function ClaimDetailPage() {
   const { state } = useLocation()
   const returnTo =
@@ -33,16 +38,15 @@ export function ClaimDetailPage() {
 
   if (claim.isPending)
     return (
-      <div className="px-6 py-5">
-        {/* The queue already knows this claim's header: show it at once, so opening a
-            ticket can morph straight into it while the rest loads. */}
+      <div className="staff-page">
+        {/* The queue already knows this claim's header: show it at once while the rest loads. */}
         {queued ? <ClaimDetailHeader claim={queued} /> : <Skeleton className="mt-3 h-20" />}
         <Skeleton className="mt-5 h-64" />
       </div>
     )
   if (claim.isError)
     return (
-      <div className="px-6 py-6">
+      <div className="staff-page">
         <PageMessage
           title={`Couldn't open ${claimId}`}
           detail={claim.error.message}
@@ -54,33 +58,34 @@ export function ClaimDetailPage() {
 
   const data = claim.data
   return (
-    <div className="px-6 py-5">
-      <Link
-        to={returnTo}
-        viewTransition
-        className="inline-flex items-center gap-1 text-sm font-bold underline-offset-4 hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
+    <div className="staff-page">
+      <Link to={returnTo} className="back-link">
+        <ArrowLeft aria-hidden="true" />
         Queue
       </Link>
       <ClaimDetailHeader claim={data} />
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_24rem]">
-        <div className="space-y-5">
-          <DecisionCard claim={data} />
-          <CopilotPanel
-            claimId={data.claim_id}
-            status={data.status}
-            isOutcomePending={copilot.isOutcomePending}
-            onUse={copilot.use}
-            onDismiss={copilot.dismiss}
-            onClaimChanged={copilot.refreshClaim}
-          />
-          <PayoutTable claim={data} />
-          <EvidencePanel claim={data} />
+      <div className="review-layout">
+        <div className="review-main">
+          <section aria-labelledby="group-recommendation" className="review-group">
+            <h2 id="group-recommendation" className="review-group-label">
+              Recommendation and reason
+            </h2>
+            <DecisionCard claim={data} />
+          </section>
+          <section aria-labelledby="group-evidence" className="review-group">
+            <h2 id="group-evidence" className="review-group-label">
+              Money and evidence
+            </h2>
+            <PayoutTable claim={data} />
+            <EvidencePanel claim={data} />
+          </section>
           <HistoryList events={data.history} />
         </div>
-        <aside className="space-y-5 xl:sticky xl:top-20 xl:self-start">
+        <aside aria-labelledby="group-action" className="review-aside">
+          <h2 id="group-action" className="review-group-label">
+            Action
+          </h2>
           {data.status === 'AWAITING_GARAGE_QUOTE' ? (
             data.can_decide ? (
               <GarageQuotePanel claim={data} />
@@ -94,28 +99,40 @@ export function ClaimDetailPage() {
             initialForm={copilot.draft?.form}
             onSaved={copilot.onSaved}
           />
-          <section aria-labelledby="customer-view-title" className="border-ink border-2">
-            <h2
-              id="customer-view-title"
-              className="border-ink bg-paper-2 border-b-2 px-4 py-2 text-sm font-black"
-            >
+          <section aria-labelledby="customer-view-title" className="staff-panel staff-public">
+            <h2 id="customer-view-title" className="staff-panel-title">
               What the customer sees
             </h2>
             <div className="p-4 text-sm">
-              <p>
-                <span className="font-bold">{data.customer_view.status_label}</span> ·{' '}
-                {data.customer_view.next_action.title}
-              </p>
+              <StatusMarker
+                tone={customerStatusTone(data.customer_view.status)}
+                label={data.customer_view.status_label}
+              />
+              <p className="mt-2">{data.customer_view.next_action.title}</p>
             </div>
           </section>
           {data.notifications.length > 0 ? (
-            <details className="border-ink border-2">
-              <summary className="bg-paper-2 cursor-pointer px-4 py-2 text-sm font-black">
+            <details className="staff-panel disclosure">
+              <summary className="staff-panel-title cursor-pointer">
+                <ChevronRight aria-hidden="true" className="disclosure-chevron" />
                 Outbox · {data.notifications.length} sent
               </summary>
               <OutboxList messages={[...data.notifications].reverse()} />
             </details>
           ) : null}
+          <section aria-labelledby="group-copilot" className="review-copilot">
+            <h2 id="group-copilot" className="review-group-label">
+              Copilot <span className="font-normal">· optional</span>
+            </h2>
+            <CopilotPanel
+              claimId={data.claim_id}
+              status={data.status}
+              isOutcomePending={copilot.isOutcomePending}
+              onUse={copilot.use}
+              onDismiss={copilot.dismiss}
+              onClaimChanged={copilot.refreshClaim}
+            />
+          </section>
         </aside>
       </div>
     </div>

@@ -69,7 +69,7 @@ export function CustomerEditor({ customer, onDeleted }: Props) {
   return (
     <AdminPanel title={customer.email}>
       <p className="text-sm">
-        <span className="font-bold">{customer.is_active ? 'Active' : 'Switched off'}</span>
+        <span className="font-semibold">{customer.is_active ? 'Active' : 'Switched off'}</span>
         {customer.is_locked ? ' · locked after too many wrong passwords' : ''}
       </p>
       <TextField id="edit-name" label="Full name" value={fullName} onValueChange={setFullName} />
@@ -113,11 +113,11 @@ export function CustomerEditor({ customer, onDeleted }: Props) {
         Reset password
       </Button>
       <Separator className="bg-ink/30" />
-      <h3 className="text-sm font-black">Policies</h3>
+      <h3 className="text-sm font-semibold">Policies</h3>
       <ul className="space-y-1">
         {customer.policy_nos.map((number) => (
           <li key={number} className="flex items-center justify-between text-sm">
-            <span className="tabular font-bold">{number}</span>
+            <span className="tabular font-semibold">{number}</span>
             {customer.policy_nos.length > 1 ? (
               <button
                 type="button"

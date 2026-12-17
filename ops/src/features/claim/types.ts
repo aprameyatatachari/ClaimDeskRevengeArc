@@ -1,3 +1,4 @@
+import type { CustomerStatusKey } from '@claimdesk/shared/status-tone'
 import type { Decision, Documents, EstimateLine, Photo, Policy } from '@claimdesk/shared/api-types'
 
 import type { QueueRow } from '@/features/queue/types'
@@ -46,7 +47,7 @@ export type OpsClaim = QueueRow & {
   /** True for senior ops and admins: they approve, reject, settle and enter estimate lines. */
   can_decide: boolean
   customer_view: {
-    status: string
+    status: CustomerStatusKey
     status_label: string
     next_action: { title: string; detail: string }
   }
