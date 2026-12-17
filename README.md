@@ -46,6 +46,21 @@ To sign in to the customer app, tap one of the demo accounts on the sign-in scre
 
 Other commands, run from the repo root: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format`. Backend: `uv --directory backend run pytest`, `uv --directory backend run ruff check .`, `uv --directory backend run mypy`.
 
+### Fill the queue with dummy claims
+
+With the backend running, this creates dummy customer accounts on free kit policies and files claims from them, spread so every triage rule (R1 to R8) gets used:
+
+```bash
+cd backend
+uv run python -m scripts.seed_dummy_claims --accounts 12 --claims 36
+```
+
+- Each account registers one policy with its real registration, so a fresh database has room for 24 accounts (the other 5 policies belong to demo accounts). Reset the demo data (`POST /api/admin/reset`) to free them again.
+- The claims use only synthetic kit data: realistic estimates, kit garages, a generated damage photo, and amounts aimed at each rule's threshold (fast track, NCB advisory, high value, total loss, late or early intimation, duplicates, exclusions, missing documents, cashless garage quotes, policy out of force).
+- Every account gets a random test password. Emails use the reserved `dummy.claimdesk.test` domain. Both are appended to `backend/var/dummy-accounts.csv`, which git ignores, so you can sign in to the customer app as any of them.
+- To see how the engine routed each claim next to the plan, give the script an ops account's password, for example the demo one: `CLAIMDESK_OPS_PASSWORD=claimdesk-demo uv run python -m scripts.seed_dummy_claims` (PowerShell: `$env:CLAIMDESK_OPS_PASSWORD = "claimdesk-demo"` first).
+- `--dry-run` prints the plan without calling the backend. `--seed` makes the claim mix reproducible. `--base-url` points at another backend. `--help` lists every option.
+
 ## Architecture
 
 ```mermaid
