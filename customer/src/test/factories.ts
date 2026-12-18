@@ -86,6 +86,7 @@ export function makeClaim(overrides: Partial<ClaimDetail> = {}): ClaimDetail {
     can_upload: true,
     can_withdraw: true,
     needs_ncb_decision: true,
+    take_back_until: null,
     ...overrides,
   }
 }

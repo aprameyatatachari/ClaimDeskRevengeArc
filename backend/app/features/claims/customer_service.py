@@ -5,9 +5,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from app.features.claims import messages, repository
+from app.features.claims import messages, repository, take_back
 from app.features.claims.activity import (
     EventInput,
+    list_events,
     queue_notification,
     record_event,
     save_photo,
@@ -180,6 +181,44 @@ def decide_ncb(
         now=now,
         options=TriageOptions(skip_ncb_advisory=True, acknowledge=False),
     )
+
+
+def take_back_claim(
+    connection: sqlite3.Connection, policy_no: str, claim_id: str, now: datetime
+) -> ClaimRecord:
+    """Withdraw a just-filed claim so the customer can edit and send it again.
+
+    Call inside a transaction. Returns the claim as it was, so its answers can be reopened.
+
+    Raises:
+        ConflictError: the window has passed, the claim is closed, or staff have acted on it.
+    """
+    record = get_customer_claim(connection, policy_no, claim_id)
+    if not take_back.can_take_back(record, list_events(connection, claim_id), now):
+        raise ConflictError(
+            f"Claim {claim_id} can no longer be taken back. You can still add documents, "
+            "or withdraw it and file a new one."
+        )
+    repository.update_claim(
+        connection,
+        claim_id,
+        {"status": ClaimStatus.WITHDRAWN.value, "status_updated_at": now},
+    )
+    record_event(
+        connection,
+        claim_id,
+        now,
+        EventInput(
+            actor=CUSTOMER,
+            event_type="TAKEN_BACK",
+            from_status=record.status,
+            to_status=ClaimStatus.WITHDRAWN,
+            public_message="You took this claim back to change it.",
+            internal_note="Taken back by the customer within the edit window; "
+            "a corrected claim may follow under a new reference.",
+        ),
+    )
+    return record
 
 
 def withdraw_claim(

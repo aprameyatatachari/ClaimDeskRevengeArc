@@ -1134,6 +1134,32 @@
   width: 1rem;
   height: 1rem;
 }
+.take-back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  border: 1px dashed var(--ink);
+  border-radius: var(--radius);
+  background: var(--field);
+  padding: 1rem 1.25rem;
+}
+.take-back > div {
+  flex: 1 1 18rem;
+}
+.take-back-title {
+  font-weight: 650;
+}
+.take-back-detail {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.take-back-error {
+  flex-basis: 100%;
+}
 .task-panel {
   border: 1px solid var(--ink);
   border-radius: var(--radius);

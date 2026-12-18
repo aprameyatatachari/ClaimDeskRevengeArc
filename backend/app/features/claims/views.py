@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from app.features.auth.roles import Role
-from app.features.claims import activity, progress
+from app.features.claims import activity, progress, take_back
 from app.features.claims.authority import can_decide, transitions_for
 from app.features.claims.escalation import ESCALATION_LABELS, EscalationTag
 from app.features.claims.ops_service import allowed_transitions
@@ -21,7 +21,7 @@ from app.features.engine import (
     awaits_garage_quote,
 )
 from app.features.reference.repository import GarageRecord, PolicyRecord, get_garage, get_policy
-from app.shared.clock import to_iso
+from app.shared.clock import now_ist, to_iso
 
 CUSTOMER_PHOTO_URL = "/api/customer/claims/{claim_id}/photos/{photo_id}"
 OPS_PHOTO_URL = "/api/ops/claims/{claim_id}/photos/{photo_id}"
@@ -139,9 +139,10 @@ def customer_claim_detail(connection: sqlite3.Connection, record: ClaimRecord) -
     garage = get_garage(connection, record.garage_id) if record.garage_id else None
     hide_money = record.status in progress.HIDDEN_PAYOUT_STATUSES
     payout = None if hide_money else record.decision.get("payout")
+    events = activity.list_events(connection, record.claim_id)
     timeline = [
         {"at": to_iso(event.at), "event_type": event.event_type, "message": event.public_message}
-        for event in activity.list_events(connection, record.claim_id)
+        for event in events
         if event.public_message
     ]
     inbox = [
@@ -160,6 +161,10 @@ def customer_claim_detail(connection: sqlite3.Connection, record: ClaimRecord) -
         "can_upload": is_open,
         "can_withdraw": is_open,
         "needs_ncb_decision": record.status == ClaimStatus.CUSTOMER_CONFIRMATION_PENDING,
+        # Until when the customer may take the claim back to edit it; None once they can't.
+        "take_back_until": to_iso(take_back.take_back_deadline(record))
+        if take_back.can_take_back(record, events, now_ist())
+        else None,
     }
 
 
