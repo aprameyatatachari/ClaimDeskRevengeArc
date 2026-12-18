@@ -11,7 +11,14 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from app.features.claims import activity, customer_service, repository, take_back, views
+from app.features.claims import (
+    activity,
+    customer_service,
+    policy_health,
+    repository,
+    take_back,
+    views,
+)
 from app.features.claims.drafts import build_draft
 from app.features.claims.schemas import (
     CustomerClaimIn,
@@ -74,6 +81,18 @@ def list_my_claims(policy_no: PolicyNo, connection: Connection) -> list[dict[str
         garage = get_garage(connection, record.garage_id) if record.garage_id else None
         result.append(views.customer_claim_summary(record, garage))
     return result
+
+
+@router.get("/policy-health")
+def read_policy_health(policy_no: PolicyNo, connection: Connection) -> dict[str, Any]:
+    """Cover used and left this policy year, the bonus at stake, zero-dep claims and renewal."""
+    policy = _load_policy(connection, policy_no)
+    claims = repository.list_claims(connection, policy_no)
+    health = policy_health.policy_health(policy.terms, claims, now_ist().date())
+    return asdict(health) | {
+        "start_date": health.start_date.isoformat(),
+        "end_date": health.end_date.isoformat(),
+    }
 
 
 @router.post("/estimate-preview")

@@ -4,14 +4,14 @@ import { ArrowRight, MessageSquareText, Plus } from 'lucide-react'
 
 import { agentsStatusKey, fetchAgentsStatus } from '@claimdesk/shared/agents'
 import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
-import { CLAIM_TYPE_LABELS, formatDate, formatDateTime, formatInr } from '@claimdesk/shared/format'
+import { CLAIM_TYPE_LABELS, formatDate, formatDateTime } from '@claimdesk/shared/format'
 
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { PageMessage } from '@/shared/components/PageMessage'
-import { Term } from '@/shared/components/Term'
 import type { Session } from '@/features/session/api'
 import { PolicySwitcher } from '@/features/session/components/PolicySwitcher'
+import { PolicyHealthCard } from '@/features/policy/components/PolicyHealthCard'
 
 import { claimKeys, fetchMyClaims } from '../api'
 import type { ClaimSummary } from '../types'
@@ -126,30 +126,7 @@ export function MyClaimsPage({ session }: { session: Session }) {
         ) : null}
       </section>
 
-      <dl className="policy-facts">
-        <div>
-          <dt>
-            Covered up to · <Term term="IDV" />
-          </dt>
-          <dd className="tabular">{formatInr(policy.idv_inr)}</dd>
-        </div>
-        <div>
-          <dt>
-            <Term term="NCB">No-claim bonus</Term>
-          </dt>
-          <dd className="tabular">{policy.ncb_percent}%</dd>
-        </div>
-        <div>
-          <dt>
-            <Term term="zero-dep">Zero-dep add-on</Term>
-          </dt>
-          <dd>{policy.zero_dep_addon ? 'Included' : 'Not included'}</dd>
-        </div>
-        <div>
-          <dt>Policy ends</dt>
-          <dd className="tabular">{formatDate(policy.end_date)}</dd>
-        </div>
-      </dl>
+      <PolicyHealthCard policy={policy} />
 
       {yourTurn.length > 0 ? (
         <section aria-labelledby="your-turn-title" className="desk-section">
