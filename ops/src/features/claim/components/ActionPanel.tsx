@@ -58,11 +58,8 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
 
   const transitions = claim.allowed_transitions
   return (
-    <section aria-labelledby="action-title" className="border-ink border-2">
-      <h2
-        id="action-title"
-        className="border-ink bg-paper-2 border-b-2 px-4 py-2 text-sm font-black"
-      >
+    <section aria-labelledby="action-title" className="staff-panel">
+      <h2 id="action-title" className="staff-panel-title">
         Take action
       </h2>
       <div className="space-y-4 p-4">
@@ -95,7 +92,7 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
         </div>
 
         {claim.can_decide ? null : (
-          <p className="bg-paper-2 text-graphite p-3 text-xs">
+          <p className="bg-paper-2 text-graphite rounded-md p-3 text-xs">
             Decisions and amounts need senior ops: move it to SENIOR_REVIEW with a tag.
           </p>
         )}
@@ -168,49 +165,53 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
           </fieldset>
         ) : null}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="public-message">
-            {form.status === 'REJECTED'
-              ? 'Reason for the customer (required)'
-              : 'Message to the customer'}
-          </Label>
-          <Textarea
-            id="public-message"
-            rows={3}
-            className="border-ink"
-            value={form.publicMessage}
-            onChange={(event) => update({ publicMessage: event.target.value })}
-          />
+        <div className="audience" data-audience="customer">
+          <p className="audience-label">Goes to the customer</p>
+          <div className="space-y-1.5">
+            <Label htmlFor="public-message">
+              {form.status === 'REJECTED'
+                ? 'Reason for the customer (required)'
+                : 'Message to the customer'}
+            </Label>
+            <Textarea
+              id="public-message"
+              rows={3}
+              value={form.publicMessage}
+              onChange={(event) => update({ publicMessage: event.target.value })}
+            />
+          </div>
+          {form.publicMessage || form.requestedDocuments.length || form.status ? (
+            <section aria-label="Customer preview" className="staff-public p-4">
+              <h3 className="text-sm font-semibold">Customer preview</h3>
+              <p className="text-graphite my-2 text-xs">Draft · {claim.claim_id}</p>
+              {form.status === 'DOCS_PENDING' && form.requestedDocuments.length > 0 ? (
+                <p className="text-sm font-semibold">
+                  Requested documents · {form.requestedDocuments.map(documentLabel).join(', ')}
+                </p>
+              ) : null}
+              <p className="break-words whitespace-pre-wrap">{form.publicMessage}</p>
+            </section>
+          ) : null}
         </div>
-        {form.publicMessage || form.requestedDocuments.length || form.status ? (
-          <section aria-label="Customer preview" className="receipt-sheet p-4">
-            <h3 className="text-sm font-black">Customer preview</h3>
-            <p className="text-graphite my-2 text-xs">Draft · {claim.claim_id}</p>
-            {form.status === 'DOCS_PENDING' && form.requestedDocuments.length > 0 ? (
-              <p className="text-sm font-semibold">
-                Requested documents · {form.requestedDocuments.map(documentLabel).join(', ')}
-              </p>
-            ) : null}
-            <p className="break-words whitespace-pre-wrap">{form.publicMessage}</p>
-          </section>
-        ) : null}
-        <div className="space-y-1.5">
-          <Label htmlFor="internal-note">
-            Internal note <span className="text-graphite font-normal">· ops only</span>
-          </Label>
-          <Textarea
-            id="internal-note"
-            rows={2}
-            className="border-ink bg-paper-2"
-            value={form.internalNote}
-            onChange={(event) => update({ internalNote: event.target.value })}
-          />
+        <div className="audience" data-audience="internal">
+          <p className="audience-label">Stays on the desk</p>
+          <div className="space-y-1.5">
+            <Label htmlFor="internal-note">
+              Internal note <span className="text-graphite font-normal">· ops only</span>
+            </Label>
+            <Textarea
+              id="internal-note"
+              rows={2}
+              value={form.internalNote}
+              onChange={(event) => update({ internalNote: event.target.value })}
+            />
+          </div>
         </div>
 
         {showProblems && problems.length > 0 ? (
           <ul
             role="alert"
-            className="border-alarm bg-alarm-soft text-alarm list-inside list-disc border p-3 text-sm"
+            className="border-alarm bg-alarm-soft text-alarm list-inside list-disc rounded-md border p-3 text-sm"
           >
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>
@@ -218,11 +219,14 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
           </ul>
         ) : null}
         {save.isError ? (
-          <p role="alert" className="border-alarm bg-alarm-soft text-alarm border p-3 text-sm">
+          <p
+            role="alert"
+            className="border-alarm bg-alarm-soft text-alarm rounded-md border p-3 text-sm"
+          >
             {save.error.message}
           </p>
         ) : null}
-        <Button className="h-10 w-full font-bold" disabled={save.isPending} onClick={submit}>
+        <Button className="h-10 w-full" disabled={save.isPending} onClick={submit}>
           {save.isPending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
           {form.status ? `Move to ${form.status}` : 'Save'}
         </Button>

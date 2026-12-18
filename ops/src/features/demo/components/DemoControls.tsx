@@ -44,14 +44,8 @@ export function DemoControls() {
   })
 
   return (
-    <div className="flex items-center gap-2">
-      <Button
-        size="sm"
-        variant="outline"
-        className="border-ink"
-        disabled={sla.isPending}
-        onClick={() => sla.mutate()}
-      >
+    <div className="demo-controls">
+      <Button size="sm" variant="ghost" disabled={sla.isPending} onClick={() => sla.mutate()}>
         <Timer aria-hidden="true" />
         Run SLA now
       </Button>
@@ -62,7 +56,7 @@ export function DemoControls() {
             Reset demo
           </Button>
         </AlertDialogTrigger>
-        <AlertDialogContent className="border-ink border-2">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Reset all demo data?</AlertDialogTitle>
             <AlertDialogDescription>

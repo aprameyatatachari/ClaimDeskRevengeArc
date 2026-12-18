@@ -34,7 +34,7 @@ export function CustomersPage() {
     )
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="border-ink overflow-x-auto border-2">
+      <div className="staff-table-wrap">
         {customers.isPending ? (
           <Skeleton className="m-4 h-64" />
         ) : customers.data.length === 0 ? (
@@ -67,7 +67,7 @@ export function CustomersPage() {
                     {customer.policy_nos.join(', ')}
                   </TableCell>
                   <TableCell>{formatDate(customer.created_at)}</TableCell>
-                  <TableCell className="text-xs font-bold">{accountState(customer)}</TableCell>
+                  <TableCell className="text-xs font-semibold">{accountState(customer)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

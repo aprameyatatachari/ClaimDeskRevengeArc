@@ -17,7 +17,7 @@ export function ToolCallLog({ calls }: { calls: AgentToolCall[] }) {
   if (calls.length === 0) return <p className="text-graphite text-xs">No tools were called.</p>
   return (
     <details className="group">
-      <summary className="cursor-pointer text-xs font-bold underline-offset-4 hover:underline">
+      <summary className="cursor-pointer text-xs font-semibold underline-offset-4 hover:underline">
         {calls.length} tool call{calls.length === 1 ? '' : 's'}: what the copilot looked at
       </summary>
       <ol className="tool-trace divide-hairline border-hairline mt-2 divide-y border-y text-xs">
@@ -35,7 +35,7 @@ export function ToolCallLog({ calls }: { calls: AgentToolCall[] }) {
                 ) : (
                   <X aria-label="refused" className="text-alarm size-3.5 shrink-0 self-center" />
                 )}
-                <span className="font-mono font-bold">{call.name}</span>
+                <span className="font-mono font-semibold">{call.name}</span>
                 <span className="text-graphite truncate font-mono">{argumentPreview(call)}</span>
               </summary>
               <pre className="bg-paper-2 mt-1.5 max-h-56 overflow-auto p-2 font-mono text-[0.6875rem] leading-snug whitespace-pre-wrap">

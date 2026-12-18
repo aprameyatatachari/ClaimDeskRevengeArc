@@ -1,1 +1,8 @@
-export { gsap, MOTION_OK, ScrollTrigger, useGSAP } from '@claimdesk/shared/motion'
+export {
+  gsap,
+  MOTION_OK,
+  MOTION_REDUCED,
+  useArrival,
+  useGSAP,
+  useStatusFlash,
+} from '@claimdesk/shared/motion'

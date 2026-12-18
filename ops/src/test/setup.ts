@@ -29,3 +29,6 @@ class ResizeObserverStub {
   disconnect() {}
 }
 Object.defineProperty(window, 'ResizeObserver', { writable: true, value: ResizeObserverStub })
+
+// jsdom doesn't lay out pages, so it has no scrollIntoView; the queue keeps its selection in view.
+Element.prototype.scrollIntoView = () => {}

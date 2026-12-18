@@ -8,7 +8,7 @@ export function RowButton({ onClick, children }: Props) {
     <button
       type="button"
       onClick={onClick}
-      className="decoration-ink font-black underline-offset-4 hover:underline focus-visible:underline"
+      className="decoration-ink font-semibold underline-offset-4 hover:underline focus-visible:underline"
     >
       {children}
     </button>

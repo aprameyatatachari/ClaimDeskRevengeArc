@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { formatDateTime, formatInr } from '@claimdesk/shared/format'
+import { StatusMarker } from '@claimdesk/shared/desk/StatusMarker'
 
 import { PageMessage } from '@/shared/components/PageMessage'
 import { cn } from '@/shared/lib/utils'
@@ -9,6 +10,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { fetchAnalytics } from '../api'
 import type { Analytics } from '../types'
+import { workWaiting } from '../work-waiting'
 import { BarList } from './BarList'
 import { IntakeChart } from './IntakeChart'
 
@@ -33,8 +35,8 @@ function Section({
   className?: string
 }) {
   return (
-    <section aria-label={title} className={cn('border-ink border-t-2 pt-3', className)}>
-      <h2 className="text-lg font-black tracking-tight">{title}</h2>
+    <section aria-label={title} className={cn('analytics-section', className)}>
+      <h2 className="analytics-title">{title}</h2>
       {note ? <p className="text-graphite text-xs">{note}</p> : null}
       <div className="mt-3">{children}</div>
     </section>
@@ -43,11 +45,11 @@ function Section({
 
 function Figures({ items }: { items: [string, string, boolean?][] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
       {items.map(([label, value, alert]) => (
         <div key={label}>
           <dt className="text-graphite text-xs">{label}</dt>
-          <dd className={cn('tabular text-2xl font-black', alert && 'text-alarm')}>{value}</dd>
+          <dd className={cn('tabular text-2xl font-semibold', alert && 'text-alarm')}>{value}</dd>
         </div>
       ))}
     </dl>
@@ -63,22 +65,29 @@ function Report({ data }: { data: Analytics }) {
   const { load, automation, sla, money, cycle_time: cycle } = data
   return (
     <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-      <Section title="Right now" className="lg:col-span-2">
-        <Figures
-          items={[
-            ['Open claims', String(load.open_claims)],
-            ['Waiting on a reviewer', String(sla.in_review)],
-            ['Over the 48 h SLA', String(sla.breached_now), sla.breached_now > 0],
-            ['Filed today · last 7 days', `${load.filed_today} · ${load.filed_last_7_days}`],
-          ]}
-        />
+      <Section
+        title="Where is work waiting?"
+        note="Open claims by who has to move next"
+        className="analytics-lead lg:col-span-2"
+      >
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <BarList label="Open claims by who moves next" items={workWaiting(load.by_status)} />
+          <Figures
+            items={[
+              ['Open claims', String(load.open_claims)],
+              ['Waiting on a reviewer', String(sla.in_review)],
+              ['Over the 48 h SLA', String(sla.breached_now), sla.breached_now > 0],
+              ['Filed today · last 7 days', `${load.filed_today} · ${load.filed_last_7_days}`],
+            ]}
+          />
+        </div>
         {sla.breached_claim_ids.length > 0 ? (
-          <p className="mt-3 text-sm">
-            <span className="bg-alarm text-paper px-1 font-bold">Breached</span>{' '}
+          <p className="analytics-breached">
+            <StatusMarker tone="error" label="Breached" />{' '}
             {sla.breached_claim_ids.map((claimId, index) => (
               <span key={claimId}>
                 {index > 0 ? ', ' : ''}
-                <Link to={`/claims/${claimId}`} className="font-bold underline underline-offset-2">
+                <Link to={`/claims/${claimId}`} className="text-link tabular">
                   {claimId}
                 </Link>
               </span>
@@ -164,29 +173,29 @@ function Report({ data }: { data: Analytics }) {
       </Section>
       <Section title="Customer side">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-          <dt className="col-span-2 mt-1 font-bold">NCB advisor</dt>
+          <dt className="col-span-2 mt-1 font-semibold">NCB advisor</dt>
           <dt>Advised</dt>
-          <dd className="tabular text-right font-bold">{data.ncb_advisory.advised}</dd>
+          <dd className="tabular text-right font-semibold">{data.ncb_advisory.advised}</dd>
           <dt>Kept their bonus (withdrew)</dt>
-          <dd className="tabular text-right font-bold">{data.ncb_advisory.withdrawn}</dd>
+          <dd className="tabular text-right font-semibold">{data.ncb_advisory.withdrawn}</dd>
           <dt>Claimed anyway</dt>
-          <dd className="tabular text-right font-bold">{data.ncb_advisory.proceeded}</dd>
+          <dd className="tabular text-right font-semibold">{data.ncb_advisory.proceeded}</dd>
           <dt>Still deciding</dt>
-          <dd className="tabular text-right font-bold">{data.ncb_advisory.waiting}</dd>
-          <dt className="col-span-2 mt-3 font-bold">Document chase</dt>
+          <dd className="tabular text-right font-semibold">{data.ncb_advisory.waiting}</dd>
+          <dt className="col-span-2 mt-3 font-semibold">Document chase</dt>
           <dt>Waiting on documents</dt>
-          <dd className="tabular text-right font-bold">{data.document_chase.docs_pending}</dd>
+          <dd className="tabular text-right font-semibold">{data.document_chase.docs_pending}</dd>
           <dt>Reminders sent</dt>
-          <dd className="tabular text-right font-bold">{data.document_chase.reminders_sent}</dd>
+          <dd className="tabular text-right font-semibold">{data.document_chase.reminders_sent}</dd>
           <dt>Auto-closed after 15 days</dt>
-          <dd className="tabular text-right font-bold">{data.document_chase.auto_closed}</dd>
+          <dd className="tabular text-right font-semibold">{data.document_chase.auto_closed}</dd>
         </dl>
       </Section>
     </div>
   )
 }
 
-/** The ops lead's numbers: load, SLA health, automation, speed, money and where claims come from. */
+/** The ops lead's numbers, opening with where work is waiting, then SLA, automation and money. */
 export function AnalyticsPage() {
   const analytics = useQuery({
     queryKey: ['analytics'],
@@ -194,9 +203,9 @@ export function AnalyticsPage() {
     refetchInterval: 60_000,
   })
   return (
-    <div className="max-w-7xl px-6 py-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-headline font-black">Analytics</h1>
+    <div className="staff-page">
+      <div className="staff-page-head">
+        <h1 className="staff-title">Analytics</h1>
         {analytics.data ? (
           <p className="text-graphite text-xs">
             As of {formatDateTime(analytics.data.generated_at)} IST

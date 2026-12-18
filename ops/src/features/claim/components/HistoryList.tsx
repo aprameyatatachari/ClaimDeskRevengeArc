@@ -12,11 +12,8 @@ export function HistoryList({ events }: { events: HistoryEvent[] }) {
   const latest = newestFirst.slice(0, SHOWN_EVENTS)
   const earlier = newestFirst.slice(SHOWN_EVENTS)
   return (
-    <section aria-labelledby="history-title" className="border-ink border-2">
-      <h2
-        id="history-title"
-        className="border-ink bg-paper-2 border-b-2 px-4 py-2 text-sm font-black"
-      >
+    <section aria-labelledby="history-title" className="staff-panel">
+      <h2 id="history-title" className="staff-panel-title">
         History
       </h2>
       <ol className="divide-hairline divide-y text-sm">
@@ -26,7 +23,7 @@ export function HistoryList({ events }: { events: HistoryEvent[] }) {
       </ol>
       {earlier.length > 0 ? (
         <details className="border-hairline border-t">
-          <summary className="text-graphite cursor-pointer px-4 py-2 text-xs font-bold underline-offset-4 hover:underline">
+          <summary className="text-graphite cursor-pointer px-4 py-2 text-xs font-semibold underline-offset-4 hover:underline">
             {earlier.length} earlier event{earlier.length === 1 ? '' : 's'}
           </summary>
           <ol className="divide-hairline divide-y text-sm">
@@ -48,7 +45,7 @@ function HistoryEntry({ event }: { event: HistoryEvent }) {
         <div className="font-semibold">{event.actor}</div>
       </div>
       <div>
-        <p className="font-bold">
+        <p className="font-semibold">
           {event.event_type}
           {event.to_status ? (
             <span className="text-graphite font-normal">

@@ -81,7 +81,7 @@ export function GarageForm({ garage, onDone }: Props) {
       />
       <div className="flex gap-2">
         <Button
-          className="h-9 flex-1 font-bold"
+          className="h-9 flex-1 font-semibold"
           disabled={save.isPending}
           onClick={() => submit(garage?.active ?? true)}
         >

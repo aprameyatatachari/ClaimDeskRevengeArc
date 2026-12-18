@@ -1,16 +1,16 @@
-import { useViewArrival } from '@claimdesk/shared/motion'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { ArrowLeft, ArrowRight, LoaderCircle, Send } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LoaderCircle, RotateCw, Send } from 'lucide-react'
 import { formatInr } from '@claimdesk/shared/format'
 
 import { Button } from '@/shared/ui/button'
 import { PayoutPendingNote } from '@/features/claims/components/PayoutPendingNote'
-import { PayoutReceipt } from '@/features/claims/components/PayoutReceipt'
 import { claimKeys } from '@/features/claims/api'
+import type { ClaimDetail } from '@/features/claims/types'
+import { Receipt } from '@/features/receipt'
 import type { Session } from '@/features/session/api'
-import { cn } from '@/shared/lib/utils'
+import { useArrival } from '@/shared/lib/motion'
 
 import { fetchGarages, fetchMeta, fileClaim } from '../api'
 import {
@@ -22,15 +22,16 @@ import {
   type StepId,
 } from '../draft'
 import { useDraft } from '../use-draft'
-import type { ClaimDetail } from '@/features/claims/types'
-import { PostingAnimation } from './posting/PostingAnimation'
 import { useEstimatePreview } from '../use-estimate-preview'
 import { DocumentsStep } from './DocumentsStep'
 import { EstimateStep } from './EstimateStep'
 import { GarageStep } from './GarageStep'
 import { NcbWarningDialog } from './NcbWarningDialog'
 import { ReviewStep } from './ReviewStep'
+import { SubmissionStamp } from './SubmissionStamp'
 import { WhatHappenedStep } from './WhatHappenedStep'
+
+const STEP_TRAVEL_PX = 10
 
 function todayIso(): string {
   const now = new Date()
@@ -39,20 +40,27 @@ function todayIso(): string {
 
 type Props = { session: Session }
 
-/** The guided claim form: five short steps with the payout visible the whole way. */
+/** The guided claim form: one short step at a time, with the payout receipt beside it. */
 export function FileClaimPage({ session }: Props) {
   const policy = session.policy
   const { draft, update, discard, hasSavedDraft } = useDraft(policy.policy_no)
   const [step, setStep] = useState<StepId>('what')
+  const [direction, setDirection] = useState<1 | -1>(1)
   const [selectedRow, setSelectedRow] = useState<string>()
-  const [receiptOpen, setReceiptOpen] = useState(false)
-  const receipt = useRef<HTMLElement>(null)
-  const stepArrival = useViewArrival<HTMLDivElement>(step, 8)
   const [photos, setPhotos] = useState<File[]>([])
   const [showProblems, setShowProblems] = useState(false)
-  const [posted, setPosted] = useState<ClaimDetail | null>(null)
+  const [filed, setFiled] = useState<ClaimDetail | null>(null)
   const [isNcbWarningOpen, setIsNcbWarningOpen] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const receipt = useRef<HTMLElement>(null)
+  const problemsAlert = useRef<HTMLDivElement>(null)
+  const stepBody = useArrival<HTMLDivElement>(step, {
+    x: STEP_TRAVEL_PX * direction,
+    fromOpacity: 0.85,
+    durationMs: 180,
+    ease: 'power2.out',
+    narrowOpacityOnly: true,
+  })
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const today = todayIso()
@@ -73,8 +81,8 @@ export function FileClaimPage({ session }: Props) {
     onSuccess: (claim) => {
       discard()
       void queryClient.invalidateQueries({ queryKey: claimKeys.all })
-      // The letterbox animation plays first; it opens the claim when it finishes.
-      setPosted(claim)
+      // The stamp shows the reference first; it opens the claim when it settles or is skipped.
+      setFiled(claim)
     },
   })
 
@@ -85,9 +93,14 @@ export function FileClaimPage({ session }: Props) {
   useEffect(() => {
     heading.current?.focus()
   }, [step])
+  // On a phone the list of problems can sit below the fold: bring it to the reader.
+  useEffect(() => {
+    if (showProblems) problemsAlert.current?.focus()
+  }, [showProblems])
 
   const goTo = (next: StepId) => {
     setShowProblems(false)
+    setDirection(steps.indexOf(next) < index ? -1 : 1)
     setStep(next)
     window.scrollTo({ top: 0 })
   }
@@ -96,67 +109,75 @@ export function FileClaimPage({ session }: Props) {
     goTo(steps[index + 1])
   }
 
-  const isPayoutPending = preview.data?.payout_pending === true
-  // No estimate yet means no payout figure: never show ₹0.
-  const payout = isPayoutPending ? undefined : preview.data?.payout
+  // Exact figures for what is typed now: the only ones a claim is ever sent with.
+  const exact = preview.data
+  const payout = exact?.payout_pending ? undefined : exact?.payout
+  // The last exact figures, kept on screen while the next estimate is worked out.
+  const shown = preview.settled?.preview
   const send = () => {
     // Claiming would cost more in lost bonus than it pays: let the customer decide first.
-    if (preview.data?.ncb_advisory) return setIsNcbWarningOpen(true)
+    if (exact?.ncb_advisory) return setIsNcbWarningOpen(true)
     submit.mutate(false)
   }
+  const showReceipt = () => {
+    receipt.current?.scrollIntoView({ block: 'start' })
+    receipt.current?.focus({ preventScroll: true })
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 pb-32 md:pb-16">
-      {posted ? (
-        <PostingAnimation
-          claim={posted}
-          onDone={() => navigate(`/claims/${posted.claim_id}`, { state: { justFiled: true } })}
+    <div className="filing-page">
+      {filed ? (
+        <SubmissionStamp
+          claimId={filed.claim_id}
+          onDone={() => navigate(`/claims/${filed.claim_id}`, { state: { justFiled: true } })}
         />
       ) : null}
-      {payout && preview.data ? (
+      {payout && exact ? (
         <NcbWarningDialog
           open={isNcbWarningOpen}
           payoutInr={payout.payout_inr}
-          ncbAtStakeInr={preview.data.ncb_at_stake_inr}
+          ncbAtStakeInr={exact.ncb_at_stake_inr}
           onSend={() => submit.mutate(true)}
           onCancel={() => setIsNcbWarningOpen(false)}
         />
       ) : null}
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-bold">
-          Step {index + 1} of {steps.length}
-        </p>
+
+      <header className="filing-head">
+        <p className="filing-kicker">File a claim · {policy.vehicle.make_model}</p>
         {hasSavedDraft && step === 'what' ? (
-          <p className="text-graphite text-sm">
+          <p className="filing-saved">
             We kept what you typed last time.{' '}
-            <button type="button" className="font-bold underline" onClick={discard}>
+            <button type="button" className="text-link" onClick={discard}>
               Start over
             </button>
           </p>
         ) : (
-          <p className="text-graphite text-xs">Saved on this device as you type</p>
+          <p className="filing-saved">Saved on this device as you type</p>
         )}
-      </div>
-      <ol aria-label="Progress" className="mt-2 grid auto-cols-fr grid-flow-col gap-1">
+      </header>
+      <ol aria-label="Progress" className="filing-progress">
         {steps.map((id, i) => (
-          <li key={id} className={cn('h-2', i <= index ? 'bg-ink' : 'bg-paper-3')}>
-            <span className="sr-only">
-              {STEP_TITLES[id]} {i < index ? '(done)' : i === index ? '(current)' : ''}
-            </span>
+          <li
+            key={id}
+            aria-current={i === index ? 'step' : undefined}
+            data-state={i < index ? 'done' : i === index ? 'current' : 'todo'}
+          >
+            <span className="filing-progress-number tabular">{i + 1}</span>
+            <span className="filing-progress-name">{STEP_TITLES[id]}</span>
+            {i < index ? <span className="sr-only"> (done)</span> : null}
           </li>
         ))}
       </ol>
 
-      <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
-        <section aria-labelledby="step-title" className="min-w-0">
-          <h1
-            id="step-title"
-            ref={heading}
-            tabIndex={-1}
-            className="text-headline font-black outline-none"
-          >
+      <div className="filing-layout">
+        <section aria-labelledby="step-title" className="filing-step">
+          <p className="filing-count tabular">
+            Step {index + 1} of {steps.length}
+          </p>
+          <h1 id="step-title" ref={heading} tabIndex={-1} className="filing-title">
             {STEP_TITLES[step]}
           </h1>
-          <div ref={stepArrival} className="mt-6">
+          <div ref={stepBody} className="mt-6">
             {step === 'what' ? (
               <WhatHappenedStep
                 draft={draft}
@@ -173,7 +194,7 @@ export function FileClaimPage({ session }: Props) {
                 draft={draft}
                 update={update}
                 selectedRow={selectedRow}
-                onReturn={() => receipt.current?.querySelector('summary')?.focus()}
+                onReturn={showReceipt}
               />
             ) : null}
             {step === 'documents' ? (
@@ -198,8 +219,8 @@ export function FileClaimPage({ session }: Props) {
           </div>
 
           {showProblems && problems.length > 0 ? (
-            <div role="alert" className="border-alarm bg-alarm-soft mt-6 border-2 p-4 text-sm">
-              <p className="text-alarm font-bold">Before you go on:</p>
+            <div ref={problemsAlert} tabIndex={-1} role="alert" className="form-alert mt-6">
+              <p className="form-alert-title">Before you go on</p>
               <ul className="mt-1 list-inside list-disc">
                 {problems.map((problem) => (
                   <li key={problem}>{problem}</li>
@@ -208,8 +229,8 @@ export function FileClaimPage({ session }: Props) {
             </div>
           ) : null}
           {submit.isError ? (
-            <div role="alert" className="border-alarm bg-alarm-soft mt-6 border-2 p-4 text-sm">
-              <p className="text-alarm font-bold">We couldn't file your claim</p>
+            <div role="alert" className="form-alert mt-6">
+              <p className="form-alert-title">We couldn’t file your claim</p>
               <p>
                 {submit.error.message}{' '}
                 {photos.length
@@ -219,40 +240,24 @@ export function FileClaimPage({ session }: Props) {
             </div>
           ) : null}
 
-          <div className="border-ink bg-paper fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t-2 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] md:static md:mt-10 md:border-0 md:p-0">
+          <div className="filing-actions">
             {index > 0 ? (
-              <Button
-                variant="outline"
-                className="border-ink h-12 border-2 px-4 font-bold"
-                onClick={() => goTo(steps[index - 1])}
-              >
+              <Button variant="outline" size="lg" onClick={() => goTo(steps[index - 1])}>
                 <ArrowLeft aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Back</span>
+                Back
               </Button>
             ) : null}
-            <div className="flex-1 text-sm md:hidden">
-              {payout ? (
-                <>
-                  <button
-                    type="button"
-                    className="tabular text-left font-bold underline"
-                    onClick={() => {
-                      const details = receipt.current?.querySelector('details')
-                      if (details) {
-                        details.open = true
-                        details.querySelector('summary')?.focus()
-                      }
-                      receipt.current?.scrollIntoView({ block: 'center' })
-                    }}
-                  >
-                    Why {formatInr(payout.payout_inr)}?
-                  </button>
-                </>
+            <div className="filing-actions-sum">
+              {shown && !shown.payout_pending ? (
+                <button type="button" className="text-link tabular" onClick={showReceipt}>
+                  Estimate {formatInr(shown.payout.payout_inr)}
+                </button>
               ) : null}
             </div>
             {step === 'review' ? (
               <Button
-                className="h-12 px-6 text-base font-bold"
+                size="lg"
+                variant="signal"
                 disabled={submit.isPending || preview.updating || preview.isError}
                 onClick={send}
               >
@@ -264,7 +269,7 @@ export function FileClaimPage({ session }: Props) {
                 {submit.isPending && photos.length ? 'Uploading photos…' : 'Send my claim'}
               </Button>
             ) : (
-              <Button className="h-12 px-6 text-base font-bold" onClick={next}>
+              <Button size="lg" onClick={next}>
                 Continue
                 <ArrowRight aria-hidden="true" />
               </Button>
@@ -272,32 +277,28 @@ export function FileClaimPage({ session }: Props) {
           </div>
         </section>
 
-        <aside
-          aria-label="Payout estimate"
-          ref={receipt}
-          className="min-w-0 scroll-mb-28 self-start md:sticky md:top-6"
-        >
+        <aside aria-label="Payout estimate" ref={receipt} tabIndex={-1} className="filing-receipt">
           {preview.isError ? (
-            <div className="receipt-sheet p-4" role="alert">
-              <p>Couldn’t update the payout estimate.</p>
-              <Button variant="outline" onClick={() => void preview.refetch()}>
+            <div className="receipt-pending" role="alert">
+              <p className="receipt-title">Couldn’t update the estimate</p>
+              <p className="mt-2 text-sm">Your answers are safe. Try again in a moment.</p>
+              <Button variant="outline" className="mt-4" onClick={() => void preview.refetch()}>
+                <RotateCw aria-hidden="true" />
                 Retry estimate
               </Button>
             </div>
-          ) : preview.updating ? (
-            <p role="status" className="receipt-sheet p-4">
-              Updating estimate…
-            </p>
-          ) : isPayoutPending ? (
+          ) : shown?.payout_pending ? (
             <PayoutPendingNote cashless={cashless} isFiled={false} />
-          ) : payout ? (
-            <PayoutReceipt
-              open={receiptOpen}
-              onOpenChange={setReceiptOpen}
-              previousQuote={preview.previousQuote}
-              payout={payout}
-              ncbAtStakeInr={preview.data?.ncb_at_stake_inr}
-              rowIds={preview.rows.map((line) => line.rowId)}
+          ) : shown ? (
+            <Receipt
+              payout={shown.payout}
+              source="estimate"
+              title="Your payout estimate"
+              meta={`${policy.vehicle.make_model} · from your policy rules`}
+              compareKey={policy.policy_no}
+              ncbAtStakeInr={shown.ncb_at_stake_inr}
+              isUpdating={preview.updating}
+              rowIds={preview.settled?.rowIds}
               selectedRow={selectedRow}
               onSelectRow={
                 step === 'estimate'
@@ -308,18 +309,27 @@ export function FileClaimPage({ session }: Props) {
                   : undefined
               }
             />
+          ) : preview.updating ? (
+            <p role="status" className="receipt-pending">
+              Working out your estimate…
+            </p>
           ) : (
-            <div className="border-ink text-graphite border-2 border-dashed p-5 text-sm">
+            <p className="receipt-pending receipt-empty">
               Choose what happened and when, and your payout estimate appears here.
-            </div>
+            </p>
           )}
-          {preview.data && !preview.data.policy_active ? (
-            <p className="border-alarm text-alarm mt-3 border-2 p-3 text-sm font-semibold">
-              That date is outside your policy period ({policy.start_date} to {policy.end_date}). A
-              claim for it won't be payable.
+          {preview.updating && shown ? (
+            <p className="filing-updating" aria-hidden="true">
+              Updating…
             </p>
           ) : null}
-          <p className="text-graphite mt-3 text-xs">
+          {shown && !shown.policy_active ? (
+            <p role="alert" className="form-alert mt-3">
+              That date is outside your policy period ({policy.start_date} to {policy.end_date}). A
+              claim for it won’t be payable.
+            </p>
+          ) : null}
+          <p className="filing-receipt-note">
             An estimate from the policy rules. The final amount is confirmed after review.
           </p>
         </aside>

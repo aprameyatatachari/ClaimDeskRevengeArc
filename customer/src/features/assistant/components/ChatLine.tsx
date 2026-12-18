@@ -14,12 +14,14 @@ type Props = {
 }
 
 function Speaker({ isCustomer }: { isCustomer: boolean }) {
-  return <span className="text-graphite text-xs font-bold">{isCustomer ? 'You' : 'ClaimDesk'}</span>
+  return (
+    <span className="text-graphite text-xs font-semibold">{isCustomer ? 'You' : 'ClaimDesk'}</span>
+  )
 }
 
 function CustomerText({ text }: { text: string }) {
   return (
-    <p className="border-ink bg-paper-2 mt-1 max-w-[85%] border-2 px-4 py-2.5 text-base leading-relaxed whitespace-pre-line">
+    <p className="bg-midnight text-ivory mt-1 max-w-[85%] rounded-lg rounded-br-sm px-4 py-2.5 text-base leading-relaxed whitespace-pre-line">
       {text}
     </p>
   )
@@ -49,7 +51,7 @@ export function ChatLine({ entry, answers = [], isAsking = false }: Props) {
       <Speaker isCustomer={false} />
       {entry.toolCalls.length > 0 ? (
         <details className="my-2">
-          <summary className="cursor-pointer text-sm font-bold">What ClaimDesk checked</summary>
+          <summary className="cursor-pointer text-sm font-semibold">What ClaimDesk checked</summary>
           <ul aria-label="What ClaimDesk checked" className="mt-1 space-y-0.5">
             {entry.toolCalls.map((call, index) => (
               // A turn's calls never reorder, so their position is a stable key.
@@ -72,7 +74,7 @@ export function ChatLine({ entry, answers = [], isAsking = false }: Props) {
         <div
           className={
             entry.toolCalls.some((call) => call.ok && call.name === 'estimate_payout')
-              ? 'receipt-sheet p-4'
+              ? 'receipt-pending'
               : ''
           }
         >
@@ -85,7 +87,7 @@ export function ChatLine({ entry, answers = [], isAsking = false }: Props) {
             <li key={index} className="flex flex-col">
               <div className="flex flex-col items-start">
                 {total > 1 ? (
-                  <span className="text-graphite text-xs font-bold">
+                  <span className="text-graphite text-xs font-semibold">
                     Question {index + 1} of {total}
                   </span>
                 ) : null}

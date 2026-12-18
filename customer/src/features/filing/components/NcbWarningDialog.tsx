@@ -26,7 +26,7 @@ type Props = {
 export function NcbWarningDialog({ open, payoutInr, ncbAtStakeInr, onSend, onCancel }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => (isOpen ? undefined : onCancel())}>
-      <AlertDialogContent className="receipt-sheet">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>This claim costs more than it pays</AlertDialogTitle>
           <AlertDialogDescription>

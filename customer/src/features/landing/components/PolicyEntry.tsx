@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowRight } from 'lucide-react'
+
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -20,8 +21,8 @@ export function PolicyEntry() {
         })
       }}
     >
-      <div className="entry-fields">
-        <div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5">
           <Label htmlFor="entry-policy">Policy number</Label>
           <Input
             id="entry-policy"
@@ -32,7 +33,7 @@ export function PolicyEntry() {
             onChange={(event) => setPolicyNo(event.target.value)}
           />
         </div>
-        <div>
+        <div className="grid gap-1.5">
           <Label htmlFor="entry-registration">Vehicle registration</Label>
           <Input
             id="entry-registration"
@@ -44,8 +45,8 @@ export function PolicyEntry() {
           />
         </div>
       </div>
-      <Button type="submit" className="entry-submit">
-        Continue with policy <ArrowRight aria-hidden="true" />
+      <Button type="submit" className="mt-4 w-full sm:w-auto">
+        Create your account <ArrowRight aria-hidden="true" />
       </Button>
     </form>
   )

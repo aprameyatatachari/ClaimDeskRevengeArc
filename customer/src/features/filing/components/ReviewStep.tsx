@@ -30,7 +30,7 @@ function Row({
       <dd className="font-semibold">{value}</dd>
       <button
         type="button"
-        className="text-sm font-bold underline underline-offset-4"
+        className="text-link text-sm"
         onClick={() => onEdit(step)}
         aria-label={`Change ${label.toLowerCase()}`}
       >
@@ -47,7 +47,7 @@ export function ReviewStep({ draft, garage, cashless, required, photoCount, onEd
   const cause = CAUSES.find((option) => option.value === draft.cause)?.label ?? draft.cause
   return (
     <div className="space-y-6">
-      <dl className="divide-hairline border-ink divide-y border-y-2">
+      <dl className="divide-hairline border-ink divide-y border-y">
         <Row
           label="What happened"
           value={draft.claimType ? CLAIM_TYPE_LABELS[draft.claimType] : '—'}
@@ -72,14 +72,14 @@ export function ReviewStep({ draft, garage, cashless, required, photoCount, onEd
         />
       </dl>
       {cashless && garage ? (
-        <p className="bg-sky p-4 text-sm">
-          <span className="font-extrabold">Cashless repair.</span> {garage.name} sends its quotation
+        <p className="bg-sky rounded-md p-4 text-sm">
+          <span className="font-semibold">Cashless repair.</span> {garage.name} sends its quotation
           to us and we settle the bill with them directly. You don’t need a repair estimate.
         </p>
       ) : null}
       {missing.length > 0 ? (
-        <div className="bg-marker p-4">
-          <p className="font-extrabold">Still to send after filing</p>
+        <div className="border-amber bg-amber/20 rounded-md border p-4">
+          <p className="font-semibold">Still to send after filing</p>
           <ul className="mt-1 list-inside list-disc text-sm">
             {missing.map((doc) => (
               <li key={doc}>{documentLabel(doc)}</li>
@@ -91,7 +91,9 @@ export function ReviewStep({ draft, garage, cashless, required, photoCount, onEd
           </p>
         </div>
       ) : (
-        <p className="bg-mint text-mint-ink p-4 font-bold">Everything we need is here.</p>
+        <p className="bg-mint text-mint-ink rounded-md p-4 font-semibold">
+          Everything we need is here.
+        </p>
       )}
       <p className="text-graphite text-sm">
         By sending, you confirm what you've told us is true. False claims can void your policy.

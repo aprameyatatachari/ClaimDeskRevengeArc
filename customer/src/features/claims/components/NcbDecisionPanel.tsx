@@ -13,28 +13,29 @@ export function NcbDecisionPanel({ claim }: { claim: ClaimDetail }) {
   const payout = claim.payout?.payout_inr ?? claim.estimated_payable_inr ?? 0
   const stake = claim.ncb_at_stake_inr
   return (
-    <section aria-labelledby="ncb-title" className="border-ink border-2">
-      <h2 id="ncb-title" className="border-ink border-b-2 px-5 py-3 text-lg font-black">
+    <section aria-labelledby="ncb-title" className="task-panel">
+      <h2 id="ncb-title" className="task-title">
         Claim, or keep your <Term term="NCB">no-claim bonus</Term>?
       </h2>
-      <div className="grid grid-cols-2">
-        <div className="border-ink border-r-2 p-5">
-          <p className="text-graphite text-sm">Estimated payout</p>
-          <p className="tabular text-3xl font-black">{formatInr(payout)}</p>
+      <dl className="ncb-compare">
+        <div>
+          <dt>Estimated payout now</dt>
+          <dd className="tabular">{formatInr(payout)}</dd>
         </div>
-        <div className="bg-paper-2 p-5">
-          <p className="text-sm">Bonus at stake</p>
-          <p className="tabular text-3xl font-black">{formatInr(stake)}</p>
+        <div>
+          <dt>Bonus you’d lose at renewal</dt>
+          <dd className="tabular">{formatInr(stake)}</dd>
         </div>
-      </div>
-      <p className="px-5 pt-4 text-sm">
+      </dl>
+      <p className="mt-4 text-sm leading-relaxed">
         A paid claim resets your renewal discount to 0%. Paying for this repair yourself would leave
         you about <strong className="tabular">{formatInr(stake - payout)}</strong> better off at
-        renewal. It's your choice either way.
+        renewal. It’s your choice either way.
       </p>
-      <div className="flex flex-col gap-2 p-5 sm:flex-row">
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
         <Button
-          className="h-12 flex-1 text-base font-bold"
+          size="lg"
+          className="flex-1"
           disabled={decideNcb.isPending}
           onClick={() => decideNcb.mutate('withdraw')}
         >
@@ -44,7 +45,9 @@ export function NcbDecisionPanel({ claim }: { claim: ClaimDetail }) {
           Keep my bonus, withdraw claim
         </Button>
         <Button
-          className="h-12 flex-1 text-base font-bold"
+          size="lg"
+          variant="outline"
+          className="flex-1"
           disabled={decideNcb.isPending}
           onClick={() => decideNcb.mutate('proceed')}
         >
@@ -55,7 +58,7 @@ export function NcbDecisionPanel({ claim }: { claim: ClaimDetail }) {
         </Button>
       </div>
       {decideNcb.isError ? (
-        <p role="alert" className="text-alarm px-5 pb-4 text-sm font-semibold">
+        <p role="alert" className="field-error mt-3">
           {decideNcb.error.message}
         </p>
       ) : null}

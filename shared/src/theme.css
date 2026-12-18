@@ -1,11 +1,18 @@
 /*
- * ClaimDesk design tokens, shared by the customer and ops apps.
+ * ClaimDesk design tokens, shared by the customer and staff apps.
  *
- * World: automotive service manual. Warm paper, graphite entry scenes and
- * rules, square corners. Two highlighters carry meaning, never decoration:
- *   marker (yellow) = something YOU need to do now
- *   sky (blue)      = we are on it / selected
- * Light only: customers file in daylight on a phone; ops work in bright offices.
+ * World: light passing through a headlamp. Midnight ink, warm ivory paper,
+ * brushed aluminium rules and one signal amber. Material detail lives in the
+ * hero artwork; the workspaces are ivory paper with fine ink rules, aligned
+ * rupee columns and whitespace around decisions.
+ *
+ * Status never relies on colour alone: every tone has its own word and icon
+ * (see shared/src/status-tone.ts and desk/StatusMarker.tsx).
+ *   attention (amber)  = someone must act now (the customer, or a reviewer)
+ *   neutral (aluminium) = waiting, in progress, closed
+ *   approval (green)    = approved or paid
+ *   error (red)         = refused, failed
+ * Hex values are mirrored in shared/src/palette.ts, where contrast is tested.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -14,32 +21,40 @@
 @custom-variant data-vertical (&[data-orientation="vertical"]);
 
 :root {
-  --ink: #f2f5fa;
-  --paper: #0a1019;
-  --paper-2: #141e2c;
-  --paper-3: #263649;
-  --graphite: #aab8cb;
-  --rule: #0b0b0b;
-  --hairline: #354354;
-  --marker: #943322;
-  --marker-deep: #f2e600;
-  --sky: #253e61;
-  --sky-deep: #6fc3f7;
-  --sky-ink: #daebff;
-  --mint: #173c34;
-  --mint-ink: #abf1cd;
-  --alarm: #ff998b;
-  --alarm-soft: #47292d;
+  /* Brand materials. */
+  --midnight: #102331;
+  --midnight-deep: #0a1822;
+  --midnight-line: #24394a;
+  --ivory: #f7f4ec;
+  --aluminium: #c1c9cb;
+  --amber: #f2ad43;
+  --amber-deep: #8a5a00;
+  --field: #fffdf8;
 
-  --bay: #0c1420;
-  --bay-line: #73786f;
-  --bay-muted: #c0ccda;
-  --radius: 0.65rem;
+  /* Semantic names every component uses. */
+  --ink: var(--midnight);
+  --paper: var(--ivory);
+  --paper-2: #efeadf;
+  --paper-3: #e2dbcb;
+  --graphite: #4d5c66;
+  --rule: var(--midnight);
+  --hairline: #d6cfbf;
+  --marker: var(--amber);
+  --marker-deep: var(--amber-deep);
+  --sky: #e1e7e9;
+  --sky-deep: #5d7380;
+  --sky-ink: #1d3442;
+  --mint: #dcefe2;
+  --mint-ink: #1e6b43;
+  --alarm: #b3261e;
+  --alarm-soft: #fbe3df;
+
+  --radius: 0.375rem;
   --background: var(--paper);
   --foreground: var(--ink);
-  --card: var(--paper);
+  --card: var(--field);
   --card-foreground: var(--ink);
-  --popover: var(--paper);
+  --popover: var(--field);
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--paper);
@@ -47,29 +62,30 @@
   --secondary-foreground: var(--ink);
   --muted: var(--paper-2);
   --muted-foreground: var(--graphite);
-  --accent: var(--marker);
+  --accent: var(--paper-2);
   --accent-foreground: var(--ink);
   --destructive: var(--alarm);
   --border: var(--hairline);
-  --input: #53637a;
+  --input: #b9b2a3;
   --ring: var(--ink);
-  --chart-1: var(--ink);
+  --chart-1: var(--midnight);
   --chart-2: var(--sky-deep);
-  --chart-3: #d4c300;
-  --chart-4: #8a8a80;
+  --chart-3: var(--amber);
+  --chart-4: var(--aluminium);
   --chart-5: var(--mint-ink);
-  --sidebar: var(--paper-2);
-  --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--ink);
-  --sidebar-primary-foreground: var(--paper);
-  --sidebar-accent: var(--sky);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--hairline);
-  --sidebar-ring: var(--ink);
+  --sidebar: var(--midnight);
+  --sidebar-foreground: var(--ivory);
+  --sidebar-primary: var(--amber);
+  --sidebar-primary-foreground: var(--midnight);
+  --sidebar-accent: var(--midnight-line);
+  --sidebar-accent-foreground: var(--ivory);
+  --sidebar-border: var(--midnight-line);
+  --sidebar-ring: var(--amber);
 }
 
 @theme inline {
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -102,6 +118,14 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  --color-midnight: var(--midnight);
+  --color-midnight-deep: var(--midnight-deep);
+  --color-midnight-line: var(--midnight-line);
+  --color-ivory: var(--ivory);
+  --color-aluminium: var(--aluminium);
+  --color-amber: var(--amber);
+  --color-amber-deep: var(--amber-deep);
+  --color-field: var(--field);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
@@ -119,17 +143,17 @@
   --color-alarm: var(--alarm);
   --color-alarm-soft: var(--alarm-soft);
 
-  --radius-sm: var(--radius);
+  --radius-sm: calc(var(--radius) * 0.75);
   --radius-md: var(--radius);
-  --radius-lg: var(--radius);
-  --radius-xl: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 2);
 
-  --text-display: 3.5rem;
-  --text-display--line-height: 0.95;
+  --text-display: 3.25rem;
+  --text-display--line-height: 0.98;
   --text-display--letter-spacing: -0.035em;
-  --text-headline: 2.25rem;
-  --text-headline--line-height: 1;
-  --text-headline--letter-spacing: -0.03em;
+  --text-headline: 2rem;
+  --text-headline--line-height: 1.05;
+  --text-headline--letter-spacing: -0.025em;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -143,313 +167,148 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings:
-      'ss01',
-      'tnum' 0;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--marker);
-    color: var(--ink);
+    background: var(--amber);
+    color: var(--midnight);
   }
 }
 
-.desk-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1.47rem;
-  font-weight: 850;
-  letter-spacing: -0.065em;
-  line-height: 1;
-}
-.desk-wordmark svg {
-  width: 1.8rem;
-  height: 1.8rem;
-  stroke-width: 1.65;
-}
-.entry-mast .desk-wordmark svg {
-  color: var(--marker);
-}
-.registration-plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55em;
-  border: 1.5px solid currentColor;
-  border-radius: 0.25em;
-  padding: 0.22em 0.45em;
-  font-size: 0.9rem;
-  font-weight: 760;
-  letter-spacing: 0.07em;
-  font-variant-numeric: tabular-nums;
-}
-.registration-plate::before,
-.registration-plate::after {
-  content: '';
-  width: 0.2em;
-  height: 0.2em;
-  background: currentColor;
-  border-radius: 100%;
-}
-.ticket-stub {
-  background: var(--paper-2);
-  font-variant-numeric: tabular-nums;
-}
-.ticket-stub {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.85rem;
-}
-.ticket-stub > span:first-child {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.ticket-stub > strong {
-  font-size: 1.12rem;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-}
-.ticket-stub > time {
-  font-size: 0.73rem;
-  color: var(--graphite);
-}
-.policy-strip {
-  background: var(--bay);
-  color: var(--paper);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.3rem 1.5rem;
-}
-.policy-strip img {
-  width: min(40%, 17rem);
-  height: 5.5rem;
-  object-fit: contain;
-}
-.receipt-sheet {
-  position: relative;
-  border: 1px solid var(--ink);
-  border-top: 4px solid var(--ink);
-  background: var(--paper);
-}
-.receipt-sheet::after {
-  content: '';
-  position: absolute;
-  inset: auto -1px -5px;
-  height: 5px;
-  background:
-    linear-gradient(135deg, var(--ink) 25%, transparent 25%) 0 0/8px 8px,
-    linear-gradient(225deg, var(--ink) 25%, transparent 25%) 0 0/8px 8px;
-}
-.receipt-sheet summary {
-  list-style: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px dashed var(--graphite);
-  padding: 0.8rem 1rem;
-  font-weight: 750;
-  font-size: 0.9rem;
-}
-.receipt-sheet summary::-webkit-details-marker {
-  display: none;
-}
-.receipt-sheet details[open] summary svg {
-  transform: rotate(180deg);
-}
-body {
-  color-scheme: dark;
-}
-body h1 {
-  font-weight: 540;
-  letter-spacing: -0.055em;
-}
-body h2 {
-  letter-spacing: -0.03em;
-}
-body .border-ink {
-  border-color: var(--hairline);
-}
-body .ticket,
-body .receipt-sheet {
-  border: 1px solid var(--hairline);
-  background: var(--paper-2);
-  box-shadow: none;
-  border-radius: 0.8rem;
-}
-body .ticket-perforation {
-  border: 0;
-}
-body .ticket-perforation::before,
-body .ticket-perforation::after,
-body .receipt-sheet::after {
-  display: none;
-}
-body .ticket-stub {
-  background: transparent;
-  color: var(--graphite);
-}
-body .ticket-table {
-  background: transparent;
-  padding: 0;
-}
-body .ticket[aria-current='true'] {
-  background: var(--sky);
-}
-body [data-slot='button'] {
-  border-radius: 99px;
-}
-body .vehicle-horizon {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    radial-gradient(60% 120% at 72% 70%, #ff2a3a1f, transparent 70%),
-    linear-gradient(180deg, #0a0d14, #06080d);
-  border: 1px solid #ff3b4a26;
-  border-radius: 0.9rem;
-  padding: clamp(2rem, 5vw, 4rem);
-  color: white;
-}
-body .desk-wordmark svg {
-  color: #ff806a;
-}
-body .marker-text {
-  color: var(--ink);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .night-experience .road-index a,
-  .mast-inner nav a,
-  .review-nav nav a {
-    transition:
-      color 150ms ease,
-      background-color 150ms ease;
-  }
-  .portal-action,
-  [data-slot='button']:enabled {
-    transition:
-      background-color 150ms ease,
-      color 150ms ease,
-      scale 120ms ease,
-      box-shadow 150ms ease;
-  }
-  .portal-action:active,
-  [data-slot='button']:enabled:active {
-    scale: 0.975;
-  }
-  [data-slot='input'],
-  [data-slot='textarea'] {
-    transition:
-      border-color 140ms ease,
-      box-shadow 140ms ease;
-  }
-  .road-scroll svg,
-  .portal-action svg,
-  .ticket svg {
-    transition: translate 180ms ease;
-  }
-  .portal-action:is(:hover, :focus-visible) svg {
-    translate: 2px -2px;
-  }
-  .road-scroll:is(:hover, :focus-visible) svg {
-    translate: 0 3px;
-  }
-  .receipt-sheet summary svg {
-    transition: transform 180ms ease;
-  }
-  .ticket[aria-current] {
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease;
-  }
-}
 @utility tabular {
   font-variant-numeric: tabular-nums;
+  font-feature-settings:
+    'tnum' 1,
+    'cv11';
+}
+
+/* Display type: the public grotesk, used for page titles and big figures. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+/* A fine ink rule above a block, the receipt and ledger grammar. */
+@utility ruled {
+  border-top: 1px solid var(--ink);
 }
 
 /* A highlighter stroke behind inline text: the customer's next step. */
 @utility marker-text {
   background: linear-gradient(
-    transparent 12%,
-    var(--marker) 12%,
-    var(--marker) 88%,
-    transparent 88%
+    transparent 14%,
+    color-mix(in oklab, var(--amber) 55%, transparent) 14%,
+    color-mix(in oklab, var(--amber) 55%, transparent) 86%,
+    transparent 86%
   );
   box-decoration-break: clone;
   padding-inline: 0.15em;
 }
 
-/*
- * Claim tickets: a paper ticket lying on the desk. The stub is split from the body by a
- * dashed perforation with a punched notch at each end. Hover lifts the ticket off the table.
- */
-@utility ticket {
-  position: relative;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: 0 1px 0 var(--ink);
-  transition:
-    transform 150ms var(--ease-out-expo),
-    box-shadow 150ms var(--ease-out-expo);
-  &:hover,
-  &:focus-within {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 18px -10px rgb(11 11 11 / 0.45);
-  }
-  /* The selected ticket in a keyboard-driven list. */
-  &[aria-current='true'] {
-    background: var(--sky);
-  }
-  &:has(:focus-visible) {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    &:hover,
-    &:focus-within {
-      transform: none;
-    }
-  }
+/* ClaimDesk's typographic wordmark with its small lens mark. */
+.desk-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.desk-wordmark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
 }
 
-/* The dashed tear line between stub and body, with a notch punched at the top and bottom. */
-@utility ticket-perforation {
-  position: relative;
-  border-left: 2px dashed var(--ink);
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    left: -10px;
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--ink);
-    border-radius: 9999px;
-    background: var(--ticket-table, var(--paper-2));
-  }
-  &::before {
-    top: -11px;
-    clip-path: inset(50% 0 0 0);
-  }
-  &::after {
-    bottom: -11px;
-    clip-path: inset(0 0 50% 0);
-  }
+.registration-plate {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 0.2rem;
+  padding: 0.12em 0.45em;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* The surface tickets lie on: the notches show this colour through the paper. */
-@utility ticket-table {
-  --ticket-table: var(--paper-2);
-  background: var(--paper-2);
+/* Status markers: tone, icon and word together. */
+.status-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem 0.18rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.status-marker svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+}
+.status-marker[data-size='lg'] {
+  font-size: 0.875rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+}
+.status-marker[data-size='lg'] svg {
+  width: 1rem;
+  height: 1rem;
+}
+.status-marker[data-tone='attention'] {
+  background: var(--amber);
+  color: var(--midnight);
+}
+.status-marker[data-tone='neutral'] {
+  background: var(--sky);
+  color: var(--sky-ink);
+}
+.status-marker[data-tone='approval'] {
+  background: var(--mint);
+  color: var(--mint-ink);
+}
+.status-marker[data-tone='error'] {
+  background: var(--alarm-soft);
+  color: var(--alarm);
+}
+
+/* The one tinted pulse behind a status that just changed (see useStatusFlash). */
+.status-flash {
+  position: relative;
+  isolation: isolate;
+}
+.status-flash > [data-flash] {
+  position: absolute;
+  inset: -0.25rem -0.5rem;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--amber);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='button']:enabled,
+  [data-slot='input'],
+  [data-slot='textarea'] {
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      box-shadow 140ms ease;
+  }
 }

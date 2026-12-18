@@ -57,7 +57,7 @@ export function GarageStep({ draft, update, homeCity }: Props) {
             aria-pressed={name === city}
             onClick={() => setCity(name)}
             className={cn(
-              'border-ink h-10 border-2 px-3 text-sm font-bold transition-colors duration-150',
+              'border-ink h-9 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150',
               name === city ? 'bg-ink text-paper' : 'hover:bg-paper-2',
             )}
           >
@@ -67,7 +67,7 @@ export function GarageStep({ draft, update, homeCity }: Props) {
       </div>
       <RadioGroup
         aria-label={`Garages in ${city}`}
-        className="divide-ink border-ink divide-y-2 border-y-2"
+        className="divide-hairline border-ink divide-y border-y"
         value={draft.garageId ?? ''}
         onValueChange={(garageId) => update({ garageId })}
       >
@@ -75,12 +75,12 @@ export function GarageStep({ draft, update, homeCity }: Props) {
           <Label
             key={garage.garage_id}
             htmlFor={`garage-${garage.garage_id}`}
-            className="has-[[data-state=checked]]:bg-sky flex cursor-pointer items-center gap-3 px-2 py-4"
+            className="has-[[data-state=checked]]:bg-paper-2 flex cursor-pointer items-center gap-3 px-2 py-4"
           >
             <RadioGroupItem id={`garage-${garage.garage_id}`} value={garage.garage_id} />
-            <span className="flex-1 text-base font-bold">{garage.name}</span>
+            <span className="flex-1 text-base font-semibold">{garage.name}</span>
             {garage.network ? (
-              <span className="bg-mint text-mint-ink inline-flex items-center gap-1 px-2 py-0.5 text-xs font-extrabold uppercase">
+              <span className="bg-mint text-mint-ink inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold uppercase">
                 <BadgeCheck aria-hidden="true" className="size-3.5" />
                 Cashless
               </span>
