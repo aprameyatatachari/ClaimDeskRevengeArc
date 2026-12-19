@@ -9,6 +9,7 @@ from typing import Any
 from app.features.auth.roles import Role
 from app.features.claims import activity, progress, take_back
 from app.features.claims.authority import can_decide, transitions_for
+from app.features.claims.decision_eta import AWAITING_DECISION, decision_eta, review_durations
 from app.features.claims.escalation import ESCALATION_LABELS, EscalationTag
 from app.features.claims.ops_service import allowed_transitions
 from app.features.claims.repository import ClaimRecord, list_claims
@@ -134,11 +135,30 @@ def customer_claim_summary(record: ClaimRecord, garage: GarageRecord | None) -> 
     return summary
 
 
+def _decision_eta_view(
+    connection: sqlite3.Connection, record: ClaimRecord, now: datetime
+) -> dict[str, Any] | None:
+    # Reading every claim's history is only worth it while a decision is awaited.
+    if record.status not in AWAITING_DECISION:
+        return None
+    eta = decision_eta(record, review_durations(activity.list_all_events(connection)), now)
+    if eta is None:
+        return None
+    return {
+        "expected_at": to_iso(eta.expected_at),
+        "latest_at": to_iso(eta.latest_at),
+        "basis": eta.basis.value,
+        "sample_size": eta.sample_size,
+        "is_overdue": eta.is_overdue,
+    }
+
+
 def customer_claim_detail(connection: sqlite3.Connection, record: ClaimRecord) -> dict[str, Any]:
     """Everything the customer may see about their claim, and nothing internal."""
     garage = get_garage(connection, record.garage_id) if record.garage_id else None
     hide_money = record.status in progress.HIDDEN_PAYOUT_STATUSES
     payout = None if hide_money else record.decision.get("payout")
+    now = now_ist()
     events = activity.list_events(connection, record.claim_id)
     timeline = [
         {"at": to_iso(event.at), "event_type": event.event_type, "message": event.public_message}
@@ -161,9 +181,10 @@ def customer_claim_detail(connection: sqlite3.Connection, record: ClaimRecord) -
         "can_upload": is_open,
         "can_withdraw": is_open,
         "needs_ncb_decision": record.status == ClaimStatus.CUSTOMER_CONFIRMATION_PENDING,
+        "decision_eta": _decision_eta_view(connection, record, now),
         # Until when the customer may take the claim back to edit it; None once they can't.
         "take_back_until": to_iso(take_back.take_back_deadline(record))
-        if take_back.can_take_back(record, events, now_ist())
+        if take_back.can_take_back(record, events, now)
         else None,
     }
 

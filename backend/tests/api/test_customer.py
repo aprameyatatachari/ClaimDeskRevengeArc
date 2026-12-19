@@ -254,3 +254,16 @@ def test_policy_health_counts_a_fast_tracked_claim(client: TestClient) -> None:
     assert after["approved_claims_this_year"] == before["approved_claims_this_year"] + 1
     assert after["idv_left_inr"] == before["idv_left_inr"] - 6750
     assert after["end_date"] == before["end_date"]
+
+
+def test_a_claim_in_review_says_when_to_expect_a_decision(client: TestClient) -> None:
+    sign_in(client, *NEHA)
+    expensive = [{"item": "Door", "part_type": "metal", "amount_inr": 60_000}]
+
+    in_review = file_with_photo(client, garage_id="G-02", estimate=expensive).json()
+    decided = client.get("/api/customer/claims/CL-0104").json()
+
+    assert in_review["status"] == "under_review"
+    assert in_review["decision_eta"]["basis"] == "promise"
+    assert in_review["decision_eta"]["is_overdue"] is False
+    assert decided["decision_eta"] is None

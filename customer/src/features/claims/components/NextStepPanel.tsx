@@ -3,6 +3,7 @@ import { Clock } from 'lucide-react'
 
 import type { ClaimDetail } from '../types'
 import { OWNER_LABEL } from '../next-action-owner'
+import { DecisionEtaNote } from './DecisionEtaNote'
 
 /** The one thing to know about this claim right now: who moves next, and by when. */
 export function NextStepPanel({ claim }: { claim: ClaimDetail }) {
@@ -18,7 +19,9 @@ export function NextStepPanel({ claim }: { claim: ClaimDetail }) {
         {action.title}
       </h2>
       <p className="next-step-detail">{action.detail}</p>
-      {action.due_at ? (
+      {claim.decision_eta ? (
+        <DecisionEtaNote eta={claim.decision_eta} />
+      ) : action.due_at ? (
         <p className="next-step-due">
           <Clock aria-hidden="true" />
           {yours ? 'Please do this by' : 'Expected by'} {formatDateTime(action.due_at)} (

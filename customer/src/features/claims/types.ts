@@ -34,6 +34,16 @@ export type ClaimSummary = {
 export type TimelineEntry = { at: string; event_type: string; message: string }
 export type InboxMessage = { at: string; template: string; message: string }
 
+/** When a claim in review is likely to be decided. */
+export type DecisionEta = {
+  expected_at: string
+  latest_at: string
+  /** From how long past reviews took, or our 48-hour promise when there are too few. */
+  basis: 'history' | 'promise'
+  sample_size: number
+  is_overdue: boolean
+}
+
 export type ClaimDetail = ClaimSummary & {
   documents: Documents
   estimate: EstimateLine[]
@@ -44,6 +54,8 @@ export type ClaimDetail = ClaimSummary & {
   can_upload: boolean
   can_withdraw: boolean
   needs_ncb_decision: boolean
+  /** Set only while someone is reviewing the claim. */
+  decision_eta: DecisionEta | null
   /** Until when the customer may take the claim back to edit it; null once they can't. */
   take_back_until: string | null
 }

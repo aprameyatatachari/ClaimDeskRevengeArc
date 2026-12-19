@@ -1169,6 +1169,13 @@
   width: 1rem;
   height: 1rem;
 }
+.next-step-eta-basis {
+  margin-top: 0.3rem;
+  max-width: 60ch;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--aluminium);
+}
 .take-back {
   display: flex;
   flex-wrap: wrap;
