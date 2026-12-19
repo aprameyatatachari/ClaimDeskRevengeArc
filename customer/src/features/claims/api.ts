@@ -47,6 +47,11 @@ export function withdrawClaim(claimId: string): Promise<ClaimDetail> {
   })
 }
 
+/** Where the claim downloads from as a PDF; a plain link, so the browser saves the file. */
+export function claimPdfUrl(claimId: string): string {
+  return `/api/customer/claims/${encodeURIComponent(claimId)}/pdf`
+}
+
 export type TakenBack = { claim: ClaimDetail; draft: ClaimAnswers }
 
 export function takeBackClaim(claimId: string): Promise<TakenBack> {

@@ -14,6 +14,7 @@ import { useClaim, useClaimSummary } from '../use-claim'
 import { AddMissingPanel } from './AddMissingPanel'
 import { ClaimHeader } from './ClaimHeader'
 import { ClaimTimeline } from './ClaimTimeline'
+import { DownloadClaimLink } from './DownloadClaimLink'
 import { MessagesList } from './MessagesList'
 import { NcbDecisionPanel } from './NcbDecisionPanel'
 import { NextStepPanel } from './NextStepPanel'
@@ -130,6 +131,7 @@ export function ClaimPage() {
               </ul>
             )}
           </section>
+          <DownloadClaimLink claimId={data.claim_id} />
           {data.can_withdraw ? <WithdrawButton claimId={data.claim_id} /> : null}
         </aside>
       </div>
