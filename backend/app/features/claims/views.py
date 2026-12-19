@@ -12,6 +12,7 @@ from app.features.claims.authority import can_decide, transitions_for
 from app.features.claims.decision_eta import AWAITING_DECISION, decision_eta, review_durations
 from app.features.claims.escalation import ESCALATION_LABELS, EscalationTag
 from app.features.claims.ops_service import allowed_transitions
+from app.features.claims.photo_date import check_photo_date
 from app.features.claims.repository import ClaimRecord, list_claims
 from app.features.engine import (
     APPROVED_STATUSES,
@@ -102,6 +103,19 @@ def _photos_view(
         }
         for photo in activity.list_photos(connection, record.claim_id)
     ]
+
+
+def _ops_photos_view(connection: sqlite3.Connection, record: ClaimRecord) -> list[dict[str, Any]]:
+    """Photos with their date check. For ops only: the customer is never told a photo looks off."""
+    photos = {photo.photo_id: photo for photo in activity.list_photos(connection, record.claim_id)}
+    view = _photos_view(connection, record, OPS_PHOTO_URL)
+    for entry in view:
+        photo = photos[entry["photo_id"]]
+        entry["taken_at"] = to_iso(photo.taken_at) if photo.taken_at else None
+        entry["date_check"] = check_photo_date(
+            photo.taken_at, record.incident_date, photo.uploaded_at
+        ).value
+    return view
 
 
 def _claim_basics(record: ClaimRecord) -> dict[str, Any]:
@@ -274,7 +288,7 @@ def ops_claim_detail(
         "documents": _documents_view(record, garage),
         "estimate": _estimate_view(record),
         "decision": record.decision,
-        "photos": _photos_view(connection, record, OPS_PHOTO_URL),
+        "photos": _ops_photos_view(connection, record),
         "history": events,
         "notifications": outbox,
         "reminders_sent": record.reminders_sent,

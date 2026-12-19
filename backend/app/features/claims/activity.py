@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from app.features.claims.photo_date import read_taken_at
 from app.features.engine import ClaimStatus, Template
 from app.shared.clock import from_iso, to_iso
 
@@ -47,6 +48,7 @@ class PhotoMeta:
     media_type: str
     size_bytes: int
     uploaded_at: datetime
+    taken_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -169,18 +171,27 @@ def save_photo(
     media_type: str,
     content: bytes,
 ) -> int:
+    taken_at = read_taken_at(content)
     cursor = connection.execute(
         "INSERT INTO claim_photos (claim_id, filename, media_type, size_bytes, content, "
-        "uploaded_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (claim_id, filename, media_type, len(content), content, to_iso(at)),
+        "uploaded_at, taken_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            claim_id,
+            filename,
+            media_type,
+            len(content),
+            content,
+            to_iso(at),
+            to_iso(taken_at) if taken_at else None,
+        ),
     )
     return int(cursor.lastrowid or 0)
 
 
 def list_photos(connection: sqlite3.Connection, claim_id: str) -> list[PhotoMeta]:
     rows = connection.execute(
-        "SELECT photo_id, claim_id, filename, media_type, size_bytes, uploaded_at "
-        "FROM claim_photos WHERE claim_id = ? ORDER BY photo_id",
+        "SELECT photo_id, claim_id, filename, media_type, size_bytes, uploaded_at, "
+        "taken_at FROM claim_photos WHERE claim_id = ? ORDER BY photo_id",
         (claim_id,),
     ).fetchall()
     return [
@@ -191,6 +202,7 @@ def list_photos(connection: sqlite3.Connection, claim_id: str) -> list[PhotoMeta
             media_type=row["media_type"],
             size_bytes=row["size_bytes"],
             uploaded_at=_timestamp(row["uploaded_at"]),
+            taken_at=from_iso(row["taken_at"]) if row["taken_at"] else None,
         )
         for row in rows
     ]

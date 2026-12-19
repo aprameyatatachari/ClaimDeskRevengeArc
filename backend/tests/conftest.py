@@ -62,6 +62,19 @@ def png_bytes(color: str = "red") -> bytes:
     return buffer.getvalue()
 
 
+EXIF_IFD = 0x8769
+DATE_TIME_ORIGINAL = 0x9003
+
+
+def jpeg_bytes(taken_at: str) -> bytes:
+    """A photo whose camera recorded this time, written the way cameras do."""
+    exif = Image.Exif()
+    exif.get_ifd(EXIF_IFD)[DATE_TIME_ORIGINAL] = taken_at
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(buffer, format="JPEG", exif=exif)
+    return buffer.getvalue()
+
+
 DEMO_PASSWORD = "claimdesk-demo"
 ADMIN_EMAIL = "admin@claimdesk.test"
 SENIOR_OPS_EMAIL = "senior@claimdesk.test"

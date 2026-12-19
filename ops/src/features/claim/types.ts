@@ -23,6 +23,12 @@ export type OutboxMessage = {
   notification_id?: number
 }
 
+/** A photo with what the camera recorded, compared with the incident date. */
+export type OpsPhoto = Photo & {
+  taken_at: string | null
+  date_check: 'ok' | 'before_incident' | 'after_upload' | 'unknown'
+}
+
 export type OpsClaim = QueueRow & {
   policy: Policy
   declarations: {
@@ -34,7 +40,7 @@ export type OpsClaim = QueueRow & {
   documents: Documents
   estimate: EstimateLine[]
   decision: Decision
-  photos: Photo[]
+  photos: OpsPhoto[]
   history: HistoryEvent[]
   notifications: OutboxMessage[]
   reminders_sent: number

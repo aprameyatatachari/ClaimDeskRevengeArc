@@ -157,6 +157,8 @@ MIGRATIONS: dict[int, tuple[str, ...]] = {
     2: ("ALTER TABLE claims ADD COLUMN escalation_tag TEXT",),
     # A removed garage stays for the claims that used it but is no longer offered.
     3: ("ALTER TABLE garages ADD COLUMN active INTEGER NOT NULL DEFAULT 1",),
+    # The camera's own time, read once at upload. Photos uploaded before this stay unknown.
+    4: ("ALTER TABLE claim_photos ADD COLUMN taken_at TEXT",),
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 
