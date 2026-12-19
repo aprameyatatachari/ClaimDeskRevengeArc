@@ -41,6 +41,7 @@ The customer is having a bad day. Every screen answers three questions: what is 
 | "Should I claim?" check without filing | Weighs a repair against the no-claim bonus it would cost, with the real policy, before anything is filed. | Built  |
 | Roadside mode: safety steps, 112 and 1033, time and place saved in one tap, photos, nearby cashless garages | The facts that fade first are kept on the phone at the scene; the claim itself can wait until the customer is calmer. | Built  |
 | Fill the estimate from a photo of the garage's quote | Read in the browser with tesseract.js, so the photo never leaves the phone. Checks the lines against the printed total and always asks the customer to check them. | Built  |
+| Rate how a finished claim was handled | One question with an optional comment. Declined customers are asked too, so the average isn't flattered. | Built  |
 | WhatsApp or SMS updates                                                                   | Needs a messaging provider. The outbox is ready for one.                                                                                         | Later  |
 | Video self-inspection                                                                     | Text-only AI cannot read it; a human surveyor flow is a separate product.                                                                        | Later  |
 | Filing assistant (Level 3, option 3A)                                                     | Some people would rather describe the accident than fill a form. It asks for what's missing and files only after they confirm. Needs an LLM key. | Built  |
@@ -67,6 +68,7 @@ The ops person is on claim number 200 of the day. Every screen answers: what nee
 | Keyboard shortcuts in the queue (`/` search, `j`/`k` move, `Enter` open)                              | Speed on claim 200.                                                                                                                                                   | Built  |
 | Ready-made messages per rule | Filled with the claim's own dates, documents and amounts. Never says an open claim may be refused, and never overwrites typed words. | Built  |
 | Photo date check | Shows when the camera says each photo was taken and flags those from before the incident. A hint for the reviewer only: it changes no rule, and the customer never sees it. | Built  |
+| Customer ratings on the claim and in analytics | Average, spread and the latest low scores, each linked to its claim. | Built  |
 | Bulk actions                                                                                          | Risky with money; one claim at a time is safer for now.                                                                                                               | Later  |
 | Reviewer copilot (Level 3, option 3B)                                                                 | Investigates a review claim with tools and proposes a decision, clause references and a draft message; the reviewer applies, edits or dismisses it. Needs an LLM key. | Built  |
 

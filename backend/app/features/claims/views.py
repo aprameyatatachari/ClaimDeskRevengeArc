@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from app.features.auth.roles import Role
-from app.features.claims import activity, progress, take_back
+from app.features.claims import activity, progress, ratings, take_back
 from app.features.claims.authority import can_decide, transitions_for
 from app.features.claims.decision_eta import AWAITING_DECISION, decision_eta, review_durations
 from app.features.claims.escalation import ESCALATION_LABELS, EscalationTag
@@ -195,6 +195,8 @@ def customer_claim_detail(connection: sqlite3.Connection, record: ClaimRecord) -
         "can_upload": is_open,
         "can_withdraw": is_open,
         "needs_ncb_decision": record.status == ClaimStatus.CUSTOMER_CONFIRMATION_PENDING,
+        "can_rate": ratings.can_rate(record),
+        "rating": ratings.rating_view(ratings.get_rating(connection, record.claim_id)),
         "decision_eta": _decision_eta_view(connection, record, now),
         # Until when the customer may take the claim back to edit it; None once they can't.
         "take_back_until": to_iso(take_back.take_back_deadline(record))
@@ -301,4 +303,5 @@ def ops_claim_detail(
         else allowed_transitions(record.status),
         "can_decide": can_decide(viewer_role) if viewer_role else True,
         "customer_view": customer_claim_summary(record, garage),
+        "rating": ratings.rating_view(ratings.get_rating(connection, record.claim_id)),
     }

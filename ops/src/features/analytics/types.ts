@@ -38,5 +38,13 @@ export type Analytics = {
   }
   intake: { date: string; claims: number }[]
   ncb_advisory: { advised: number; proceeded: number; withdrawn: number; waiting: number }
+  satisfaction: {
+    rated_claims: number
+    rateable_claims: number
+    /** 1 to 5, or null before the first rating. */
+    average_score: number | null
+    by_score: Record<string, number>
+    latest_low: { claim_id: string; score: number; comment: string; rated_at: string }[]
+  }
   document_chase: { docs_pending: number; reminders_sent: number; auto_closed: number }
 }

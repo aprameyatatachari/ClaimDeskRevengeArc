@@ -44,6 +44,9 @@ export type DecisionEta = {
   is_overdue: boolean
 }
 
+/** How the customer rated the way a finished claim was handled. */
+export type Rating = { score: number; comment: string; rated_at: string }
+
 export type ClaimDetail = ClaimSummary & {
   documents: Documents
   estimate: EstimateLine[]
@@ -54,6 +57,9 @@ export type ClaimDetail = ClaimSummary & {
   can_upload: boolean
   can_withdraw: boolean
   needs_ncb_decision: boolean
+  /** True once the claim is settled or declined; the rating given can still be changed. */
+  can_rate: boolean
+  rating: Rating | null
   /** Set only while someone is reviewing the claim. */
   decision_eta: DecisionEta | null
   /** Until when the customer may take the claim back to edit it; null once they can't. */

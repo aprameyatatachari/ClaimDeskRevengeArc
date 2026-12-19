@@ -47,6 +47,13 @@ export function withdrawClaim(claimId: string): Promise<ClaimDetail> {
   })
 }
 
+export function rateClaim(claimId: string, score: number, comment: string): Promise<ClaimDetail> {
+  return apiFetch(`/api/customer/claims/${encodeURIComponent(claimId)}/rating`, {
+    method: 'PUT',
+    body: JSON.stringify({ score, comment }),
+  })
+}
+
 /** Where the claim downloads from as a PDF; a plain link, so the browser saves the file. */
 export function claimPdfUrl(claimId: string): string {
   return `/api/customer/claims/${encodeURIComponent(claimId)}/pdf`

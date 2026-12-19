@@ -21,6 +21,7 @@ from app.features.engine import (
 )
 
 MAX_DESCRIPTION_LENGTH = 2_000
+MAX_RATING_COMMENT_LENGTH = 500
 MAX_ITEM_LENGTH = 120
 MAX_ESTIMATE_LINES = 50
 MAX_AMOUNT_INR = 100_000_000
@@ -191,6 +192,15 @@ class GarageQuoteIn(BaseModel):
     """The partner garage's quotation for a cashless claim."""
 
     estimate: Annotated[list[EstimateLineIn], Field(min_length=1, max_length=MAX_ESTIMATE_LINES)]
+
+
+class RatingIn(BaseModel):
+    """How the customer rates the way their claim was handled, 1 (very poor) to 5 (very good)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    score: Annotated[int, Field(ge=1, le=5, strict=True)]
+    comment: Annotated[str, Field(max_length=MAX_RATING_COMMENT_LENGTH)] = ""
 
 
 class OpsUpdateIn(BaseModel):

@@ -9,6 +9,7 @@ from statistics import mean, median
 from typing import Any
 
 from app.features.claims.activity import list_all_events, list_notifications
+from app.features.claims.ratings import summarise_ratings
 from app.features.claims.repository import ClaimRecord, list_claims
 from app.features.engine import (
     APPROVED_STATUSES,
@@ -192,6 +193,7 @@ def build_analytics(connection: sqlite3.Connection, now: datetime) -> dict[str, 
         "garages": _garages(connection, records),
         "intake": _intake(records, now),
         "ncb_advisory": _ncb_outcomes(records),
+        "satisfaction": summarise_ratings(connection, records),
         "document_chase": {
             "docs_pending": sum(1 for r in records if r.status == ClaimStatus.DOCS_PENDING),
             "reminders_sent": sum(r.reminders_sent for r in records),
