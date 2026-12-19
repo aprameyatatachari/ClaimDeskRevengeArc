@@ -26,6 +26,10 @@ describe('PolicyHealthCard', () => {
     expect(screen.getByText('Worth ₹4,200 off your renewal')).toBeInTheDocument()
     expect(screen.getByText('1 of 2 claims left')).toBeInTheDocument()
     expect(screen.getByText('in 109 days')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Check before you file' })).toHaveAttribute(
+      'href',
+      '/should-i-claim',
+    )
   })
 
   it("shows the policy's own figures while this year's usage loads", () => {

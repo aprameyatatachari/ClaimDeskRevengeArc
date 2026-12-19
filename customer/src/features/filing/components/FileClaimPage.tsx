@@ -11,6 +11,7 @@ import type { ClaimDetail } from '@/features/claims/types'
 import { Receipt } from '@/features/receipt'
 import type { Session } from '@/features/session/api'
 import { useArrival } from '@/shared/lib/motion'
+import { todayIso } from '@/shared/lib/today'
 
 import { fetchGarages, fetchMeta, fileClaim } from '../api'
 import {
@@ -33,11 +34,6 @@ import { SubmissionStamp } from './SubmissionStamp'
 import { WhatHappenedStep } from './WhatHappenedStep'
 
 const STEP_TRAVEL_PX = 10
-
-function todayIso(): string {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
-}
 
 type Props = { session: Session }
 

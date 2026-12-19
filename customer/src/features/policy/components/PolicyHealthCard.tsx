@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Policy } from '@claimdesk/shared/api-types'
+import { Link } from 'react-router'
 import { formatDate, formatInr } from '@claimdesk/shared/format'
 
 import { Progress } from '@/shared/ui/progress'
@@ -99,6 +100,12 @@ export function PolicyHealthCard({ policy }: { policy: Policy }) {
           </Detail>
         </div>
       </dl>
+      <p className="policy-health-check">
+        Not sure a repair is worth a claim?{' '}
+        <Link to="/should-i-claim" className="text-link">
+          Check before you file
+        </Link>
+      </p>
     </section>
   )
 }
