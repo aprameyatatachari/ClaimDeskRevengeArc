@@ -9,6 +9,7 @@ import {
   FileClaimPage,
   LandingPage,
   MyClaimsPage,
+  RoadsidePage,
 } from './pages'
 import { WithSession } from './WithSession'
 
@@ -32,6 +33,14 @@ export const router = createBrowserRouter([
         element: (
           <WithSession
             render={(session) => <FileClaimPage key={session.policy.policy_no} session={session} />}
+          />
+        ),
+      },
+      {
+        path: 'roadside',
+        element: (
+          <WithSession
+            render={(session) => <RoadsidePage key={session.policy.policy_no} session={session} />}
           />
         ),
       },

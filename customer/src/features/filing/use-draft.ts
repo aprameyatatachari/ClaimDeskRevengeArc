@@ -15,12 +15,13 @@ export function storeDraft(policyNo: string, draft: ClaimDraft): void {
  * customer has already begun is never overwritten: returns false and leaves it as it was.
  */
 export function beginDraft(policyNo: string, answers: Partial<ClaimDraft>): boolean {
-  if (readStored(policyNo).claimType !== null) return false
+  if (readDraft(policyNo).claimType !== null) return false
   storeDraft(policyNo, { ...EMPTY_DRAFT, ...answers })
   return true
 }
 
-function readStored(policyNo: string): ClaimDraft {
+/** The draft kept on this device for a policy, or an empty one. */
+export function readDraft(policyNo: string): ClaimDraft {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + policyNo)
     if (!raw) return EMPTY_DRAFT
@@ -39,7 +40,7 @@ function readStored(policyNo: string): ClaimDraft {
 
 /** The claim draft for one policy, saved on this device as the customer types. */
 export function useDraft(policyNo: string) {
-  const [draft, setDraft] = useState<ClaimDraft>(() => readStored(policyNo))
+  const [draft, setDraft] = useState<ClaimDraft>(() => readDraft(policyNo))
   const [hasSavedDraft] = useState(() => localStorage.getItem(STORAGE_PREFIX + policyNo) !== null)
 
   useEffect(() => {

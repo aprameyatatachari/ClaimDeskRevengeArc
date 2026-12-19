@@ -48,3 +48,14 @@ export function readReopenedClaim(state: unknown): ReopenedClaim | null {
   if (typeof takenBackFrom !== 'string' || !Array.isArray(photos)) return null
   return { takenBackFrom, photos: photos.filter((photo) => photo instanceof File) }
 }
+
+/** Photos taken in roadside mode, handed to the filing form through router state. */
+export type ScenePhotos = { scenePhotos: File[] }
+
+/** Read roadside photos from router state, or null when the form wasn't opened from there. */
+export function readScenePhotos(state: unknown): File[] | null {
+  if (typeof state !== 'object' || state === null || !('scenePhotos' in state)) return null
+  const { scenePhotos } = state as { scenePhotos: unknown }
+  if (!Array.isArray(scenePhotos)) return null
+  return scenePhotos.filter((photo) => photo instanceof File)
+}

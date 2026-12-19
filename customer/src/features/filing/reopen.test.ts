@@ -1,4 +1,4 @@
-import { draftFromAnswers, readReopenedClaim, type ClaimAnswers } from './reopen'
+import { draftFromAnswers, readReopenedClaim, readScenePhotos, type ClaimAnswers } from './reopen'
 
 const ANSWERS: ClaimAnswers = {
   claim_type: 'accident',
@@ -55,4 +55,15 @@ describe('readReopenedClaim', () => {
       expect(readReopenedClaim(state)).toBeNull()
     },
   )
+})
+
+describe('readScenePhotos', () => {
+  it('keeps only the photos, and tells "none taken" from "not from the roadside"', () => {
+    const photo = new File(['x'], 'scene.jpg', { type: 'image/jpeg' })
+
+    expect(readScenePhotos({ scenePhotos: [photo, 'junk'] })).toEqual([photo])
+    expect(readScenePhotos({ scenePhotos: [] })).toEqual([])
+    expect(readScenePhotos(null)).toBeNull()
+    expect(readScenePhotos({ scenePhotos: 'junk' })).toBeNull()
+  })
 })

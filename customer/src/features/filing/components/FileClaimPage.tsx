@@ -22,7 +22,7 @@ import {
   stepsFor,
   type StepId,
 } from '../draft'
-import { readReopenedClaim } from '../reopen'
+import { readReopenedClaim, readScenePhotos } from '../reopen'
 import { useDraft } from '../use-draft'
 import { useEstimatePreview } from '../use-estimate-preview'
 import { DocumentsStep } from './DocumentsStep'
@@ -43,11 +43,12 @@ export function FileClaimPage({ session }: Props) {
   const location = useLocation()
   // A claim taken back to edit opens on "Check and send", with its photos already attached.
   const [reopened] = useState(() => readReopenedClaim(location.state))
+  const [scenePhotos] = useState(() => readScenePhotos(location.state))
   const { draft, update, discard, hasSavedDraft } = useDraft(policy.policy_no)
   const [step, setStep] = useState<StepId>(reopened ? 'review' : 'what')
   const [direction, setDirection] = useState<1 | -1>(1)
   const [selectedRow, setSelectedRow] = useState<string>()
-  const [photos, setPhotos] = useState<File[]>(reopened?.photos ?? [])
+  const [photos, setPhotos] = useState<File[]>(reopened?.photos ?? scenePhotos ?? [])
   const [showProblems, setShowProblems] = useState(false)
   const [filed, setFiled] = useState<ClaimDetail | null>(null)
   const [isNcbWarningOpen, setIsNcbWarningOpen] = useState(false)
@@ -148,6 +149,10 @@ export function FileClaimPage({ session }: Props) {
           <p className="filing-saved">
             Claim {reopened.takenBackFrom} is back with you. Change what you need, then send it
             again.
+          </p>
+        ) : scenePhotos && step === 'what' ? (
+          <p className="filing-saved">
+            What you saved at the roadside is filled in. Check it here.
           </p>
         ) : hasSavedDraft && step === 'what' ? (
           <p className="filing-saved">
