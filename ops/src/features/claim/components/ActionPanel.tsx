@@ -14,6 +14,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { actionProblems, EMPTY_FORM, toOpsUpdate, type ActionForm } from '../action-form'
 import { ESCALATION_TAGS } from '../escalation-tags'
 import { opsClaimKey, updateOpsClaim } from '../api'
+import { insertTemplate, messageTemplates } from '../message-templates'
 import type { OpsClaim } from '../types'
 
 const NO_CHANGE = 'none'
@@ -57,6 +58,7 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
   }
 
   const transitions = claim.allowed_transitions
+  const templates = messageTemplates(claim, form)
   return (
     <section aria-labelledby="action-title" className="staff-panel">
       <h2 id="action-title" className="staff-panel-title">
@@ -173,6 +175,25 @@ export function ActionPanel({ claim, initialForm, onSaved }: Props) {
                 ? 'Reason for the customer (required)'
                 : 'Message to the customer'}
             </Label>
+            {templates.length > 0 ? (
+              <div role="group" aria-label="Ready-made messages" className="message-templates">
+                {templates.map((template) => (
+                  <Button
+                    key={template.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      update({
+                        publicMessage: insertTemplate(form.publicMessage, template, templates),
+                      })
+                    }
+                  >
+                    {template.title}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
             <Textarea
               id="public-message"
               rows={3}
