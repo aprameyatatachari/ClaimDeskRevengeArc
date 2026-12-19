@@ -1700,6 +1700,21 @@
   }
 }
 
+.scan-quote-note {
+  margin-top: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--graphite);
+}
+.scan-quote-result {
+  max-width: 65ch;
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.scan-quote-result:not(:empty) {
+  margin-top: 0.75rem;
+}
+
 /* ---------- Roadside mode: one column, big targets, read at arm's length ---------- */
 
 .roadside {

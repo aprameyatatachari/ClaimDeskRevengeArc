@@ -7,6 +7,8 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 
+import { ScanQuote } from '@/features/invoice-scan'
+
 import type { ClaimDraft } from '../draft'
 
 const CUSTOMER_PART_TYPES = ['metal', 'plastic', 'rubber', 'fibreglass', 'glass', 'paint', 'labour']
@@ -48,6 +50,7 @@ export function EstimateStep({
   return (
     <div className="space-y-4">
       <p className="text-graphite text-sm">{intro}</p>
+      <ScanQuote lines={lines} onChange={(estimate) => update({ estimate })} />
       <ol className="space-y-3">
         {lines.map((line, index) => (
           <li
