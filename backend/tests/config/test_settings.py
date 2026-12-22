@@ -114,3 +114,32 @@ def test_reasoning_effort_defaults_to_low_and_can_be_turned_off(
 
     monkeypatch.setenv("CLAIMDESK_LLM_REASONING_EFFORT", "")
     assert load_settings().llm_reasoning_effort is None
+
+
+GROQ_URL = "https://api.groq.com/openai/v1"
+
+
+@pytest.mark.parametrize(
+    ("base_url", "named_model", "expected"),
+    [
+        ("", None, "qwen/qwen3.8-27b"),
+        (f"{GROQ_URL}/", None, "qwen/qwen3.8-27b"),
+        ("https://llm.test/v1", None, None),
+        ("https://llm.test/v1", "sees-things", "sees-things"),
+        (GROQ_URL, "", None),
+    ],
+    ids=["default", "groq", "other-endpoint", "named", "turned-off"],
+)
+def test_the_vision_model_defaults_only_on_groq(
+    monkeypatch: pytest.MonkeyPatch, base_url: str, named_model: str | None, expected: str | None
+) -> None:
+    monkeypatch.setenv("CLAIMDESK_LLM_BASE_URL", base_url)
+    monkeypatch.delenv("CLAIMDESK_LLM_VISION_MODEL", raising=False)
+    if named_model is not None:
+        monkeypatch.setenv("CLAIMDESK_LLM_VISION_MODEL", named_model)
+
+    assert load_settings().llm_vision_model == expected
+
+
+def test_reading_quotes_needs_a_key(no_llm_keys: pytest.MonkeyPatch) -> None:
+    assert not load_settings().can_read_quotes

@@ -20,6 +20,8 @@ DEFAULT_STAFF_SESSION_TTL_SECONDS = 8 * 60 * 60
 DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1"
 # The model Groq's own tool-calling examples use; it also takes reasoning_effort.
 DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
+# Groq's documented vision model: it reads photos and answers in JSON.
+DEFAULT_LLM_VISION_MODEL = "qwen/qwen3.8-27b"
 DEFAULT_LLM_TIMEOUT_SECONDS = 60
 # Less thinking per call keeps a multi-step agent turn responsive; empty sends none.
 DEFAULT_LLM_REASONING_EFFORT = "low"
@@ -44,6 +46,7 @@ class Settings:
         llm_api_key: key for the AI agents; None turns both agents off.
         llm_base_url: an OpenAI-compatible chat completions base URL.
         llm_model: the model name sent to that endpoint.
+        llm_vision_model: the model that reads photos of quotes, or None to turn that off.
         llm_timeout_seconds: how long one model call may take.
         llm_reasoning_effort: OpenAI-style reasoning_effort sent with each call, or None.
     """
@@ -59,11 +62,17 @@ class Settings:
     llm_api_key: str | None = None
     llm_base_url: str = DEFAULT_LLM_BASE_URL
     llm_model: str = DEFAULT_LLM_MODEL
+    llm_vision_model: str | None = None
     llm_timeout_seconds: int = DEFAULT_LLM_TIMEOUT_SECONDS
     llm_reasoning_effort: str | None = DEFAULT_LLM_REASONING_EFFORT
     staff_session_ttl_seconds: int = DEFAULT_STAFF_SESSION_TTL_SECONDS
     admin_email: str | None = None
     admin_password: str | None = None
+
+    @property
+    def can_read_quotes(self) -> bool:
+        """Whether a model that can read photos is configured."""
+        return bool(self.llm_api_key and self.llm_vision_model)
 
 
 def _read_bool(name: str, default: bool) -> bool:
@@ -129,6 +138,7 @@ def load_settings() -> Settings:
         llm_api_key=_read_llm_api_key(),
         llm_base_url=os.environ.get("CLAIMDESK_LLM_BASE_URL") or DEFAULT_LLM_BASE_URL,
         llm_model=os.environ.get("CLAIMDESK_LLM_MODEL") or DEFAULT_LLM_MODEL,
+        llm_vision_model=_read_llm_vision_model(),
         llm_timeout_seconds=_read_int("CLAIMDESK_LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS),
         llm_reasoning_effort=os.environ.get(
             "CLAIMDESK_LLM_REASONING_EFFORT", DEFAULT_LLM_REASONING_EFFORT
@@ -149,6 +159,19 @@ def _read_llm_api_key() -> str | None:
         if value:
             return value
     return None
+
+
+def _read_llm_vision_model() -> str | None:
+    """The model that reads photos. An empty value turns photo reading off.
+
+    The default exists only on Groq, so another endpoint has to name its own model.
+    """
+    named = os.environ.get("CLAIMDESK_LLM_VISION_MODEL")
+    if named is not None:
+        return named.strip() or None
+    base_url = os.environ.get("CLAIMDESK_LLM_BASE_URL") or DEFAULT_LLM_BASE_URL
+    is_groq = base_url.rstrip("/") == DEFAULT_LLM_BASE_URL
+    return DEFAULT_LLM_VISION_MODEL if is_groq else None
 
 
 def _read_path(name: str, default: Path) -> Path:

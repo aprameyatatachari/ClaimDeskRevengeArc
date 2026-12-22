@@ -19,6 +19,8 @@ logger = logging.getLogger("claimdesk.agents")
 # Busy (503) and rate-limited (429) calls are worth a retry after a short wait.
 RETRYABLE_STATUSES = {HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.SERVICE_UNAVAILABLE}
 MAX_ATTEMPTS = 3
+# Someone is waiting at the form and their browser can read the photo instead: fail fast.
+VISION_ATTEMPTS = 1
 RETRY_WAIT_SECONDS = 2
 # Longest wait honoured from a provider's retry-after header, so a turn never hangs.
 MAX_RETRY_WAIT_SECONDS = 30
@@ -46,6 +48,12 @@ class ChatModel(Protocol):
     def complete(self, messages: list[Message], tools: list[ToolSchema]) -> Message: ...
 
 
+class VisionModel(Protocol):
+    """One question about some images in, a JSON object as text out."""
+
+    def answer_in_json(self, instructions: str, image_urls: list[str]) -> str: ...
+
+
 class OpenAICompatibleModel:
     """Calls ``POST {base_url}/chat/completions`` with tool definitions.
 
@@ -64,6 +72,7 @@ class OpenAICompatibleModel:
         self._api_key = settings.llm_api_key
         self._url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
         self._model = settings.llm_model
+        self._vision_model = settings.llm_vision_model
         self._timeout_seconds = settings.llm_timeout_seconds
         self._reasoning_effort = settings.llm_reasoning_effort
         self._transport = transport
@@ -82,7 +91,36 @@ class OpenAICompatibleModel:
             body.update(tools=tools, tool_choice="auto")
         if self._reasoning_effort:
             body["reasoning_effort"] = self._reasoning_effort
-        for attempt in range(1, MAX_ATTEMPTS + 1):
+        return self._send(body, MAX_ATTEMPTS)
+
+    def answer_in_json(self, instructions: str, image_urls: list[str]) -> str:
+        """Ask the vision model about images, given as URLs or data URLs.
+
+        JSON mode only promises valid JSON, not a shape, so callers must validate the reply.
+
+        Raises:
+            AgentUnavailableError: no vision model is configured.
+            ModelCallError: network failure, an error status, or a reply with no text.
+        """
+        if not self._vision_model:
+            raise AgentUnavailableError("Reading photos isn't set up on this server.")
+        images = [{"type": "image_url", "image_url": {"url": url}} for url in image_urls]
+        body = {
+            "model": self._vision_model,
+            "messages": [
+                {"role": "user", "content": [{"type": "text", "text": instructions}, *images]}
+            ],
+            "response_format": {"type": "json_object"},
+            # Copying figures needs the most likely reading, not a varied one.
+            "temperature": 0,
+        }
+        content = self._send(body, VISION_ATTEMPTS).get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ModelCallError("The AI model sent an empty reply. Try again.")
+        return content
+
+    def _send(self, body: dict[str, Any], max_attempts: int) -> Message:
+        for attempt in range(1, max_attempts + 1):
             response = self._post(body)
             if response.is_success:
                 return _first_message(response.json())
@@ -92,10 +130,10 @@ class OpenAICompatibleModel:
                 "Model call failed with HTTP %s (attempt %s of %s): %s",
                 status,
                 attempt,
-                MAX_ATTEMPTS,
+                max_attempts,
                 _provider_reason(response),
             )
-            if not _is_retryable(response) or attempt == MAX_ATTEMPTS:
+            if not _is_retryable(response) or attempt == max_attempts:
                 raise ModelCallError(_message_for_status(status))
             self._sleep(_retry_wait_seconds(response, attempt))
         raise AssertionError("unreachable: the loop always returns or raises")
@@ -181,6 +219,17 @@ def get_chat_model(settings: Annotated[Settings, Depends(get_settings)]) -> Chat
     Raises:
         AgentUnavailableError: no API key is configured.
     """
+    return OpenAICompatibleModel(settings)
+
+
+def get_vision_model(settings: Annotated[Settings, Depends(get_settings)]) -> VisionModel:
+    """The configured model for reading photos. Tests override this with a fake.
+
+    Raises:
+        AgentUnavailableError: no API key or no vision model is configured.
+    """
+    if not settings.can_read_quotes:
+        raise AgentUnavailableError("Reading photos isn't set up on this server.")
     return OpenAICompatibleModel(settings)
 
 
