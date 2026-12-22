@@ -29,6 +29,9 @@ export type OpsPhoto = Photo & {
   date_check: 'ok' | 'before_incident' | 'after_upload' | 'unknown'
 }
 
+/** The customer's rating of a finished claim, 1 (very poor) to 5 (very good). */
+export type Rating = { score: number; comment: string; rated_at: string }
+
 export type OpsClaim = QueueRow & {
   policy: Policy
   declarations: {
@@ -52,6 +55,7 @@ export type OpsClaim = QueueRow & {
   allowed_transitions: string[]
   /** True for senior ops and admins: they approve, reject, settle and enter estimate lines. */
   can_decide: boolean
+  rating: Rating | null
   customer_view: {
     status: CustomerStatusKey
     status_label: string

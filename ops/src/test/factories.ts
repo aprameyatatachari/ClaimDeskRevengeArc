@@ -112,6 +112,7 @@ export function makeOpsClaim(overrides: Partial<OpsClaim> = {}): OpsClaim {
     idv_used_this_year_inr: 0,
     allowed_transitions: ['SENIOR_REVIEW', 'DOCS_PENDING', 'APPROVED', 'REJECTED'],
     can_decide: true,
+    rating: null,
     customer_view: {
       status: 'under_review',
       status_label: 'Under review',

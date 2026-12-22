@@ -15,6 +15,7 @@ from app.features.claims import (
     activity,
     customer_service,
     policy_health,
+    ratings,
     repository,
     take_back,
     views,
@@ -25,6 +26,7 @@ from app.features.claims.schemas import (
     DocumentsIn,
     EstimatePreviewIn,
     NcbDecisionIn,
+    RatingIn,
 )
 from app.features.claims.triage_service import PhotoUpload, file_claim
 from app.features.customer_session.session import current_policy_no
@@ -218,6 +220,17 @@ def take_back_claim(claim_id: str, policy_no: PolicyNo, connection: Connection) 
         "claim": read_my_claim(claim_id, policy_no, connection),
         "draft": take_back.draft_view(record),
     }
+
+
+@router.put("/claims/{claim_id}/rating")
+def rate_claim(
+    claim_id: str, body: RatingIn, policy_no: PolicyNo, connection: Connection
+) -> dict[str, Any]:
+    """Rate how a settled or declined claim was handled, or change the rating given."""
+    with transaction(connection):
+        record = customer_service.get_customer_claim(connection, policy_no, claim_id)
+        ratings.save_rating(connection, record, ratings.Rating(body.score, body.comment, now_ist()))
+    return read_my_claim(claim_id, policy_no, connection)
 
 
 @router.get("/claims/{claim_id}/photos/{photo_id}")

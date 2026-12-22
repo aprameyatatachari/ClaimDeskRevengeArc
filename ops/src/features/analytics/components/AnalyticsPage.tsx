@@ -13,6 +13,7 @@ import type { Analytics } from '../types'
 import { workWaiting } from '../work-waiting'
 import { BarList } from './BarList'
 import { IntakeChart } from './IntakeChart'
+import { RatingsSummary } from './RatingsSummary'
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`
 const days = (value: number | null) => (value === null ? '—' : `${value.toFixed(1)} days`)
@@ -170,6 +171,12 @@ function Report({ data }: { data: Analytics }) {
             value: garage.claims,
           }))}
         />
+      </Section>
+      <Section
+        title="Customer ratings"
+        note={`${data.satisfaction.rated_claims} of ${data.satisfaction.rateable_claims} settled or rejected claims rated`}
+      >
+        <RatingsSummary satisfaction={data.satisfaction} />
       </Section>
       <Section title="Customer side">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">

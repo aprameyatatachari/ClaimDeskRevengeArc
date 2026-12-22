@@ -15,6 +15,7 @@ import { useCopilotDraft } from '../use-copilot-draft'
 import { useQueuedClaim } from '../use-queued-claim'
 import { ActionPanel } from './ActionPanel'
 import { ClaimDetailHeader } from './ClaimDetailHeader'
+import { CustomerRating } from './CustomerRating'
 import { DecisionCard } from './DecisionCard'
 import { EvidencePanel } from './EvidencePanel'
 import { GarageQuotePanel } from './GarageQuotePanel'
@@ -109,6 +110,7 @@ export function ClaimDetailPage() {
                 label={data.customer_view.status_label}
               />
               <p className="mt-2">{data.customer_view.next_action.title}</p>
+              {data.rating ? <CustomerRating rating={data.rating} /> : null}
             </div>
           </section>
           {data.notifications.length > 0 ? (

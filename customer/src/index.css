@@ -1715,6 +1715,40 @@
   margin-top: 0.75rem;
 }
 
+.rating-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+.rating-choice {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.15rem;
+  min-height: 4rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--field);
+  cursor: pointer;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.rating-choice strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.rating-choice:has([data-state='checked']) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.rating-choice:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 /* ---------- Roadside mode: one column, big targets, read at arm's length ---------- */
 
 .roadside {

@@ -149,6 +149,13 @@ CREATE TABLE IF NOT EXISTS customer_policies (
     user_id TEXT NOT NULL REFERENCES users (user_id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ix_customer_policies_user ON customer_policies (user_id);
+
+CREATE TABLE IF NOT EXISTS claim_ratings (
+    claim_id TEXT PRIMARY KEY REFERENCES claims (claim_id) ON DELETE CASCADE,
+    score INTEGER NOT NULL CHECK (score BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '',
+    rated_at TEXT NOT NULL
+);
 """
 
 # Changes to tables that already exist, by the schema version they bring a database to.
@@ -169,6 +176,7 @@ DATA_TABLES = (
     "notifications",
     "claim_events",
     "claim_photos",
+    "claim_ratings",
     "estimate_lines",
     "claim_documents",
     "claims",
