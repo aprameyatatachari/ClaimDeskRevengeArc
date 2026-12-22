@@ -17,6 +17,17 @@ describe('ActionPanel', () => {
     expect(ticket).not.toHaveTextContent('Private inspection.')
   })
 
+  it('fills the message from a template, ready to edit before sending', async () => {
+    const fetchMock = queueResponses({ status: 200, body: makeOpsClaim() })
+    const { user } = renderWithProviders(<ActionPanel claim={makeOpsClaim()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Reported some days later' }))
+
+    const message = screen.getByLabelText<HTMLTextAreaElement>('Message to the customer')
+    expect(message.value).toContain('more than a week after')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('saves an internal note on its own', async () => {
     const fetchMock = queueResponses({ status: 200, body: makeOpsClaim() })
     const { user } = renderWithProviders(<ActionPanel claim={makeOpsClaim()} />)
