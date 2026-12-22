@@ -842,6 +842,41 @@
 .vehicle-panel :focus-visible {
   outline-color: var(--amber);
 }
+.policy-health {
+  margin-top: 1.5rem;
+}
+.policy-health-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.policy-health-title {
+  font-weight: 650;
+}
+.policy-health-period {
+  font-size: 0.8rem;
+  color: var(--graphite);
+}
+.policy-health-meter {
+  margin-top: 0.5rem;
+  max-width: 12rem;
+  background: var(--hairline);
+}
+.policy-health-meter [data-slot='progress-indicator'] {
+  background: var(--ink);
+}
+.policy-health-detail {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--graphite);
+}
+.policy-health-detail [data-soon] {
+  font-weight: 650;
+  color: var(--ink);
+}
 .policy-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

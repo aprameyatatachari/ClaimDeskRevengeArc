@@ -242,3 +242,15 @@ def test_a_claim_staff_have_handled_cannot_be_taken_back(client: TestClient) -> 
 
     assert client.get(f"/api/customer/claims/{claim_id}").json()["take_back_until"] is None
     assert client.post(f"/api/customer/claims/{claim_id}/take-back").status_code == 409
+
+
+def test_policy_health_counts_a_fast_tracked_claim(client: TestClient) -> None:
+    sign_in(client, *NEHA)
+    before = client.get("/api/customer/policy-health").json()
+    file_with_photo(client)
+
+    after = client.get("/api/customer/policy-health").json()
+
+    assert after["approved_claims_this_year"] == before["approved_claims_this_year"] + 1
+    assert after["idv_left_inr"] == before["idv_left_inr"] - 6750
+    assert after["end_date"] == before["end_date"]

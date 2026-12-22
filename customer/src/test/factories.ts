@@ -1,6 +1,7 @@
 import type { Payout, Policy } from '@claimdesk/shared/api-types'
 
 import type { ClaimDetail } from '@/features/claims/types'
+import type { PolicyHealth } from '@/features/policy/api'
 import type { Session } from '@/features/session/api'
 
 export function makePolicy(overrides: Partial<Policy> = {}): Policy {
@@ -108,6 +109,25 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
       },
     ],
     ncb_at_stake_inr: 7700,
+    ...overrides,
+  }
+}
+
+export function makePolicyHealth(overrides: Partial<PolicyHealth> = {}): PolicyHealth {
+  return {
+    idv_inr: 560000,
+    idv_used_inr: 0,
+    idv_left_inr: 560000,
+    approved_claims_this_year: 0,
+    ncb_percent: 35,
+    ncb_value_inr: 4200,
+    zero_dep_addon: true,
+    zero_dep_claims_left: 2,
+    zero_dep_claim_limit: 2,
+    start_date: '2026-04-01',
+    end_date: '2027-03-31',
+    days_to_renewal: 109,
+    is_active: true,
     ...overrides,
   }
 }
