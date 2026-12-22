@@ -18,13 +18,15 @@ npm start
 
 On Windows you can instead double-click **`start.bat`** (or run `.\start.bat` from the repo folder). It does the same thing in one window. It also checks that Node.js and uv are installed, prints the three addresses and opens both apps in your browser once they are up. Press Ctrl+C in that window to stop everything. Set `CLAIMDESK_NO_BROWSER=1` to skip opening the browser. To stop every ClaimDesk service, including ones left running from an older start or another window, double-click **`stop.bat`**; `stop.bat /list` only shows what it would stop. The database is created and seeded on first start. Backend settings are documented in [`backend/.env.example`](backend/.env.example); the defaults work as they are.
 
-To turn on the AI agents (the ops reviewer copilot and the customer filing assistant), put a Groq API key from https://console.groq.com/keys in `backend/.env`:
+To turn on the AI features (the ops reviewer copilot, the customer filing assistant and the quote reader), put a Groq API key from https://console.groq.com/keys in `backend/.env`:
 
 ```bash
 CLAIMDESK_LLM_API_KEY=your-groq-key
 ```
 
 Without a key everything else works and both apps hide the agents. Any OpenAI-compatible endpoint works too: set `CLAIMDESK_LLM_BASE_URL` and `CLAIMDESK_LLM_MODEL`.
+
+With a key, a photo or PDF of a garage's quote is sent through the backend to `CLAIMDESK_LLM_VISION_MODEL` (Groq's `qwen/qwen3.8-27b` by default), which copes with things the in-browser reader can't, such as Hindi and tilted photos. If that call fails, the customer's browser reads the photo instead. Without a key the browser always does, and photos never leave the device. PDFs need the model. Set `CLAIMDESK_LLM_VISION_MODEL=` to keep the agents but always read quotes in the browser. On an endpoint other than Groq, name a model that accepts images to turn this on.
 
 | Part         | URL                                        | Code                    |
 | ------------ | ------------------------------------------ | ----------------------- |
@@ -329,7 +331,14 @@ Both agents need `CLAIMDESK_LLM_API_KEY`; without it these return 503. A failed 
 
 #### `GET /api/agents/status`
 
-- **What it does:** says whether the agents are on. **Response:** `{"enabled": true, "model": "openai/gpt-oss-120b"}`.
+- **What it does:** says whether the agents are on. `reads_quotes` says whether the server can read photos and PDFs of quotes. **Response:** `{"enabled": true, "model": "openai/gpt-oss-120b", "reads_quotes": true}`.
+
+#### `POST /api/customer/quote-scan`
+
+- **What it does:** reads a photo or PDF of a garage's quote into estimate lines with the vision model. Needs a customer session. The file is not stored, and nothing about a claim changes. Lines that aren't usable (no name, no positive amount) are left out.
+- **Request body:** multipart field `file`: one JPEG, PNG, WebP or PDF up to 10 MB. Only the first 3 pages of a PDF are read; `unread_pages` counts the rest.
+- **Response:** `{"lines": [{"item": "Rear bumper", "part_type": "plastic", "amount_inr": 6200}], "printed_totals": [6200, 7316], "unread_pages": 0}`. 422 if the file can't be opened, 502 if the model fails, 503 if no vision model is set.
+- **Example:** `curl -b cookies.txt -F file=@quote.pdf localhost:8000/api/customer/quote-scan`
 
 #### `POST /api/ops/claims/{claim_id}/copilot`
 
@@ -401,8 +410,8 @@ The researched customer and ops feature list, with what is built and what is lef
 - [x] Level 2: `python docs/check_practice.py http://localhost:8000` gives **7/7**
 - [x] Level 3: both agents (see above)
 - [x] Tests:
-  - backend: 349 pytest tests (engine, API, SLA, agents with a scripted model)
-  - frontend: 160 Vitest + Testing Library tests across `shared`, `customer` and `ops`
+  - backend: 467 pytest tests (engine, API, SLA, agents with a scripted model)
+  - frontend: 336 Vitest + Testing Library tests across `shared`, `customer` and `ops`
 - [x] Lint and type checks: ruff and mypy strict (backend), oxlint with `@shadcn/lint` registered, and strict TypeScript (frontend)
 - [x] **Ops sign-in.** Staff sign in with email and password and get one of three roles (ops, senior ops, admin).
 - [x] **Admin console.** Admins manage policies, garages and customer accounts from the ops app.
