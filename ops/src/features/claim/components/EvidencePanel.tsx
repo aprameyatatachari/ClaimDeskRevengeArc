@@ -1,6 +1,7 @@
 import { documentLabel, formatDate, formatDateTime } from '@claimdesk/shared/format'
 
 import type { OpsClaim } from '../types'
+import { PhotoEvidence } from './PhotoEvidence'
 
 const RISKY_CAUSES = ['mechanical_breakdown', 'electrical_breakdown', 'wear_and_tear']
 
@@ -85,20 +86,7 @@ export function EvidencePanel({ claim }: { claim: OpsClaim }) {
             </p>
           ) : null}
           {claim.photos.length > 0 ? (
-            <ul aria-label="Photos" className="mt-3 grid grid-cols-4 gap-1.5">
-              {claim.photos.map((photo) => (
-                <li key={photo.photo_id} className="border-ink aspect-square border">
-                  <a href={photo.url} target="_blank" rel="noreferrer">
-                    <img
-                      src={photo.url}
-                      alt={photo.filename}
-                      loading="lazy"
-                      className="size-full object-cover"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <PhotoEvidence photos={claim.photos} incidentDate={claim.incident_date} />
           ) : (
             <p className="text-graphite mt-3 text-xs">No photos uploaded.</p>
           )}

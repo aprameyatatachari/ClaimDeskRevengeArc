@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import png_bytes, sign_in, sign_in_staff
+from tests.conftest import jpeg_bytes, png_bytes, sign_in, sign_in_staff
 
 
 @pytest.fixture(autouse=True)
@@ -124,6 +124,22 @@ def test_requested_photo_goes_back_to_review_when_uploaded(client: TestClient) -
     detail = client.get("/api/ops/claims/CL-0115").json()
     assert detail["status"] == "MANUAL_REVIEW"
     assert len(detail["photos"]) == 1
+
+
+def test_only_ops_see_that_a_photo_predates_the_incident(client: TestClient) -> None:
+    sign_in(client, "MP-1002", "MH-12-CD-5678")
+    client.post(
+        "/api/customer/claims/CL-0115/photos",
+        files=[("files", ("old.jpg", jpeg_bytes("2020:01:01 10:00:00"), "image/jpeg"))],
+    )
+
+    [ops_photo] = client.get("/api/ops/claims/CL-0115").json()["photos"]
+    [customer_photo] = client.get("/api/customer/claims/CL-0115").json()["photos"]
+
+    assert ops_photo["date_check"] == "before_incident"
+    assert ops_photo["taken_at"] == "2020-01-01T10:00:00"
+    assert "date_check" not in customer_photo
+    assert "taken_at" not in customer_photo
 
 
 def test_every_change_is_audited(client: TestClient) -> None:
