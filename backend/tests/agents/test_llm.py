@@ -188,3 +188,38 @@ def test_a_malformed_tool_call_is_retried(tmp_path: Path) -> None:
 
     assert reply["content"] == "hi"
     assert len(calls) == 2
+
+
+def test_asks_the_vision_model_for_json_about_the_images(tmp_path: Path) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return ok_reply()
+
+    settings = configured(tmp_path, llm_vision_model="test-vision")
+    model = OpenAICompatibleModel(settings, httpx.MockTransport(handler))
+
+    assert model.answer_in_json("What is this?", ["data:image/jpeg;base64,eA=="]) == "hi"
+
+    body = json.loads(seen[0].content)
+    assert body["model"] == "test-vision"
+    assert body["response_format"] == {"type": "json_object"}
+    assert body["messages"][0]["content"] == [
+        {"type": "text", "text": "What is this?"},
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,eA=="}},
+    ]
+
+
+def test_a_busy_vision_model_fails_at_once(tmp_path: Path) -> None:
+    transport, calls = respond_in_turn(httpx.Response(503, json={}))
+    settings = configured(tmp_path, llm_vision_model="test-vision")
+
+    with pytest.raises(ModelCallError, match="busy right now"):
+        OpenAICompatibleModel(settings, transport).answer_in_json("Read this.", [])
+    assert len(calls) == 1
+
+
+def test_photos_cannot_be_read_without_a_vision_model(tmp_path: Path) -> None:
+    with pytest.raises(AgentUnavailableError):
+        OpenAICompatibleModel(configured(tmp_path)).answer_in_json("Read this.", [])

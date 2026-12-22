@@ -4,7 +4,20 @@ Both act only through the tools they are given, log every tool call, and leave m
 and rejections to people.
 """
 
-from app.features.agents.llm import ChatModel, get_chat_model
+from app.features.agents.llm import (
+    ChatModel,
+    ModelCallError,
+    VisionModel,
+    get_chat_model,
+    get_vision_model,
+)
 from app.features.agents.routes import router
 
-__all__ = ["ChatModel", "get_chat_model", "router"]
+__all__ = [
+    "ChatModel",
+    "ModelCallError",
+    "VisionModel",
+    "get_chat_model",
+    "get_vision_model",
+    "router",
+]

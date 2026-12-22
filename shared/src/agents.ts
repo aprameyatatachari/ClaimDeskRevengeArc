@@ -1,7 +1,12 @@
 import { apiFetch } from './http'
 
-/** Whether the server has an AI model configured. Both apps hide the agents when it doesn't. */
-export type AgentsStatus = { enabled: boolean; model: string | null }
+/** Which AI features the server has a model for. Both apps hide the agents when it has none. */
+export type AgentsStatus = {
+  enabled: boolean
+  model: string | null
+  /** Whether the server can read a photo or PDF of a garage's quote. */
+  reads_quotes: boolean
+}
 
 /** One tool call an agent made: what it asked for, what came back, and whether it worked. */
 export type AgentToolCall = {

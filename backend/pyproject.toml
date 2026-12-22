@@ -12,6 +12,7 @@ dependencies = [
     "httpx>=0.29.0",
     "argon2-cffi>=25.1",
     "fpdf2>=2.9.0",
+    "pypdfium2>=5.16.0",
 ]
 
 [dependency-groups]
@@ -36,7 +37,7 @@ packages = ["app", "scripts"]
 plugins = []
 
 [[tool.mypy.overrides]]
-module = ["PIL.*"]
+module = ["PIL.*", "pypdfium2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

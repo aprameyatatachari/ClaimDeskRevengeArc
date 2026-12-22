@@ -25,6 +25,7 @@ from app.features.claims.routes_contract import router as contract_router
 from app.features.claims.routes_customer import router as customer_router
 from app.features.claims.routes_ops import router as ops_router
 from app.features.customer_session.routes import router as customer_session_router
+from app.features.quote_scan import router as quote_scan_router
 from app.features.reference.routes import router as reference_router
 from app.features.sla.routes import router as sla_router
 from app.features.sla.scheduler import run_sla_forever
@@ -100,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ops_router,
         analytics_router,
         agents_router,
+        quote_scan_router,
         staff_router,
         customer_session_router,
         admin_console_router,

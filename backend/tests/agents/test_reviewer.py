@@ -52,7 +52,11 @@ def review(client: TestClient, model: ScriptedModel, claim_id: str = MANUAL) -> 
 
 
 def test_status_says_the_agents_are_off_without_a_key(client: TestClient) -> None:
-    assert client.get("/api/agents/status").json() == {"enabled": False, "model": None}
+    assert client.get("/api/agents/status").json() == {
+        "enabled": False,
+        "model": None,
+        "reads_quotes": False,
+    }
 
 
 def test_reviewing_without_a_key_is_unavailable(client: TestClient) -> None:

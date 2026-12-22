@@ -75,9 +75,13 @@ def _review_view(conversation: Conversation) -> dict[str, Any]:
 
 @router.get("/api/agents/status")
 def agents_status(settings: AppSettings) -> dict[str, Any]:
-    """Whether the agents are switched on, so both apps can hide them when they aren't."""
+    """Which AI features are switched on, so both apps can hide or replace the others."""
     enabled = bool(settings.llm_api_key)
-    return {"enabled": enabled, "model": settings.llm_model if enabled else None}
+    return {
+        "enabled": enabled,
+        "model": settings.llm_model if enabled else None,
+        "reads_quotes": settings.can_read_quotes,
+    }
 
 
 @router.get("/api/ops/claims/{claim_id}/copilot", dependencies=STAFF_ONLY)
