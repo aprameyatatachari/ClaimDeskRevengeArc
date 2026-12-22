@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  addScannedLines,
   customerDocuments,
   EMPTY_DRAFT,
   isCashless,
@@ -142,5 +143,35 @@ describe('cashless repairs', () => {
     const required = ['RC', 'REPAIR_ESTIMATE', 'PHOTOS']
     expect(customerDocuments(required, { cashless: true })).toEqual(['RC', 'PHOTOS'])
     expect(customerDocuments(required)).toEqual(required)
+  })
+})
+
+describe('addScannedLines', () => {
+  const door = { item: 'Rear door', part_type: 'metal', amount_inr: 12_000 }
+  const tyre = { item: 'Tyre', part_type: 'rubber', amount_inr: 4500 }
+
+  it('keeps typed lines, drops unpriced ones and adds the scanned ones', () => {
+    const typed = { ...door, rowId: 'typed' }
+    const unpriced = { item: 'Repair', part_type: 'metal', amount_inr: 0 }
+
+    const lines = addScannedLines([typed, unpriced], [tyre])
+
+    expect(lines).toEqual([typed, { ...tyre, rowId: expect.any(String) as string }])
+  })
+
+  it('does not double the estimate when the same quote is scanned again', () => {
+    const once = addScannedLines([], [door, tyre])
+
+    expect(addScannedLines(once, [door, tyre])).toEqual(once)
+  })
+
+  it('keeps two equal lines from one quote', () => {
+    expect(addScannedLines([], [tyre, tyre])).toHaveLength(2)
+  })
+
+  it('stops at the number of lines the server accepts', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...tyre, item: `Tyre ${i}` }))
+
+    expect(addScannedLines([], many)).toHaveLength(50)
   })
 })

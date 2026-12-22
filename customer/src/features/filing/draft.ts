@@ -1,5 +1,8 @@
 import type { ClaimType, EstimateLine, Garage } from '@claimdesk/shared/api-types'
 
+/** An estimate line with a stable key, so editing rows doesn't mix them up. */
+export type DraftLine = EstimateLine & { rowId?: string }
+
 /** Everything the customer has typed so far. Photos live in memory only (files can't be stored). */
 export type ClaimDraft = {
   claimType: ClaimType | null
@@ -10,8 +13,23 @@ export type ClaimDraft = {
   alcoholInvolved: boolean | null
   commercialUse: boolean | null
   garageId: string | null
-  estimate: (EstimateLine & { rowId?: string })[]
+  estimate: DraftLine[]
   documents: string[]
+}
+
+/** The most lines the API accepts in one estimate. */
+const MAX_ESTIMATE_LINES = 50
+
+/**
+ * Add lines read from a quote. Rows still without an amount are dropped, and a line already
+ * there isn't added twice, so scanning the same quote again can't double the estimate.
+ */
+export function addScannedLines(current: DraftLine[], scanned: EstimateLine[]): DraftLine[] {
+  const filled = current.filter((line) => line.amount_inr > 0)
+  const isNew = (line: EstimateLine) =>
+    !filled.some(({ item, amount_inr }) => item === line.item && amount_inr === line.amount_inr)
+  const added = scanned.filter(isNew).map((line) => ({ ...line, rowId: crypto.randomUUID() }))
+  return [...filled, ...added].slice(0, MAX_ESTIMATE_LINES)
 }
 
 export const EMPTY_DRAFT: ClaimDraft = {
