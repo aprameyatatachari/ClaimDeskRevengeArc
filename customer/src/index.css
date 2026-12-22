@@ -1699,3 +1699,98 @@
     scroll-behavior: auto;
   }
 }
+
+/* ---------- Roadside mode: one column, big targets, read at arm's length ---------- */
+
+.roadside {
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 2rem) 3rem;
+}
+.roadside-safety {
+  margin-top: 1.5rem;
+  border-radius: calc(var(--radius) * 2);
+  background: var(--midnight);
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  color: var(--ivory);
+}
+.roadside-safety-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.roadside-safety-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding-left: 1.2rem;
+  list-style: disc;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.roadside-calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+.roadside-calls > * {
+  flex: 1 1 14rem;
+}
+.roadside-safety-note {
+  margin-top: 0.9rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--aluminium);
+}
+.roadside-step {
+  margin-top: 2rem;
+  border-top: 2px solid var(--ink);
+  padding-top: 1rem;
+}
+.roadside-step-title {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.roadside-step-detail {
+  margin-top: 0.35rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.roadside-saved {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  border-radius: var(--radius);
+  background: var(--mint);
+  padding: 0.8rem 1rem;
+  color: var(--mint-ink);
+  font-weight: 550;
+}
+.roadside-saved svg {
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.1rem;
+}
+.roadside-garages {
+  margin-top: 1rem;
+  border-block: 1px solid var(--hairline);
+  gap: 0;
+}
+.roadside-garage {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.roadside-garage + .roadside-garage {
+  border-top: 1px solid var(--hairline);
+}

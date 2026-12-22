@@ -26,6 +26,11 @@ export const ClaimCheckPage = lazy(() =>
     default: m.ClaimCheckPage,
   })),
 )
+export const RoadsidePage = lazy(() =>
+  import('@/features/roadside/components/RoadsidePage').then((m) => ({
+    default: m.RoadsidePage,
+  })),
+)
 export const FileClaimPage = lazy(() =>
   import('@/features/filing/components/FileClaimPage').then((m) => ({ default: m.FileClaimPage })),
 )

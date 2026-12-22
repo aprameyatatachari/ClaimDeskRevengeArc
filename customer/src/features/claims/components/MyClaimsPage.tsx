@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ArrowRight, MessageSquareText, Plus } from 'lucide-react'
+import { ArrowRight, MessageSquareText, Plus, TriangleAlert } from 'lucide-react'
 
 import { agentsStatusKey, fetchAgentsStatus } from '@claimdesk/shared/agents'
 import { RegistrationPlate } from '@claimdesk/shared/desk/RegistrationPlate'
@@ -105,6 +105,11 @@ export function MyClaimsPage({ session }: { session: Session }) {
               <Link to="/claims/new">
                 <Plus aria-hidden="true" />
                 Start a claim
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="on-dark">
+              <Link to="/roadside">
+                <TriangleAlert aria-hidden="true" />I just had an accident
               </Link>
             </Button>
             {agents.data?.enabled ? (
