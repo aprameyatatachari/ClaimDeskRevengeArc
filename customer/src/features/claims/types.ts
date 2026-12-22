@@ -44,4 +44,6 @@ export type ClaimDetail = ClaimSummary & {
   can_upload: boolean
   can_withdraw: boolean
   needs_ncb_decision: boolean
+  /** Until when the customer may take the claim back to edit it; null once they can't. */
+  take_back_until: string | null
 }

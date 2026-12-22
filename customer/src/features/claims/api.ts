@@ -1,4 +1,7 @@
+import type { Photo } from '@claimdesk/shared/api-types'
 import { apiFetch } from '@claimdesk/shared/http'
+
+import type { ClaimAnswers } from '@/features/filing/reopen'
 
 import type { ClaimDetail, ClaimSummary } from './types'
 
@@ -42,4 +45,24 @@ export function withdrawClaim(claimId: string): Promise<ClaimDetail> {
   return apiFetch(`/api/customer/claims/${encodeURIComponent(claimId)}/withdraw`, {
     method: 'POST',
   })
+}
+
+export type TakenBack = { claim: ClaimDetail; draft: ClaimAnswers }
+
+export function takeBackClaim(claimId: string): Promise<TakenBack> {
+  return apiFetch(`/api/customer/claims/${encodeURIComponent(claimId)}/take-back`, {
+    method: 'POST',
+  })
+}
+
+/** Download a claim's photos again as files, so a reopened claim can send them with it. */
+export async function fetchPhotoFiles(photos: Photo[]): Promise<File[]> {
+  return Promise.all(
+    photos.map(async (photo) => {
+      const response = await fetch(photo.url, { credentials: 'include' })
+      if (!response.ok) throw new Error(`We couldn't reload the photo ${photo.filename}.`)
+      const blob = await response.blob()
+      return new File([blob], photo.filename, { type: photo.media_type })
+    }),
+  )
 }

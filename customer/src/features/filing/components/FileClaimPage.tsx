@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { ArrowLeft, ArrowRight, LoaderCircle, RotateCw, Send } from 'lucide-react'
 import { formatInr } from '@claimdesk/shared/format'
 
@@ -21,6 +21,7 @@ import {
   stepsFor,
   type StepId,
 } from '../draft'
+import { readReopenedClaim } from '../reopen'
 import { useDraft } from '../use-draft'
 import { useEstimatePreview } from '../use-estimate-preview'
 import { DocumentsStep } from './DocumentsStep'
@@ -43,11 +44,14 @@ type Props = { session: Session }
 /** The guided claim form: one short step at a time, with the payout receipt beside it. */
 export function FileClaimPage({ session }: Props) {
   const policy = session.policy
+  const location = useLocation()
+  // A claim taken back to edit opens on "Check and send", with its photos already attached.
+  const [reopened] = useState(() => readReopenedClaim(location.state))
   const { draft, update, discard, hasSavedDraft } = useDraft(policy.policy_no)
-  const [step, setStep] = useState<StepId>('what')
+  const [step, setStep] = useState<StepId>(reopened ? 'review' : 'what')
   const [direction, setDirection] = useState<1 | -1>(1)
   const [selectedRow, setSelectedRow] = useState<string>()
-  const [photos, setPhotos] = useState<File[]>([])
+  const [photos, setPhotos] = useState<File[]>(reopened?.photos ?? [])
   const [showProblems, setShowProblems] = useState(false)
   const [filed, setFiled] = useState<ClaimDetail | null>(null)
   const [isNcbWarningOpen, setIsNcbWarningOpen] = useState(false)
@@ -144,7 +148,12 @@ export function FileClaimPage({ session }: Props) {
 
       <header className="filing-head">
         <p className="filing-kicker">File a claim · {policy.vehicle.make_model}</p>
-        {hasSavedDraft && step === 'what' ? (
+        {reopened ? (
+          <p className="filing-saved">
+            Claim {reopened.takenBackFrom} is back with you. Change what you need, then send it
+            again.
+          </p>
+        ) : hasSavedDraft && step === 'what' ? (
           <p className="filing-saved">
             We kept what you typed last time.{' '}
             <button type="button" className="text-link" onClick={discard}>

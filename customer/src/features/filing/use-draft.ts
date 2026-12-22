@@ -5,6 +5,11 @@ import { EMPTY_DRAFT, type ClaimDraft } from './draft'
 const STORAGE_PREFIX = 'claimdesk.draft.'
 const SAVE_DELAY_MS = 400
 
+/** Put a draft on this device, so the filing form opens with it (used to reopen a claim). */
+export function storeDraft(policyNo: string, draft: ClaimDraft): void {
+  localStorage.setItem(STORAGE_PREFIX + policyNo, JSON.stringify(draft))
+}
+
 function readStored(policyNo: string): ClaimDraft {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + policyNo)

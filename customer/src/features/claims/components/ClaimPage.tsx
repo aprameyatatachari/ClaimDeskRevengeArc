@@ -18,6 +18,7 @@ import { MessagesList } from './MessagesList'
 import { NcbDecisionPanel } from './NcbDecisionPanel'
 import { NextStepPanel } from './NextStepPanel'
 import { PayoutPendingNote } from './PayoutPendingNote'
+import { TakeBackPanel } from './TakeBackPanel'
 import { WithdrawButton } from './WithdrawButton'
 
 /** One claim: where it stands and whose move it is, what has happened so far, the money and the evidence. */
@@ -82,6 +83,9 @@ export function ClaimPage() {
       <div className="claim-layout">
         <div className="claim-main">
           <NextStepPanel claim={data} />
+          {data.take_back_until ? (
+            <TakeBackPanel claim={{ ...data, take_back_until: data.take_back_until }} />
+          ) : null}
           {data.needs_ncb_decision ? <NcbDecisionPanel claim={data} /> : null}
           {canAddMissing ? <AddMissingPanel claim={data} /> : null}
           <ClaimTimeline entries={data.timeline} />

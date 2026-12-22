@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from app.features.claims import activity, customer_service, repository, views
+from app.features.claims import activity, customer_service, repository, take_back, views
 from app.features.claims.drafts import build_draft
 from app.features.claims.schemas import (
     CustomerClaimIn,
@@ -188,6 +188,17 @@ def withdraw(claim_id: str, policy_no: PolicyNo, connection: Connection) -> dict
     with transaction(connection):
         customer_service.withdraw_claim(connection, policy_no, claim_id, now_ist())
     return read_my_claim(claim_id, policy_no, connection)
+
+
+@router.post("/claims/{claim_id}/take-back")
+def take_back_claim(claim_id: str, policy_no: PolicyNo, connection: Connection) -> dict[str, Any]:
+    """Withdraw a just-filed claim and return its answers, to edit and send again."""
+    with transaction(connection):
+        record = customer_service.take_back_claim(connection, policy_no, claim_id, now_ist())
+    return {
+        "claim": read_my_claim(claim_id, policy_no, connection),
+        "draft": take_back.draft_view(record),
+    }
 
 
 @router.get("/claims/{claim_id}/photos/{photo_id}")

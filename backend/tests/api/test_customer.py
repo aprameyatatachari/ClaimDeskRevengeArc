@@ -9,7 +9,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from app.shared.clock import now_ist
-from tests.conftest import png_bytes, sign_in
+from tests.conftest import png_bytes, sign_in, sign_in_staff
 
 NEHA = ("MP-1006", "ka 03 lm 4321")
 # Customer filings are reported "now", so incidents must be recent to avoid LATE_INTIMATION.
@@ -216,3 +216,29 @@ def test_estimate_preview_shows_the_breakdown(client: TestClient) -> None:
     assert [line["depreciation_percent"] for line in preview["payout"]["lines"]] == [50, 25, 0]
     assert preview["ncb_advisory"] is False
     assert preview["policy_active"] is True
+
+
+def test_a_just_filed_claim_can_be_taken_back_with_its_answers(client: TestClient) -> None:
+    sign_in(client, *NEHA)
+    claim = file_with_photo(client).json()
+    assert claim["take_back_until"] is not None
+
+    response = client.post(f"/api/customer/claims/{claim['claim_id']}/take-back")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["claim"]["status"] == "withdrawn"
+    assert body["claim"]["take_back_until"] is None
+    assert body["draft"]["estimate"] == customer_claim()["estimate"]
+    assert body["draft"]["documents_submitted"] == ["DRIVING_LICENCE", "RC", "REPAIR_ESTIMATE"]
+
+
+def test_a_claim_staff_have_handled_cannot_be_taken_back(client: TestClient) -> None:
+    sign_in(client, *NEHA)
+    claim_id = file_with_photo(client, garage_id="G-02").json()["claim_id"]
+    sign_in_staff(client)
+    client.patch(f"/api/ops/claims/{claim_id}", json={"internal_note": "Looked at it."})
+    sign_in(client, *NEHA)
+
+    assert client.get(f"/api/customer/claims/{claim_id}").json()["take_back_until"] is None
+    assert client.post(f"/api/customer/claims/{claim_id}/take-back").status_code == 409
