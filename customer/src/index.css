@@ -867,6 +867,10 @@
 .policy-health-meter [data-slot='progress-indicator'] {
   background: var(--ink);
 }
+.policy-health-check {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
 .policy-health-detail {
   margin-top: 0.35rem;
   font-size: 0.8rem;
@@ -1532,6 +1536,14 @@
   margin-top: 1rem;
   font-size: 0.75rem;
   color: var(--graphite);
+}
+.claim-check-fields {
+  display: grid;
+  gap: 1.25rem;
+  margin-block: 1.5rem;
+}
+.claim-check-verdict {
+  margin-bottom: 1.5rem;
 }
 .receipt-empty {
   border-style: dashed;

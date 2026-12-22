@@ -10,6 +10,16 @@ export function storeDraft(policyNo: string, draft: ClaimDraft): void {
   localStorage.setItem(STORAGE_PREFIX + policyNo, JSON.stringify(draft))
 }
 
+/**
+ * Start a claim from answers given elsewhere (the claim check, roadside mode). A claim the
+ * customer has already begun is never overwritten: returns false and leaves it as it was.
+ */
+export function beginDraft(policyNo: string, answers: Partial<ClaimDraft>): boolean {
+  if (readStored(policyNo).claimType !== null) return false
+  storeDraft(policyNo, { ...EMPTY_DRAFT, ...answers })
+  return true
+}
+
 function readStored(policyNo: string): ClaimDraft {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + policyNo)

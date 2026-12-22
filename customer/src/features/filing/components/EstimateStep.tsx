@@ -17,10 +17,21 @@ type Props = {
   update: (changes: Partial<ClaimDraft>) => void
   selectedRow?: string
   onReturn: () => void
+  /** Replaces the guidance above the lines when the estimate isn't part of filing. */
+  intro?: string
 }
 
+const FILING_INTRO =
+  "Copy each line from the garage's quote. Don't have it yet? Skip this, file now, and add the estimate document later. Your payout preview updates as you type."
+
 /** The garage's estimate, one line per part or job, copied from their quote. */
-export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
+export function EstimateStep({
+  draft,
+  update,
+  selectedRow,
+  onReturn,
+  intro = FILING_INTRO,
+}: Props) {
   if (draft.claimType === 'theft') {
     return (
       <p className="border-ink rounded-md border p-4">
@@ -36,10 +47,7 @@ export function EstimateStep({ draft, update, selectedRow, onReturn }: Props) {
 
   return (
     <div className="space-y-4">
-      <p className="text-graphite text-sm">
-        Copy each line from the garage's quote. Don't have it yet? Skip this, file now, and add the
-        estimate document later. Your payout preview updates as you type.
-      </p>
+      <p className="text-graphite text-sm">{intro}</p>
       <ol className="space-y-3">
         {lines.map((line, index) => (
           <li

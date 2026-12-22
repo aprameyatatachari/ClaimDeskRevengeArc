@@ -4,6 +4,7 @@ import { AppShell } from './AppShell'
 import {
   AccountPage,
   AssistantPage,
+  ClaimCheckPage,
   ClaimPage,
   FileClaimPage,
   LandingPage,
@@ -31,6 +32,16 @@ export const router = createBrowserRouter([
         element: (
           <WithSession
             render={(session) => <FileClaimPage key={session.policy.policy_no} session={session} />}
+          />
+        ),
+      },
+      {
+        path: 'should-i-claim',
+        element: (
+          <WithSession
+            render={(session) => (
+              <ClaimCheckPage key={session.policy.policy_no} session={session} />
+            )}
           />
         ),
       },

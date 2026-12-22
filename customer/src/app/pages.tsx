@@ -21,6 +21,11 @@ export const AssistantPage = lazy(() =>
     default: m.AssistantPage,
   })),
 )
+export const ClaimCheckPage = lazy(() =>
+  import('@/features/claim-check/components/ClaimCheckPage').then((m) => ({
+    default: m.ClaimCheckPage,
+  })),
+)
 export const FileClaimPage = lazy(() =>
   import('@/features/filing/components/FileClaimPage').then((m) => ({ default: m.FileClaimPage })),
 )
