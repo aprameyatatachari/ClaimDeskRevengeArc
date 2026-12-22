@@ -20,6 +20,7 @@ from app.features.agents import router as agents_router
 from app.features.analytics.routes import router as analytics_router
 from app.features.auth.routes import router as staff_router
 from app.features.auth.seed import create_bootstrap_admin, load_demo_users
+from app.features.claim_pdf import router as claim_pdf_router
 from app.features.claims.routes_contract import router as contract_router
 from app.features.claims.routes_customer import router as customer_router
 from app.features.claims.routes_ops import router as ops_router
@@ -95,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sla_router,
         reference_router,
         customer_router,
+        claim_pdf_router,
         ops_router,
         analytics_router,
         agents_router,
